@@ -52,6 +52,7 @@ export const ResultsPage: React.FC = () => {
 
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
+  const [keepImportedSms, setKeepImportedSms] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const extractedUrls = useMemo(() => {
@@ -160,7 +161,12 @@ export const ResultsPage: React.FC = () => {
     if (!consentChecked) return;
     setSaving(true);
     try {
-      await addReport(currentResult);
+      await addReport(
+        currentResult,
+        currentResult.import_source
+          ? { retainOriginalMessage: retentionEnabled || keepImportedSms }
+          : undefined
+      );
       pushToast(t.results.savedToast, 'success');
       setConsentOpen(false);
       setConsentChecked(false);
@@ -199,6 +205,16 @@ export const ResultsPage: React.FC = () => {
               <span className="rounded-xl bg-[var(--bg-cream)] px-3 py-1.5 text-xs font-semibold">
                 {t.results.detectedLanguageLabel}: {detectedLangLabel}
               </span>
+              {currentResult.import_source && (
+                <span className="rounded-xl bg-[#DCE5D2] px-3 py-1.5 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
+                  {t.results.importedBadge}
+                </span>
+              )}
+              {currentResult.sms_sender && (
+                <span className="rounded-xl bg-[var(--bg-cream)] px-3 py-1.5 text-xs font-semibold">
+                  {t.results.senderLabel}: <span className="font-technical">{currentResult.sms_sender}</span>
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1 sm:justify-start">
@@ -360,6 +376,18 @@ export const ResultsPage: React.FC = () => {
             />
             <span>{t.results.consentCheckbox}</span>
           </label>
+          {currentResult.import_source && currentResult.message && (
+            <label className="mt-2.5 flex cursor-pointer items-center gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={retentionEnabled || keepImportedSms}
+                disabled={retentionEnabled}
+                onChange={(e) => setKeepImportedSms(e.target.checked)}
+                className="h-5 w-5 accent-[#87A96B]"
+              />
+              <span>{t.results.retainImportedCheckbox}</span>
+            </label>
+          )}
           <div className="mt-4 flex flex-wrap gap-2.5">
             <button
               type="button"

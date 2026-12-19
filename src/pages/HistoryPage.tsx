@@ -30,7 +30,8 @@ export const HistoryPage: React.FC = () => {
       const cat = (t.categories[rec.fraud_category_key] || rec.fraud_category).toLowerCase();
       const lang = (rec.detected_language?.label || '').toLowerCase();
       const msg = (rec.message || '').toLowerCase();
-      return cat.includes(q) || lang.includes(q) || msg.includes(q);
+      const sender = (rec.sms_sender || '').toLowerCase();
+      return cat.includes(q) || lang.includes(q) || msg.includes(q) || sender.includes(q);
     });
   }, [reports, riskFilter, searchQuery, t.categories]);
 
@@ -145,6 +146,11 @@ export const HistoryPage: React.FC = () => {
                       isClean={rec.fraud_category_key === 'no_clear_indicators'}
                     />
                     <RiskBadge level={rec.risk_level} size="sm" />
+                    {rec.sms_sender && (
+                      <span className="rounded-lg bg-[var(--bg-cream)] px-2.5 py-1 font-technical text-xs font-medium text-[var(--text-ink)]">
+                        {t.results.senderLabel}: {rec.sms_sender}
+                      </span>
+                    )}
                   </div>
                   <p className="truncate text-xs text-[var(--text-muted)]">
                     {rec.message ? `“${rec.message}”` : t.history.messagePreviewHidden}

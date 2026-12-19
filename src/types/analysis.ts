@@ -83,6 +83,8 @@ export interface AnalysisResult {
   inference_ms?: number;
   message?: string | null;
   message_retained?: boolean;
+  import_source?: 'manual' | 'share-intent' | 'messages-import';
+  sms_sender?: string | null;
   transparency_note: string;
 }
 

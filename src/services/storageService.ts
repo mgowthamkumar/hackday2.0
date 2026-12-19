@@ -133,8 +133,17 @@ export function normalizeStoredReport(raw: Record<string, unknown>): AnalysisRes
   };
 }
 
-export async function addReport(report: AnalysisResult): Promise<number> {
-  const retentionEnabled = localStorage.getItem(STORAGE_KEYS.RETENTION) === 'true';
+export interface AddReportOptions {
+  retainOriginalMessage?: boolean;
+}
+
+export async function addReport(
+  report: AnalysisResult,
+  options?: AddReportOptions
+): Promise<number> {
+  const retentionEnabled =
+    options?.retainOriginalMessage ??
+    localStorage.getItem(STORAGE_KEYS.RETENTION) === 'true';
   const toSave: AnalysisResult = {
     ...report,
     message: retentionEnabled ? report.message ?? null : null,

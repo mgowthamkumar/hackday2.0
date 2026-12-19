@@ -124,6 +124,32 @@ export const hi: TranslationDictionary = {
     errUnsupported:
       'यह लिपि समर्थित नहीं है। समर्थित भाषाएँ: हिन्दी, अंग्रेज़ी, तमिल और तंग्लिश।',
     errFailed: 'संदेश की जाँच नहीं हो सकी। कृपया फिर से प्रयास करें।',
+    importMessagesBtn: 'Messages से आयात करें',
+  },
+  smsImport: {
+    title: 'Messages ऐप से मूल SMS आयात करें',
+    subtitle:
+      'अपने फ़ोन के Messages ऐप से सीधे शेयर करें या बिना बदले मूल SMS नीचे पेस्ट करें। LoanShield कभी भी आपका इनबॉक्स अपने-आप नहीं पढ़ता।',
+    shareGuideTitle: 'Android Messages से शेयर करें (सुझाव)',
+    shareGuideBody:
+      'फ़ोन में Messages खोलें -> संदिग्ध SMS को दबाकर रखें -> Share चुनें -> LoanShield AI चुनें (ऐप इंस्टॉल होने पर उपलब्ध)।',
+    shareActiveBadge: 'शेयर इंटेंट द्वारा प्राप्त',
+    shareBrowserNote:
+      'यदि ऐप इंस्टॉल नहीं है, तो Messages से SMS कॉपी करके नीचे पेस्ट करें या .txt / .eml फ़ाइल चुनें।',
+    pasteFromMessagesBtn: 'कॉपी किया SMS पेस्ट करें',
+    uploadFileBtn: '.txt / .eml SMS फ़ाइल चुनें',
+    manualLabel: 'मूल SMS संदेश (बिना किसी बदलाव के)',
+    manualPlaceholder: 'Messages से लिया गया मूल SMS यहाँ ज्यों का त्यों रहेगा...',
+    senderLabel: 'भेजने वाले की जानकारी (वैकल्पिक)',
+    senderPlaceholder: 'जैसे AD-HDFCBK या +919876543210',
+    extractedUrlsLabel: 'SMS में मिले वेब लिंक',
+    preservedNotice: 'मूल संदेश को बिना बदले ज्यों का त्यों सुरक्षित रखा जाता है।',
+    consentLabel:
+      'मैं अपने फ़ोन पर इस आयातित SMS की स्थानीय जाँच करने की स्पष्ट सहमति देता/देती हूँ।',
+    analyseImportedBtn: 'आयातित SMS की जाँच करें',
+    loadIntoBoxBtn: 'स्कैनर बॉक्स में भरें',
+    errFileRead: 'फ़ाइल पढ़ी नहीं जा सकी। कृपया सामान्य टेक्स्ट (.txt या .eml) फ़ाइल चुनें।',
+    toastImported: 'मूल SMS सफलतापूर्वक लोड हो गया।',
   },
   results: {
     title: 'जाँच का परिणाम',
@@ -160,6 +186,9 @@ export const hi: TranslationDictionary = {
     consentDesc:
       'यह रिपोर्ट केवल इसी ब्राउज़र में सहेजी जाएगी। मूल संदेश तभी सहेजा जाता है जब आप सेटिंग्स में इसकी अनुमति दें।',
     consentCheckbox: 'मैं इस रिपोर्ट को अपने फ़ोन पर सहेजना चाहता/चाहती हूँ।',
+    retainImportedCheckbox: 'इतिहास में इस रिपोर्ट के साथ मूल आयातित SMS भी सहेजें।',
+    importedBadge: 'Messages से आयातित',
+    senderLabel: 'प्रेषक',
     confirmSaveBtn: 'फ़ोन पर सहेजें',
     savingBtn: 'सहेजा जा रहा है...',
     savedToast: 'रिपोर्ट इतिहास में सहेजी गई।',

@@ -106,6 +106,28 @@ export interface TranslationDictionary {
     errNoText: string;
     errUnsupported: string;
     errFailed: string;
+    importMessagesBtn: string;
+  };
+  smsImport: {
+    title: string;
+    subtitle: string;
+    shareGuideTitle: string;
+    shareGuideBody: string;
+    shareActiveBadge: string;
+    shareBrowserNote: string;
+    pasteFromMessagesBtn: string;
+    uploadFileBtn: string;
+    manualLabel: string;
+    manualPlaceholder: string;
+    senderLabel: string;
+    senderPlaceholder: string;
+    extractedUrlsLabel: string;
+    preservedNotice: string;
+    consentLabel: string;
+    analyseImportedBtn: string;
+    loadIntoBoxBtn: string;
+    errFileRead: string;
+    toastImported: string;
   };
   results: {
     title: string;
@@ -139,6 +161,9 @@ export interface TranslationDictionary {
     consentTitle: string;
     consentDesc: string;
     consentCheckbox: string;
+    retainImportedCheckbox: string;
+    importedBadge: string;
+    senderLabel: string;
     confirmSaveBtn: string;
     savingBtn: string;
     savedToast: string;

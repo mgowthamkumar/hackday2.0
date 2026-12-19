@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -10,6 +10,7 @@ import {
   Lock,
   Mic,
   ScanSearch,
+  Smartphone,
   Square,
 } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
@@ -21,6 +22,9 @@ import {
   detectLanguage,
   SYNTHETIC_SAMPLES,
 } from '../services/analysisService';
+import { ImportedSmsPayload } from '../services/smsImportService';
+import { SmsImportPanel } from '../components/scanner/SmsImportPanel';
+import { PENDING_IMPORT_STORAGE_KEY } from '../App';
 
 const MAX_CHARS = 2000;
 
@@ -37,6 +41,26 @@ export const ScannerPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [activeStage, setActiveStage] = useState(-1);
+  const [importOpen, setImportOpen] = useState(false);
+  const [pendingImport, setPendingImport] = useState<ImportedSmsPayload | null>(null);
+  const [activeImportMeta, setActiveImportMeta] = useState<
+    Pick<ImportedSmsPayload, 'source' | 'sender'> | null
+  >(null);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(PENDING_IMPORT_STORAGE_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(PENDING_IMPORT_STORAGE_KEY);
+      const parsed = JSON.parse(raw) as ImportedSmsPayload;
+      if (parsed?.originalMessage) {
+        setPendingImport(parsed);
+        setImportOpen(true);
+      }
+    } catch {
+      // ignore invalid pending payload
+    }
+  }, []);
 
   const detectedLang = useMemo(() => {
     const trimmed = message.trim();
@@ -102,6 +126,7 @@ export const ScannerPage: React.FC = () => {
     setErrorMsg(null);
     setActiveStage(-1);
     setAnalyzing(false);
+    setActiveImportMeta(null);
   };
 
   const validate = (text: string): string | null => {
@@ -115,8 +140,11 @@ export const ScannerPage: React.FC = () => {
     return null;
   };
 
-  const handleAnalyse = async () => {
-    const err = validate(message);
+  const runAnalysis = async (
+    targetText: string,
+    importMeta?: Pick<ImportedSmsPayload, 'source' | 'sender'> | null
+  ) => {
+    const err = validate(targetText);
     if (err) {
       setErrorMsg(err);
       return;
@@ -133,9 +161,17 @@ export const ScannerPage: React.FC = () => {
         await new Promise((r) => window.setTimeout(r, 110));
       }
       setActiveStage(t.scanner.stages.length - 1);
-      const result = await analyzeMessage(message, { signal: controller.signal });
+      const result = await analyzeMessage(targetText, { signal: controller.signal });
       setActiveStage(t.scanner.stages.length);
-      setCurrentResult(result);
+      const finalResult = importMeta
+        ? {
+            ...result,
+            message: targetText,
+            import_source: importMeta.source,
+            sms_sender: importMeta.sender,
+          }
+        : result;
+      setCurrentResult(finalResult);
       navigate('/results');
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -145,6 +181,25 @@ export const ScannerPage: React.FC = () => {
       setAnalyzing(false);
       abortRef.current = null;
     }
+  };
+
+  const handleAnalyse = async () => {
+    await runAnalysis(message, activeImportMeta);
+  };
+
+  const handleAnalyzeImportedSms = async (payload: ImportedSmsPayload) => {
+    setMessage(payload.originalMessage.slice(0, MAX_CHARS));
+    const meta = { source: payload.source, sender: payload.sender };
+    setActiveImportMeta(meta);
+    await runAnalysis(payload.originalMessage.slice(0, MAX_CHARS), meta);
+  };
+
+  const handleLoadImportedSms = (payload: ImportedSmsPayload) => {
+    setMessage(payload.originalMessage.slice(0, MAX_CHARS));
+    setActiveImportMeta({ source: payload.source, sender: payload.sender });
+    setErrorMsg(null);
+    setImportOpen(false);
+    pushToast(t.smsImport.toastImported, 'success');
   };
 
   return (
@@ -191,12 +246,34 @@ export const ScannerPage: React.FC = () => {
         </p>
       </section>
 
+      <SmsImportPanel
+        open={importOpen}
+        initialPayload={pendingImport}
+        analyzing={analyzing}
+        onClose={() => setImportOpen(false)}
+        onAnalyzeImported={handleAnalyzeImportedSms}
+        onLoadIntoScanner={handleLoadImportedSms}
+      />
+
       <section className="app-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label htmlFor="scanner-input" className="text-sm font-bold">
             {t.scanner.inputLabel}
           </label>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen((prev) => !prev)}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${
+                importOpen
+                  ? 'border-[#87A96B] bg-[#DCE5D2]/60 text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-cream)]'
+              }`}
+            >
+              <Smartphone className="h-4 w-4 text-[#5A3E2B] dark:text-[#E2D4C0]" />
+              <span>{t.scanner.importMessagesBtn}</span>
+            </button>
+
             <button
               type="button"
               onClick={handlePaste}

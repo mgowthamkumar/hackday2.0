@@ -124,6 +124,32 @@ export const en: TranslationDictionary = {
     errUnsupported:
       'This script is not supported yet. Supported languages: English, Tamil, Tanglish, and Hindi.',
     errFailed: 'Could not check the message. Please try again.',
+    importMessagesBtn: 'Import from Messages',
+  },
+  smsImport: {
+    title: 'Import Original SMS from Messages',
+    subtitle:
+      'Share directly from your phone’s Messages app or paste an unmodified SMS below. LoanShield never reads your inbox automatically.',
+    shareGuideTitle: 'Share from Android Messages (Recommended)',
+    shareGuideBody:
+      'Open Messages on your phone -> long-press the suspicious SMS -> tap Share -> select LoanShield AI (available after installing the app).',
+    shareActiveBadge: 'Received from Share Intent',
+    shareBrowserNote:
+      'Using a browser without app install? Copy the SMS in Messages and tap Paste below, or upload an exported .txt SMS file.',
+    pasteFromMessagesBtn: 'Paste Copied SMS',
+    uploadFileBtn: 'Import .txt / .eml SMS',
+    manualLabel: 'Original SMS (preserved verbatim)',
+    manualPlaceholder: 'Original SMS text from Messages appears here untouched...',
+    senderLabel: 'Sender / Header (extracted if found, optional)',
+    senderPlaceholder: 'e.g. AD-HDFCBK or +919876543210',
+    extractedUrlsLabel: 'Links detected inside SMS',
+    preservedNotice: 'The original message text is preserved exactly without rewriting.',
+    consentLabel:
+      'I give explicit consent to analyze this imported SMS locally on my device.',
+    analyseImportedBtn: 'Analyze Imported SMS',
+    loadIntoBoxBtn: 'Load into Scanner',
+    errFileRead: 'Could not read that file. Please select a plain text (.txt or .eml) SMS file.',
+    toastImported: 'Original SMS loaded cleanly.',
   },
   results: {
     title: 'Message Check Result',
@@ -160,6 +186,9 @@ export const en: TranslationDictionary = {
     consentDesc:
       'The report will be saved only inside this browser. Your original message text is only kept if you turn on message saving in Settings.',
     consentCheckbox: 'I want to save this report on my device.',
+    retainImportedCheckbox: 'Keep the original imported SMS text alongside this report in History.',
+    importedBadge: 'Imported from Messages',
+    senderLabel: 'Sender',
     confirmSaveBtn: 'Save Locally',
     savingBtn: 'Saving...',
     savedToast: 'Report saved to History.',

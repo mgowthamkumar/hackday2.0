@@ -1,6 +1,10 @@
 import React, { useEffect } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useAppStore } from './stores/appStore';
+import {
+  clearShareIntentParamsFromUrl,
+  extractShareIntentFromWindow,
+} from './services/smsImportService';
 import { AppShell } from './components/layout/AppShell';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { HomePage } from './pages/HomePage';
@@ -10,6 +14,26 @@ import { LinkInspectorPage } from './pages/LinkInspectorPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LearnPage } from './pages/LearnPage';
 import { SettingsPage } from './pages/SettingsPage';
+
+export const PENDING_IMPORT_STORAGE_KEY = 'loanshield_pending_sms_import';
+
+const ShareIntentListener: React.FC = () => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const incoming = extractShareIntentFromWindow();
+    if (!incoming) return;
+    try {
+      sessionStorage.setItem(PENDING_IMPORT_STORAGE_KEY, JSON.stringify(incoming));
+    } catch {
+      // ignore storage quota errors
+    }
+    clearShareIntentParamsFromUrl();
+    navigate('/scanner', { replace: true });
+  }, [navigate]);
+
+  return null;
+};
 
 export const App: React.FC = () => {
   const { theme, textSize, reducedMotion, uiLang } = useAppStore();
@@ -53,6 +77,7 @@ export const App: React.FC = () => {
 
   return (
     <HashRouter>
+      <ShareIntentListener />
       <AppShell>
         <Routes>
           <Route path="/" element={<HomePage />} />

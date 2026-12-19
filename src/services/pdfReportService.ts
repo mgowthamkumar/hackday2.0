@@ -467,6 +467,9 @@ export function createAnalysisPdfBlob(
   if (record.model_version) {
     metaParts.push(`Model: ${record.model_version}`);
   }
+  if (record.sms_sender) {
+    metaParts.push(`Sender: ${record.sms_sender}`);
+  }
   if (metaParts.length > 0) {
     cursor.drawTextBlock(metaParts.join('  |  '), MARGIN_X, CONTENT_W, {
       fontSizePt: 8.8,
