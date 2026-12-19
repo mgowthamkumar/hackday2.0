@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { UILanguage } from '../types/analysis';
 
 const SPEECH_LOCALE: Record<UILanguage, string> = {
@@ -7,15 +7,31 @@ const SPEECH_LOCALE: Record<UILanguage, string> = {
   hi: 'hi-IN',
 };
 
+export interface VoiceListenOptions {
+  onTranscript: (text: string, isFinal: boolean) => void;
+  onError?: (reason: string) => void;
+  onUnsupported?: () => void;
+}
+
 export function useSpeech(uiLang: UILanguage) {
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const SpeechRecognitionCtor =
     typeof window !== 'undefined'
-      ? (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionInstance; webkitSpeechRecognition?: new () => SpeechRecognitionInstance }).SpeechRecognition ||
-        (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionInstance }).webkitSpeechRecognition
+      ? (
+          window as unknown as {
+            SpeechRecognition?: new () => SpeechRecognitionInstance;
+            webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+          }
+        ).SpeechRecognition ||
+        (
+          window as unknown as {
+            webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+          }
+        ).webkitSpeechRecognition
       : undefined;
   const canListen = Boolean(SpeechRecognitionCtor);
 
@@ -23,6 +39,11 @@ export function useSpeech(uiLang: UILanguage) {
     return () => {
       if (canSpeak) {
         window.speechSynthesis.cancel();
+      }
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore cleanup error
       }
     };
   }, [canSpeak]);
@@ -49,38 +70,103 @@ export function useSpeech(uiLang: UILanguage) {
     [canSpeak, uiLang]
   );
 
+  const stopListening = useCallback(() => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    setListening(false);
+  }, []);
+
   const startListening = useCallback(
-    (onTranscript: (text: string) => void, onUnsupported?: () => void) => {
+    (
+      onTranscriptOrOpts: ((text: string) => void) | VoiceListenOptions,
+      onUnsupportedArg?: () => void
+    ) => {
+      const opts: VoiceListenOptions =
+        typeof onTranscriptOrOpts === 'function'
+          ? {
+              onTranscript: (txt, isFinal) => {
+                if (isFinal) onTranscriptOrOpts(txt);
+              },
+              onUnsupported: onUnsupportedArg,
+            }
+          : onTranscriptOrOpts;
+
       if (!SpeechRecognitionCtor) {
-        onUnsupported?.();
+        opts.onUnsupported?.();
         return;
       }
+
+      if (listening) {
+        stopListening();
+        return;
+      }
+
       try {
         const recognition = new SpeechRecognitionCtor();
+        recognitionRef.current = recognition;
         recognition.lang = SPEECH_LOCALE[uiLang];
-        recognition.interimResults = false;
+        recognition.interimResults = true;
         recognition.maxAlternatives = 1;
         setListening(true);
+
         recognition.onresult = (event: SpeechRecognitionEventLike) => {
-          const transcript = event.results?.[0]?.[0]?.transcript || '';
-          if (transcript) onTranscript(transcript);
+          if (!event.results) return;
+          let combined = '';
+          let hasFinal = false;
+          for (let i = 0; i < event.results.length; i++) {
+            const item = event.results[i];
+            const part = item?.[0]?.transcript || '';
+            combined += part;
+            if (item?.isFinal) hasFinal = true;
+          }
+          if (combined.trim()) {
+            opts.onTranscript(combined.trim(), hasFinal);
+          }
         };
-        recognition.onerror = () => setListening(false);
-        recognition.onend = () => setListening(false);
+
+        recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
+          setListening(false);
+          opts.onError?.(event?.error || 'unknown');
+        };
+        recognition.onend = () => {
+          setListening(false);
+          recognitionRef.current = null;
+        };
         recognition.start();
       } catch {
         setListening(false);
-        onUnsupported?.();
+        opts.onUnsupported?.();
       }
     },
-    [SpeechRecognitionCtor, uiLang]
+    [SpeechRecognitionCtor, listening, stopListening, uiLang]
   );
 
-  return { canSpeak, canListen, speaking, listening, speak, stopSpeaking, startListening };
+  return {
+    canSpeak,
+    canListen,
+    speaking,
+    listening,
+    speak,
+    stopSpeaking,
+    startListening,
+    stopListening,
+  };
+}
+
+interface SpeechRecognitionResultItem {
+  isFinal?: boolean;
+  [index: number]: { transcript?: string } | undefined;
 }
 
 interface SpeechRecognitionEventLike {
-  results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
+  results?: ArrayLike<SpeechRecognitionResultItem>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
 }
 
 interface SpeechRecognitionInstance {
@@ -88,7 +174,8 @@ interface SpeechRecognitionInstance {
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
+  stop: () => void;
 }

@@ -65,11 +65,11 @@ export const LinkInspectorPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <section>
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#DCE5D2] px-3.5 py-1.5 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
+        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
           <Lock className="h-3.5 w-3.5" />
           <span>{t.linkInspector.safetyGuarantee}</span>
         </div>
-        <h1 className="mt-3 font-editorial text-3xl text-[#5A3E2B] dark:text-[#F8F6EF]">
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-[var(--text-ink)] sm:text-3xl">
           {t.linkInspector.title}
         </h1>
         <p className="mt-1.5 text-base leading-relaxed text-[var(--text-muted)]">
@@ -87,7 +87,7 @@ export const LinkInspectorPage: React.FC = () => {
             onClick={handleExtractFromLast}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--bg-cream)]"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#D5851F]" />
+            <Sparkles className="h-3.5 w-3.5 text-amber-600" />
             <span>{t.linkInspector.extractBtn}</span>
           </button>
         </div>
@@ -105,13 +105,13 @@ export const LinkInspectorPage: React.FC = () => {
               if (e.key === 'Enter') runInspect(urlInput);
             }}
             placeholder={t.linkInspector.placeholder}
-            className="min-h-[50px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-base focus:border-[#87A96B] focus:outline-none"
+            className="min-h-[48px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm focus:border-blue-600 focus:outline-none sm:text-base"
           />
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => runInspect(urlInput)}
-              className="inline-flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#87A96B] px-5 py-2.5 text-sm font-bold text-[#252A22] hover:bg-[#77995b] sm:flex-none"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 sm:flex-none"
             >
               <Link2 className="h-4 w-4" />
               <span>{t.linkInspector.inspectBtn}</span>
@@ -143,7 +143,7 @@ export const LinkInspectorPage: React.FC = () => {
                 setUrlInput(s.url);
                 runInspect(s.url);
               }}
-              className="min-h-[34px] rounded-lg bg-[var(--bg-cream)] px-3 py-1 text-xs font-semibold hover:bg-[#DCE5D2]"
+              className="min-h-[34px] rounded-lg bg-[var(--bg-cream)] px-3 py-1 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-blue-950/40"
             >
               {s.label}
             </button>
@@ -153,7 +153,7 @@ export const LinkInspectorPage: React.FC = () => {
         {errorMsg && (
           <div
             role="alert"
-            className="mt-3 rounded-xl border border-[#C7473B]/40 bg-[#C7473B]/10 px-4 py-3 text-sm font-medium text-[#B5372C] dark:text-[#F28D83]"
+            className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-800/50 dark:bg-red-950/50 dark:text-red-300"
           >
             {errorMsg}
           </div>
@@ -175,14 +175,14 @@ export const LinkInspectorPage: React.FC = () => {
             </div>
             <h2 className="mt-4 text-base font-bold">{t.linkInspector.explanationTitle}</h2>
             <p className="mt-1.5 text-base leading-relaxed">{explanationText}</p>
-            <p className="mt-2 text-xs font-medium text-[#425831] dark:text-[#A8C48E]">
+            <p className="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               ✔ {t.linkInspector.neverOpenedNote}
             </p>
           </section>
 
           {/* URL Structure */}
           <section className="app-card p-5 sm:p-6">
-            <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+            <h2 className="text-base font-bold text-[var(--text-ink)]">
               {t.linkInspector.structureTitle}
             </h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -206,12 +206,12 @@ export const LinkInspectorPage: React.FC = () => {
 
           {/* Suspicious Patterns */}
           <section className="app-card p-5 sm:p-6">
-            <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+            <h2 className="text-base font-bold text-[var(--text-ink)]">
               {t.linkInspector.patternsTitle}
             </h2>
             {inspection.warnings.length === 0 ? (
               <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-[var(--bg-canvas)] p-4 text-sm text-[var(--text-muted)]">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#6E8F53]" />
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
                 <span>{t.linkInspector.noPatterns}</span>
               </div>
             ) : (
@@ -227,9 +227,9 @@ export const LinkInspectorPage: React.FC = () => {
                       className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
                     >
                       {w.severity === 'high' ? (
-                        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C7473B]" />
+                        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                       ) : (
-                        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D5851F]" />
+                        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                       )}
                       <div>
                         <div className="text-sm font-bold">{label}</div>
@@ -244,16 +244,16 @@ export const LinkInspectorPage: React.FC = () => {
 
           {/* Safe Next Steps */}
           <section className="app-card-cream p-5 sm:p-6">
-            <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+            <h2 className="text-base font-bold text-[var(--text-ink)]">
               {t.linkInspector.safeStepsTitle}
             </h2>
             <ul className="mt-3 space-y-2.5">
               {t.linkInspector.safeSteps.map((step) => (
                 <li
                   key={step}
-                  className="flex items-start gap-3 rounded-xl bg-[var(--bg-surface)] p-3.5 text-sm font-medium"
+                  className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm font-medium"
                 >
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#6E8F53]" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                   <span>{step}</span>
                 </li>
               ))}
@@ -262,8 +262,8 @@ export const LinkInspectorPage: React.FC = () => {
         </div>
       ) : (
         <section className="app-card p-8 text-center">
-          <Link2 className="mx-auto h-9 w-9 text-[#87A96B]" />
-          <h2 className="mt-3 font-editorial text-xl">{t.linkInspector.emptyTitle}</h2>
+          <Link2 className="mx-auto h-9 w-9 text-blue-600" />
+          <h2 className="mt-3 text-xl font-bold">{t.linkInspector.emptyTitle}</h2>
           <p className="mt-1.5 text-sm text-[var(--text-muted)]">{t.linkInspector.emptyDesc}</p>
         </section>
       )}
