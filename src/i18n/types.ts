@@ -128,6 +128,16 @@ export interface TranslationDictionary {
     loadIntoBoxBtn: string;
     errFileRead: string;
     toastImported: string;
+    engineChoiceLabel: string;
+    engineOnDeviceTitle: string;
+    engineOnDeviceDesc: string;
+    engineBackendTitle: string;
+    engineBackendDesc: string;
+    engineBackendUnavailableHint: string;
+    consentBackendLabel: string;
+    cancelImportBtn: string;
+    backendFallbackPrompt: string;
+    runLocalFallbackBtn: string;
   };
   results: {
     title: string;
@@ -142,6 +152,10 @@ export interface TranslationDictionary {
     confidenceUnavailable: string;
     processingModeLabel: string;
     processingLocalOnnx: string;
+    processingBackendApi: string;
+    heuristicScoreNote: string;
+    partialAnalysisTitle: string;
+    unavailableWarning: string;
     detectedLanguageLabel: string;
     suspiciousPhrasesLabel: string;
     noMessageRetained: string;
@@ -282,5 +296,14 @@ export interface TranslationDictionary {
     backendEvalChecking: string;
     backendEvalUnavailable: string;
     backendEvalHint: string;
+    androidPrivacyBadge: string;
+    backendApiUrlLabel: string;
+    backendApiUrlPlaceholder: string;
+    backendTokenLabel: string;
+    backendTokenPlaceholder: string;
+    saveBackendConfigBtn: string;
+    clearBackendTokenBtn: string;
+    backendConfigSavedToast: string;
+    backendUrlInvalidErr: string;
   };
 }

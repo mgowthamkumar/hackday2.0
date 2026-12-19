@@ -86,6 +86,24 @@ export interface AnalysisResult {
   import_source?: 'manual' | 'share-intent' | 'messages-import';
   sms_sender?: string | null;
   transparency_note: string;
+  /** Optional Unified AI Risk Engine + Explainability metadata (Implementation 5–7) */
+  backend_risk_category?: 'Safe' | 'Low Risk' | 'Medium Risk' | 'High Risk' | 'Critical Risk';
+  backend_analysis_status?: 'complete' | 'partial' | 'unavailable' | 'failed';
+  backend_available_components?: string[];
+  backend_unavailable_components?: string[];
+  backend_limitation_statement?: string | null;
+  backend_summary?: string;
+  backend_explain_items?: Array<{
+    indicator_code: string;
+    category: string;
+    severity: string;
+    title: string;
+    explanation: string;
+    source: string;
+    evidence_reference?: string | null;
+    confidence_label?: string | null;
+    recommended_action: string;
+  }>;
 }
 
 export interface AnalyzeOptions {

@@ -23,8 +23,16 @@ import {
   SYNTHETIC_SAMPLES,
 } from '../services/analysisService';
 import { ImportedSmsPayload } from '../services/smsImportService';
-import { SmsImportPanel } from '../components/scanner/SmsImportPanel';
-import { PENDING_IMPORT_STORAGE_KEY } from '../App';
+import { ImportAnalysisMode, SmsImportPanel } from '../components/scanner/SmsImportPanel';
+import { ANDROID_SHARE_EVENT_NAME } from '../App';
+import {
+  clearPendingShareRecovery,
+  readPendingShareForRecovery,
+} from '../services/androidShareBridge';
+import {
+  analyzeWithBackendRiskEngine,
+  BackendRiskError,
+} from '../services/backendRiskClient';
 
 const MAX_CHARS = 2000;
 
@@ -43,23 +51,29 @@ export const ScannerPage: React.FC = () => {
   const [activeStage, setActiveStage] = useState(-1);
   const [importOpen, setImportOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<ImportedSmsPayload | null>(null);
+  const [backendFallbackPayload, setBackendFallbackPayload] =
+    useState<ImportedSmsPayload | null>(null);
   const [activeImportMeta, setActiveImportMeta] = useState<
     Pick<ImportedSmsPayload, 'source' | 'sender'> | null
   >(null);
 
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(PENDING_IMPORT_STORAGE_KEY);
-      if (!raw) return;
-      sessionStorage.removeItem(PENDING_IMPORT_STORAGE_KEY);
-      const parsed = JSON.parse(raw) as ImportedSmsPayload;
-      if (parsed?.originalMessage) {
-        setPendingImport(parsed);
-        setImportOpen(true);
-      }
-    } catch {
-      // ignore invalid pending payload
-    }
+    const applyPending = (incoming: ImportedSmsPayload | null) => {
+      if (!incoming?.originalMessage) return;
+      setPendingImport(incoming);
+      setImportOpen(true);
+      setBackendFallbackPayload(null);
+      setErrorMsg(null);
+    };
+
+    applyPending(readPendingShareForRecovery());
+
+    const handleWarmShare = (ev: Event) => {
+      const customEv = ev as CustomEvent<ImportedSmsPayload>;
+      applyPending(customEv.detail || readPendingShareForRecovery());
+    };
+    window.addEventListener(ANDROID_SHARE_EVENT_NAME, handleWarmShare);
+    return () => window.removeEventListener(ANDROID_SHARE_EVENT_NAME, handleWarmShare);
   }, []);
 
   const detectedLang = useMemo(() => {
@@ -142,7 +156,8 @@ export const ScannerPage: React.FC = () => {
 
   const runAnalysis = async (
     targetText: string,
-    importMeta?: Pick<ImportedSmsPayload, 'source' | 'sender'> | null
+    importMeta?: Pick<ImportedSmsPayload, 'source' | 'sender'> | null,
+    mode: ImportAnalysisMode = 'local'
   ) => {
     const err = validate(targetText);
     if (err) {
@@ -151,6 +166,7 @@ export const ScannerPage: React.FC = () => {
     }
 
     setErrorMsg(null);
+    setBackendFallbackPayload(null);
     setAnalyzing(true);
     const controller = new AbortController();
     abortRef.current = controller;
@@ -161,7 +177,17 @@ export const ScannerPage: React.FC = () => {
         await new Promise((r) => window.setTimeout(r, 110));
       }
       setActiveStage(t.scanner.stages.length - 1);
-      const result = await analyzeMessage(targetText, { signal: controller.signal });
+      const result =
+        mode === 'backend'
+          ? await analyzeWithBackendRiskEngine({
+              message: targetText,
+              uiLang,
+              importSource: importMeta?.source,
+              sender: importMeta?.sender,
+              signal: controller.signal,
+            })
+          : await analyzeMessage(targetText, { signal: controller.signal });
+
       setActiveStage(t.scanner.stages.length);
       const finalResult = importMeta
         ? {
@@ -171,11 +197,29 @@ export const ScannerPage: React.FC = () => {
             sms_sender: importMeta.sender,
           }
         : result;
+      clearPendingShareRecovery();
       setCurrentResult(finalResult);
       navigate('/results');
     } catch (err) {
       if (!controller.signal.aborted) {
-        setErrorMsg(err instanceof Error ? err.message : t.scanner.errFailed);
+        if (mode === 'backend' && err instanceof BackendRiskError) {
+          setErrorMsg(err.message);
+          if (
+            err.code === 'offline' ||
+            err.code === 'network_error' ||
+            err.code === 'server_unavailable' ||
+            err.code === 'auth_expired'
+          ) {
+            setBackendFallbackPayload({
+              originalMessage: targetText,
+              sender: importMeta?.sender ?? null,
+              extractedUrls: [],
+              source: importMeta?.source ?? 'messages-import',
+            });
+          }
+        } else {
+          setErrorMsg(err instanceof Error ? err.message : t.scanner.errFailed);
+        }
       }
     } finally {
       setAnalyzing(false);
@@ -184,14 +228,17 @@ export const ScannerPage: React.FC = () => {
   };
 
   const handleAnalyse = async () => {
-    await runAnalysis(message, activeImportMeta);
+    await runAnalysis(message, activeImportMeta, 'local');
   };
 
-  const handleAnalyzeImportedSms = async (payload: ImportedSmsPayload) => {
+  const handleAnalyzeImportedSms = async (
+    payload: ImportedSmsPayload,
+    mode: ImportAnalysisMode = 'local'
+  ) => {
     setMessage(payload.originalMessage.slice(0, MAX_CHARS));
     const meta = { source: payload.source, sender: payload.sender };
     setActiveImportMeta(meta);
-    await runAnalysis(payload.originalMessage.slice(0, MAX_CHARS), meta);
+    await runAnalysis(payload.originalMessage.slice(0, MAX_CHARS), meta, mode);
   };
 
   const handleLoadImportedSms = (payload: ImportedSmsPayload) => {
@@ -250,10 +297,34 @@ export const ScannerPage: React.FC = () => {
         open={importOpen}
         initialPayload={pendingImport}
         analyzing={analyzing}
-        onClose={() => setImportOpen(false)}
+        onClose={() => {
+          setImportOpen(false);
+          setBackendFallbackPayload(null);
+        }}
         onAnalyzeImported={handleAnalyzeImportedSms}
         onLoadIntoScanner={handleLoadImportedSms}
       />
+
+      {backendFallbackPayload && errorMsg && (
+        <section
+          role="alert"
+          className="app-card border border-[#D5851F]/50 bg-[#D5851F]/10 p-4 text-sm"
+        >
+          <div className="font-bold text-[#8F5309] dark:text-[#F1AC4D]">{errorMsg}</div>
+          <p className="mt-1 text-xs text-[var(--text-ink)]">
+            {t.smsImport.backendFallbackPrompt}
+          </p>
+          <button
+            type="button"
+            disabled={analyzing}
+            onClick={() => runAnalysis(backendFallbackPayload.originalMessage, activeImportMeta, 'local')}
+            className="mt-3 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#5A3E2B] px-4 py-2 text-xs font-bold text-[#F8F6EF] hover:bg-[#473021]"
+          >
+            <ScanSearch className="h-4 w-4" />
+            <span>{t.smsImport.runLocalFallbackBtn}</span>
+          </button>
+        </section>
+      )}
 
       <section className="app-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">

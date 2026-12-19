@@ -24,6 +24,13 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from backend.db import init_db, insert_run, list_runs
+from backend.routers.ai_evaluation import router as ai_evaluation_router
+from backend.routers.ai_explainability import router as ai_explainability_router
+from backend.routers.ai_risk import router as ai_risk_router
+from backend.routers.classifier import router as classifier_router
+from backend.routers.embeddings import router as embeddings_router
+from backend.routers.semantic_search import router as semantic_search_router
+from backend.routers.url_security import router as url_security_router
 from backend.schemas import (
     DatasetInfo,
     DatasetsResponse,
@@ -49,9 +56,17 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
+
+app.include_router(embeddings_router)
+app.include_router(classifier_router)
+app.include_router(semantic_search_router)
+app.include_router(url_security_router)
+app.include_router(ai_risk_router)
+app.include_router(ai_explainability_router)
+app.include_router(ai_evaluation_router)
 
 
 def _read_json(path: Path) -> Dict[str, Any]:

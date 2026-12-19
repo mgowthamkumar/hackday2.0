@@ -1,0 +1,35 @@
+{
+  "model_name": "LoanShield SMS Spam & Fraud Classifier",
+  "model_version": "v1.0.0-sklearn",
+  "selected_algorithm": "logistic_regression_balanced",
+  "artifact_filename": "sms_classifier_bundle.joblib",
+  "artifact_sha256": "8142a89b11dfe827bc833bcf814899e1892d98ac349933d49ac07e05a9f279b2",
+  "classes": [
+    "Legitimate",
+    "Phishing",
+    "Scam",
+    "Spam"
+  ],
+  "project_label_mapping": {
+    "no_clear_indicators": "Legitimate",
+    "legitimate": "Legitimate",
+    "suspicious_ad": "Spam",
+    "spam": "Spam",
+    "advance_fee": "Scam",
+    "fake_approval": "Scam",
+    "otp_harvesting": "Scam",
+    "identity_theft": "Scam",
+    "impersonation": "Scam",
+    "scam": "Scam",
+    "phishing_link": "Phishing",
+    "phishing": "Phishing"
+  },
+  "test_summary": {
+    "accuracy": 0.9508,
+    "macro_f1": 0.9253,
+    "scam_recall": 0.973,
+    "phishing_recall": 1.0,
+    "roc_auc_ovr_macro": 0.9985
+  },
+  "created_at": "2026-12-19T16:13:32.473905+00:00"
+}

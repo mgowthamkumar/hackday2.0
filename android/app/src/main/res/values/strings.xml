@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LoanShield AI</string>
+    <string name="title_activity_main">LoanShield AI</string>
+    <string name="package_name">ai.loanshield.app</string>
+    <string name="custom_url_scheme">ai.loanshield.app</string>
+</resources>

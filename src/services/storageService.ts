@@ -135,6 +135,7 @@ export function normalizeStoredReport(raw: Record<string, unknown>): AnalysisRes
 
 export interface AddReportOptions {
   retainOriginalMessage?: boolean;
+  dedupeByAnalysisId?: boolean;
 }
 
 export async function addReport(
@@ -144,6 +145,15 @@ export async function addReport(
   const retentionEnabled =
     options?.retainOriginalMessage ??
     localStorage.getItem(STORAGE_KEYS.RETENTION) === 'true';
+
+  if (options?.dedupeByAnalysisId && report.analysis_id) {
+    const existing = await getAllReports();
+    const matched = existing.find((item) => item.analysis_id === report.analysis_id);
+    if (matched?.id != null) {
+      return matched.id;
+    }
+  }
+
   const toSave: AnalysisResult = {
     ...report,
     message: retentionEnabled ? report.message ?? null : null,
