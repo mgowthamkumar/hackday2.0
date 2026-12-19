@@ -10,10 +10,9 @@ export const RiskBadge: React.FC<{ level: RiskLevel; size?: 'sm' | 'md' }> = ({
   const { t } = useTranslation();
 
   const styles: Record<RiskLevel, string> = {
-    high: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800/60',
-    medium:
-      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
-    low: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+    high: 'bg-[#C7473B]/14 text-[#B5372C] dark:text-[#F28D83] border-[#C7473B]/35',
+    medium: 'bg-[#D5851F]/16 text-[#8F5309] dark:text-[#F1AC4D] border-[#D5851F]/40',
+    low: 'bg-[#87A96B]/20 text-[#384C28] dark:text-[#A8C48E] border-[#87A96B]/40',
   };
 
   const Icon =
@@ -22,7 +21,7 @@ export const RiskBadge: React.FC<{ level: RiskLevel; size?: 'sm' | 'md' }> = ({
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${
-        size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3.5 py-1 text-sm'
+        size === 'sm' ? 'px-3 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
       } ${styles[level]}`}
     >
       <Icon className={size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
@@ -36,10 +35,10 @@ export const CategoryBadge: React.FC<{ category: string; isClean?: boolean }> = 
   isClean = false,
 }) => (
   <span
-    className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+    className={`inline-flex items-center rounded-xl border px-3 py-1 text-xs font-semibold ${
       isClean
-        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300'
-        : 'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
+        ? 'border-[#87A96B]/45 bg-[#DCE5D2]/80 text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]'
+        : 'border-[#5A3E2B]/25 bg-[#EAE2D3] text-[#5A3E2B] dark:border-[#D8C7AE]/25 dark:bg-[#352419]/70 dark:text-[#F8F6EF]'
     }`}
   >
     {category}

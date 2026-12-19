@@ -151,18 +151,18 @@ export const ScannerPage: React.FC = () => {
     <div className="space-y-6">
       <section>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#DCE5D2] px-3.5 py-1.5 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
             <Lock className="h-3.5 w-3.5" />
             <span>{t.scanner.localProcessingLabel}</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-technical text-[11px] font-semibold text-[var(--text-muted)]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-technical text-[11px] font-semibold text-[var(--text-muted)]">
             <span
               className={`h-2 w-2 rounded-full ${
                 onnx.status === 'ready'
-                  ? 'bg-emerald-500'
+                  ? 'bg-[#87A96B]'
                   : onnx.status === 'error'
-                    ? 'bg-red-500'
-                    : 'animate-pulse bg-amber-500'
+                    ? 'bg-[#C7473B]'
+                    : 'animate-pulse bg-[#D5851F]'
               }`}
             />
             <span>
@@ -177,16 +177,16 @@ export const ScannerPage: React.FC = () => {
             <button
               type="button"
               onClick={() => onnx.retry()}
-              className="rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700"
+              className="rounded-full bg-[#5A3E2B] px-3 py-1 text-xs font-semibold text-[#F8F6EF]"
             >
               {t.app.retryModel}
             </button>
           )}
         </div>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight text-[var(--text-ink)] sm:text-3xl">
+        <h1 className="mt-3 font-editorial text-3xl text-[#5A3E2B] dark:text-[#F8F6EF]">
           {t.scanner.title}
         </h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+        <p className="mt-1.5 text-base leading-relaxed text-[var(--text-muted)]">
           {t.scanner.subtitle}
         </p>
       </section>
@@ -200,9 +200,9 @@ export const ScannerPage: React.FC = () => {
             <button
               type="button"
               onClick={handlePaste}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:bg-[var(--bg-cream)] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm font-semibold transition hover:bg-[var(--bg-cream)]"
             >
-              <ClipboardPaste className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <ClipboardPaste className="h-4 w-4 text-[#87A96B]" />
               <span>{t.scanner.pasteBtn}</span>
             </button>
 
@@ -210,9 +210,9 @@ export const ScannerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleVoice}
-                className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${
                   listening
-                    ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300'
+                    ? 'border-[#C7473B] bg-[#C7473B]/12 text-[#B5372C] dark:text-[#F28D83]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-cream)]'
                 }`}
               >
@@ -223,7 +223,7 @@ export const ScannerPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <Mic className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <Mic className="h-4 w-4 text-[#D5851F]" />
                     <span>{t.scanner.voiceBtn}</span>
                   </>
                 )}
@@ -234,7 +234,7 @@ export const ScannerPage: React.FC = () => {
               type="button"
               onClick={handleClear}
               disabled={!message && !analyzing}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-cream)] hover:text-[var(--text-ink)] disabled:opacity-40 sm:text-sm"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3.5 py-2 text-sm font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-cream)] hover:text-[var(--text-ink)] disabled:opacity-40"
             >
               <Eraser className="h-4 w-4" />
               <span>{t.scanner.clearBtn}</span>
@@ -252,22 +252,22 @@ export const ScannerPage: React.FC = () => {
           }}
           rows={6}
           placeholder={t.scanner.placeholder}
-          className="mt-3 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-sm leading-relaxed text-[var(--text-ink)] placeholder:text-[var(--text-muted)]/70 focus:border-blue-600 focus:outline-none sm:text-base"
+          className="mt-3 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-base leading-relaxed text-[var(--text-ink)] placeholder:text-[var(--text-muted)]/70 focus:border-[#87A96B] focus:outline-none"
         />
 
         {interimVoice && (
-          <div className="mt-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs text-blue-800 dark:border-blue-800/50 dark:bg-blue-950/40 dark:text-blue-200">
+          <div className="mt-2 rounded-xl border border-[#87A96B]/45 bg-[#DCE5D2]/50 px-3.5 py-2 text-xs text-[#304024] dark:bg-[#87A96B]/15 dark:text-[#C5D5B4]">
             <strong>{t.home.voiceInterimLabel}</strong> {interimVoice}
           </div>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 rounded-xl bg-[var(--bg-cream)] px-3 py-1.5 text-xs font-medium">
-            <Globe2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Globe2 className="h-4 w-4 text-[#5A3E2B] dark:text-[#E2D4C0]" />
             <span className="text-[var(--text-muted)]">{t.scanner.detectedLangLabel}:</span>
             <strong
               className={
-                detectedLang && !detectedLang.supported ? 'text-red-600' : 'text-[var(--text-ink)]'
+                detectedLang && !detectedLang.supported ? 'text-[#C7473B]' : 'text-[var(--text-ink)]'
               }
             >
               {detectedLangLabel}
@@ -282,7 +282,7 @@ export const ScannerPage: React.FC = () => {
         {errorMsg && (
           <div
             role="alert"
-            className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-800/50 dark:bg-red-950/50 dark:text-red-300"
+            className="mt-3 rounded-xl border border-[#C7473B]/40 bg-[#C7473B]/10 px-4 py-3 text-sm font-medium text-[#B5372C] dark:text-[#F28D83]"
           >
             {errorMsg}
           </div>
@@ -295,7 +295,7 @@ export const ScannerPage: React.FC = () => {
             type="button"
             onClick={handleAnalyse}
             disabled={analyzing}
-            className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60 sm:w-auto sm:text-base"
+            className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-[#87A96B] px-7 py-3.5 text-base font-bold text-[#252A22] shadow-sm transition hover:bg-[#77995b] disabled:opacity-60 sm:w-auto"
           >
             {analyzing ? (
               <>
@@ -321,7 +321,7 @@ export const ScannerPage: React.FC = () => {
             exit={{ opacity: 0 }}
             className="app-card p-5 sm:p-6"
           >
-            <h2 className="text-base font-bold text-[var(--text-ink)]">
+            <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
               {t.scanner.stagesTitle}
             </h2>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
@@ -333,18 +333,18 @@ export const ScannerPage: React.FC = () => {
                     key={label}
                     className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium ${
                       isDone
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        ? 'border-[#87A96B]/45 bg-[#DCE5D2]/50 dark:bg-[#87A96B]/15'
                         : isActive
-                          ? 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/50 dark:bg-blue-950/40 dark:text-blue-200'
+                          ? 'border-[#D5851F]/50 bg-[#D5851F]/12'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'
                     }`}
                   >
                     {isDone ? (
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-[#56723F]" />
                     ) : isActive ? (
-                      <Loader2 className="h-5 w-5 shrink-0 animate-spin text-blue-600" />
+                      <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#D5851F]" />
                     ) : (
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-slate-400/50" />
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--text-muted)]/40" />
                     )}
                     <span>{label}</span>
                   </div>
@@ -357,7 +357,9 @@ export const ScannerPage: React.FC = () => {
 
       {/* Sample Messages */}
       <section className="app-card-cream p-5 sm:p-6">
-        <h2 className="text-sm font-bold text-[var(--text-ink)]">{t.scanner.samplesTitle}</h2>
+        <h2 className="text-sm font-bold text-[#5A3E2B] dark:text-[#E2D4C0]">
+          {t.scanner.samplesTitle}
+        </h2>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
           {SYNTHETIC_SAMPLES.map((sample) => (
             <button
@@ -367,9 +369,9 @@ export const ScannerPage: React.FC = () => {
                 setMessage(sample.text);
                 setErrorMsg(null);
               }}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-left transition hover:border-blue-400"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-left transition hover:border-[#87A96B]"
             >
-              <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
+              <div className="text-xs font-bold text-[#5A3E2B] dark:text-[#A8C48E]">
                 {uiLang === 'ta'
                   ? sample.label_ta
                   : uiLang === 'hi'

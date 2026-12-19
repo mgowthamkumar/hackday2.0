@@ -1,11 +1,11 @@
 {
   "name": "LoanShield AI — Detect Before You Trust",
   "short_name": "LoanShield AI",
-  "description": "On-device regional-language fake-loan message and suspicious-link detection app.",
+  "description": "On-device regional-language fake-loan message and suspicious-link detection platform.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#0F172A",
+  "background_color": "#F8F6EF",
+  "theme_color": "#5A3E2B",
   "icons": [
     {
       "src": "./icon.svg",

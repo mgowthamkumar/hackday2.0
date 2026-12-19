@@ -8,15 +8,15 @@ interface ScoreGaugeProps {
   size?: number;
 }
 
-export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, level, size = 144 }) => {
-  const strokeWidth = 11;
+export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, level, size = 152 }) => {
+  const strokeWidth = 12;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, score));
   const targetOffset = circumference * (1 - clamped / 100);
 
   const strokeColor =
-    level === 'high' ? '#DC2626' : level === 'medium' ? '#D97706' : '#059669';
+    level === 'high' ? '#C7473B' : level === 'medium' ? '#D5851F' : '#87A96B';
 
   return (
     <div
@@ -43,11 +43,11 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, level, size = 144
           strokeDasharray={circumference}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: targetOffset }}
-          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-technical text-3xl font-bold tracking-tight text-[var(--text-ink)]">
+        <span className="font-technical text-3xl font-semibold tracking-tight text-[var(--text-ink)]">
           {clamped}
         </span>
         <span className="font-technical text-xs uppercase tracking-wider text-[var(--text-muted)]">

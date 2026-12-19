@@ -79,7 +79,8 @@ export const SettingsPage: React.FC = () => {
 
   // Optional check against FastAPI supporting backend (never sends user messages)
   const handleCheckSupportingBackend = async () => {
-    const base = (import.meta.env.VITE_SUPPORTING_API_URL as string | undefined) || 'http://127.0.0.1:8000';
+    const base =
+      (import.meta.env.VITE_SUPPORTING_API_URL as string | undefined) || 'http://127.0.0.1:8000';
     setCheckingBackend(true);
     setBackendError(null);
     const controller = new AbortController();
@@ -87,7 +88,9 @@ export const SettingsPage: React.FC = () => {
     try {
       const [hRes, sRes] = await Promise.all([
         fetch(`${base.replace(/\/$/, '')}/health`, { signal: controller.signal }),
-        fetch(`${base.replace(/\/$/, '')}/api/v1/evaluation/summary`, { signal: controller.signal }),
+        fetch(`${base.replace(/\/$/, '')}/api/v1/evaluation/summary`, {
+          signal: controller.signal,
+        }),
       ]);
       if (!hRes.ok) throw new Error('Health check failed');
       const health = (await hRes.json()) as {
@@ -118,17 +121,17 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <section>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-ink)] sm:text-3xl">
+        <h1 className="font-editorial text-3xl text-[#5A3E2B] dark:text-[#F8F6EF]">
           {t.settings.title}
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-muted)] sm:text-base">
-          {t.settings.subtitle}
-        </p>
+        <p className="mt-1 text-base text-[var(--text-muted)]">{t.settings.subtitle}</p>
       </section>
 
       {/* LANGUAGE */}
       <section className="app-card p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-[var(--text-ink)]">{t.settings.languageTitle}</h2>
+        <h2 className="font-editorial text-xl text-[#5A3E2B] dark:text-[#F8F6EF]">
+          {t.settings.languageTitle}
+        </h2>
         <p className="mt-1 text-sm text-[var(--text-muted)]">{t.settings.languageDesc}</p>
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           {([
@@ -143,9 +146,9 @@ export const SettingsPage: React.FC = () => {
                 setUiLang(code);
                 pushToast(t.settings.savedToast, 'success');
               }}
-              className={`min-h-[46px] rounded-xl border px-4 py-2.5 text-sm font-bold transition ${
+              className={`min-h-[48px] rounded-xl border px-4 py-2.5 text-sm font-bold transition ${
                 uiLang === code
-                  ? 'border-blue-600 bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-200'
+                  ? 'border-[#87A96B] bg-[#DCE5D2] text-[#252A22] dark:bg-[#87A96B]/25 dark:text-[#F8F6EF]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-cream)]'
               }`}
             >
@@ -157,7 +160,9 @@ export const SettingsPage: React.FC = () => {
 
       {/* APPEARANCE */}
       <section className="app-card p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-[var(--text-ink)]">{t.settings.appearanceTitle}</h2>
+        <h2 className="font-editorial text-xl text-[#5A3E2B] dark:text-[#F8F6EF]">
+          {t.settings.appearanceTitle}
+        </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="settings-theme" className="block text-sm font-semibold">
@@ -170,7 +175,7 @@ export const SettingsPage: React.FC = () => {
                 setTheme(e.target.value as ThemeMode);
                 pushToast(t.settings.savedToast, 'success');
               }}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm font-medium"
+              className="mt-1.5 min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm font-medium"
             >
               <option value="light">{t.settings.themeLight}</option>
               <option value="dark">{t.settings.themeDark}</option>
@@ -189,7 +194,7 @@ export const SettingsPage: React.FC = () => {
                 setTextSize(e.target.value as TextSizeMode);
                 pushToast(t.settings.savedToast, 'success');
               }}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm font-medium"
+              className="mt-1.5 min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm font-medium"
             >
               <option value="small">{t.settings.sizeSmall}</option>
               <option value="medium">{t.settings.sizeMedium}</option>
@@ -202,7 +207,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* ACCESSIBILITY */}
       <section className="app-card p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+        <h2 className="font-editorial text-xl text-[#5A3E2B] dark:text-[#F8F6EF]">
           {t.settings.accessibilityTitle}
         </h2>
         <div className="mt-4 space-y-3">
@@ -234,7 +239,7 @@ export const SettingsPage: React.FC = () => {
           ].map((item) => (
             <label
               key={item.label}
-              className="flex min-h-[58px] cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+              className="flex min-h-[60px] cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
             >
               <div>
                 <div className="text-sm font-bold">{item.label}</div>
@@ -247,7 +252,7 @@ export const SettingsPage: React.FC = () => {
                   item.onChange(e.target.checked);
                   pushToast(t.settings.savedToast, 'success');
                 }}
-                className="h-5 w-5 shrink-0 accent-blue-600"
+                className="h-5 w-5 shrink-0 accent-[#87A96B]"
               />
             </label>
           ))}
@@ -257,11 +262,13 @@ export const SettingsPage: React.FC = () => {
       {/* PRIVACY */}
       <section className="app-card p-5 sm:p-6">
         <div className="flex items-center gap-2">
-          <Lock className="h-5 w-5 text-emerald-600" />
-          <h2 className="text-lg font-bold text-[var(--text-ink)]">{t.settings.privacyTitle}</h2>
+          <Lock className="h-5 w-5 text-[#87A96B]" />
+          <h2 className="font-editorial text-xl text-[#5A3E2B] dark:text-[#F8F6EF]">
+            {t.settings.privacyTitle}
+          </h2>
         </div>
 
-        <label className="mt-4 flex min-h-[58px] cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+        <label className="mt-4 flex min-h-[60px] cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
           <div>
             <div className="text-sm font-bold">{t.settings.retentionLabel}</div>
             <div className="text-xs text-[var(--text-muted)]">{t.settings.retentionDesc}</div>
@@ -273,7 +280,7 @@ export const SettingsPage: React.FC = () => {
               setRetentionEnabled(e.target.checked);
               pushToast(t.settings.savedToast, 'success');
             }}
-            className="h-5 w-5 shrink-0 accent-blue-600"
+            className="h-5 w-5 shrink-0 accent-[#87A96B]"
           />
         </label>
 
@@ -282,16 +289,16 @@ export const SettingsPage: React.FC = () => {
             type="button"
             disabled={reports.length === 0}
             onClick={() => setConfirmClearReports(true)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold hover:bg-[var(--bg-cream)] disabled:opacity-40"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold hover:bg-[var(--bg-cream)] disabled:opacity-40"
           >
-            <Trash2 className="h-4 w-4 text-red-600" />
+            <Trash2 className="h-4 w-4 text-[#C7473B]" />
             <span>{t.settings.deleteReportsBtn}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setConfirmClearAll(true)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[#C7473B]/40 bg-[#C7473B]/10 px-4 py-2 text-sm font-semibold text-[#B5372C] hover:bg-[#C7473B]/20 dark:text-[#F28D83]"
           >
             <Trash2 className="h-4 w-4" />
             <span>{t.settings.clearAllDataBtn}</span>
@@ -301,14 +308,14 @@ export const SettingsPage: React.FC = () => {
 
       {/* APPLICATION (Offline, Model, Help, About) */}
       <section className="app-card p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+        <h2 className="font-editorial text-xl text-[#5A3E2B] dark:text-[#F8F6EF]">
           {t.settings.applicationTitle}
         </h2>
 
         <dl className="mt-4 space-y-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-canvas)] p-3.5">
             <dt className="flex items-center gap-2 font-medium text-[var(--text-muted)]">
-              <WifiOff className="h-4 w-4 text-amber-600" />
+              <WifiOff className="h-4 w-4 text-[#D5851F]" />
               <span>{t.settings.offlineStatusLabel}</span>
             </dt>
             <dd className="font-semibold">
@@ -324,8 +331,10 @@ export const SettingsPage: React.FC = () => {
         </dl>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl bg-[var(--bg-cream)]/80 p-4">
-            <h3 className="text-sm font-bold text-[var(--text-ink)]">{t.settings.helpTitle}</h3>
+          <div className="rounded-xl bg-[var(--bg-cream)]/60 p-4">
+            <h3 className="text-sm font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+              {t.settings.helpTitle}
+            </h3>
             <ul className="mt-2 space-y-1.5 text-sm text-[var(--text-ink)]">
               {t.settings.helpSteps.map((step) => (
                 <li key={step}>{step}</li>
@@ -333,8 +342,10 @@ export const SettingsPage: React.FC = () => {
             </ul>
           </div>
 
-          <div className="rounded-xl bg-[var(--bg-cream)]/80 p-4">
-            <h3 className="text-sm font-bold text-[var(--text-ink)]">{t.settings.aboutTitle}</h3>
+          <div className="rounded-xl bg-[var(--bg-cream)]/60 p-4">
+            <h3 className="text-sm font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+              {t.settings.aboutTitle}
+            </h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--text-ink)]">
               {t.settings.aboutBody}
             </p>
@@ -369,7 +380,7 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 disabled={checkingBackend}
                 onClick={handleCheckSupportingBackend}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-blue-600"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#5A3E2B] px-3 py-1.5 text-xs font-semibold text-[#F8F6EF] hover:bg-[#473021] disabled:opacity-50"
               >
                 <Server className="h-3.5 w-3.5" />
                 <span>
@@ -380,7 +391,7 @@ export const SettingsPage: React.FC = () => {
               </button>
             </div>
             {backendStatus && (
-              <div className="mt-2 font-technical text-[11px] text-emerald-700 dark:text-emerald-400">
+              <div className="mt-2 font-technical text-[11px] text-[#425831] dark:text-[#A8C48E]">
                 API OK · model={backendStatus.modelVersion} · accepts_user_messages=
                 {String(backendStatus.acceptsUserMessages)}
                 {backendStatus.accuracy != null
@@ -389,7 +400,7 @@ export const SettingsPage: React.FC = () => {
               </div>
             )}
             {backendError && (
-              <div className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">
+              <div className="mt-2 text-[11px] text-[#8F5309] dark:text-[#F1AC4D]">
                 {backendError}
               </div>
             )}
