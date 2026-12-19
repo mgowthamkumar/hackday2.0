@@ -4,7 +4,8 @@ import { Download, Eye, History, Lock, ScanSearch, Search, Trash2 } from 'lucide
 import { useTranslation } from '../i18n/useTranslation';
 import { useReports } from '../hooks/useReports';
 import { useAppStore } from '../stores/appStore';
-import { downloadJson, formatDateTime } from '../utils/formatters';
+import { formatDateTime } from '../utils/formatters';
+import { downloadAnalysisPdf } from '../services/pdfReportService';
 import { CategoryBadge, RiskBadge } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { SkeletonCard } from '../components/ui/SkeletonCard';
@@ -166,9 +167,15 @@ export const HistoryPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      downloadJson(rec, `loanshield-${rec.analysis_id}.json`);
+                      try {
+                        downloadAnalysisPdf(rec, { uiLang, t });
+                        pushToast(t.history.pdfDownloadedToast, 'success');
+                      } catch {
+                        pushToast(t.scanner.errFailed, 'error');
+                      }
                     }}
-                    aria-label="Export JSON"
+                    aria-label={t.history.downloadPdfBtn}
+                    title={t.history.downloadPdfBtn}
                     className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-muted)] hover:bg-[var(--bg-cream)] hover:text-[var(--text-ink)]"
                   >
                     <Download className="h-4 w-4" />

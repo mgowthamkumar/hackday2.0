@@ -190,6 +190,8 @@ export interface TranslationDictionary {
     emptyDesc: string;
     scanNowBtn: string;
     viewReportBtn: string;
+    downloadPdfBtn: string;
+    pdfDownloadedToast: string;
     deleteBtn: string;
     clearAllBtn: string;
     confirmDeleteTitle: string;

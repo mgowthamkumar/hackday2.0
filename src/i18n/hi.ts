@@ -219,6 +219,8 @@ export const hi: TranslationDictionary = {
     emptyDesc: 'संदेश जाँचने के बाद, यहाँ रखने के लिए "रिपोर्ट सहेजें" दबाएँ।',
     scanNowBtn: 'संदेश जाँचें',
     viewReportBtn: 'रिपोर्ट देखें',
+    downloadPdfBtn: 'PDF रिपोर्ट डाउनलोड करें',
+    pdfDownloadedToast: 'PDF रिपोर्ट डाउनलोड हो गई।',
     deleteBtn: 'हटाएँ',
     clearAllBtn: 'सभी हटाएँ',
     confirmDeleteTitle: 'यह रिपोर्ट हटाएँ?',

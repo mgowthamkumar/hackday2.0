@@ -219,6 +219,8 @@ export const ta: TranslationDictionary = {
     emptyDesc: 'செய்தியைச் சோதித்த பிறகு, இங்கே வைத்திருக்க "அறிக்கையைச் சேமி" என்பதைத் தட்டவும்.',
     scanNowBtn: 'செய்தியைச் சோதி',
     viewReportBtn: 'அறிக்கையைப் பார்',
+    downloadPdfBtn: 'PDF அறிக்கையைப் பதிவிறக்கு',
+    pdfDownloadedToast: 'PDF அறிக்கை பதிவிறக்கப்பட்டது.',
     deleteBtn: 'நீக்கு',
     clearAllBtn: 'அனைத்தையும் அழி',
     confirmDeleteTitle: 'இந்த அறிக்கையை நீக்கவா?',

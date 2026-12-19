@@ -219,6 +219,8 @@ export const en: TranslationDictionary = {
     emptyDesc: 'After checking a message, tap "Save Report" if you want to keep a copy here.',
     scanNowBtn: 'Scan a Message',
     viewReportBtn: 'View Report',
+    downloadPdfBtn: 'Download PDF Report',
+    pdfDownloadedToast: 'PDF report downloaded.',
     deleteBtn: 'Delete',
     clearAllBtn: 'Clear All',
     confirmDeleteTitle: 'Delete this report?',
