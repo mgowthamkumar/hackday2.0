@@ -7,21 +7,28 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useOnnxStatus } from '../hooks/useOnnxStatus';
 import { MODEL_VERSION } from '../services/analysisService';
 import {
+  BackendRiskError,
   clearSessionAuthToken,
   getConfiguredBackendUrl,
   getSessionAuthToken,
   setConfiguredBackendUrl,
   setSessionAuthToken,
+  validateBackendApiUrl,
 } from '../services/backendRiskClient';
 import { clearAllLocalPreferences } from '../services/storageService';
 import { TextSizeMode, ThemeMode, UILanguage } from '../types/analysis';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 
 interface BackendEvalStatus {
-  modelVersion: string;
+  kind: 'supporting' | 'core';
+  service?: string;
+  version?: string;
+  healthStatus?: string;
+  dependencies?: Record<string, { status?: string }>;
+  modelVersion?: string;
   accuracy?: number;
   numTestSamples?: number;
-  acceptsUserMessages: boolean;
+  acceptsUserMessages?: boolean;
 }
 
 export const SettingsPage: React.FC = () => {
@@ -98,40 +105,109 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  // Optional check against FastAPI supporting backend (never sends user messages)
+  // Optional non-mutating check against FastAPI Core or Supporting backend (never sends user messages or secrets)
   const handleCheckSupportingBackend = async () => {
-    const base = getConfiguredBackendUrl() || 'http://127.0.0.1:8000';
+    const rawBase = apiUrlInput.trim() || getConfiguredBackendUrl() || 'http://127.0.0.1:8000';
     setCheckingBackend(true);
     setBackendError(null);
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 3000);
+    let base: string;
     try {
-      const [hRes, sRes] = await Promise.all([
-        fetch(`${base.replace(/\/$/, '')}/health`, { signal: controller.signal }),
-        fetch(`${base.replace(/\/$/, '')}/api/v1/evaluation/summary`, {
-          signal: controller.signal,
-        }),
-      ]);
-      if (!hRes.ok) throw new Error('Health check failed');
-      const health = (await hRes.json()) as {
-        model_version: string;
-        accepts_user_messages: boolean;
-      };
-      const summary = sRes.ok
-        ? ((await sRes.json()) as {
-            num_test_samples?: number;
-            overall?: { accuracy?: number };
-          })
-        : null;
-      setBackendStatus({
-        modelVersion: health.model_version,
-        acceptsUserMessages: health.accepts_user_messages,
-        accuracy: summary?.overall?.accuracy,
-        numTestSamples: summary?.num_test_samples,
-      });
-    } catch {
+      base = validateBackendApiUrl(rawBase).replace(/\/api\/v1$/i, '');
+    } catch (err) {
       setBackendStatus(null);
-      setBackendError(t.settings.backendEvalUnavailable);
+      setBackendError(
+        err instanceof BackendRiskError ? err.message : t.settings.backendUrlInvalidErr
+      );
+      setCheckingBackend(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15000);
+    try {
+      const hRes = await fetch(`${base}/health`, { signal: controller.signal });
+      if (!hRes.ok) {
+        setBackendStatus(null);
+        setBackendError(
+          `FastAPI backend returned HTTP ${hRes.status} on /health (local ONNX scanning still works).`
+        );
+        return;
+      }
+
+      const health = (await hRes.json()) as {
+        status?: string;
+        service?: string;
+        version?: string;
+        model_version?: string;
+        accepts_user_messages?: boolean;
+      };
+
+      if (typeof health.model_version === 'string') {
+        let summary: { num_test_samples?: number; overall?: { accuracy?: number } } | null = null;
+        try {
+          const sRes = await fetch(`${base}/api/v1/evaluation/summary`, {
+            signal: controller.signal,
+          });
+          if (sRes.ok) {
+            summary = (await sRes.json()) as {
+              num_test_samples?: number;
+              overall?: { accuracy?: number };
+            };
+          }
+        } catch {
+          summary = null;
+        }
+        setBackendStatus({
+          kind: 'supporting',
+          modelVersion: health.model_version,
+          acceptsUserMessages: Boolean(health.accepts_user_messages),
+          accuracy: summary?.overall?.accuracy,
+          numTestSamples: summary?.num_test_samples,
+        });
+        return;
+      }
+
+      if (typeof health.service === 'string' || typeof health.version === 'string') {
+        let ready: {
+          status?: string;
+          dependencies?: Record<string, { status?: string }>;
+        } | null = null;
+        try {
+          const rRes = await fetch(`${base}/health/ready`, { signal: controller.signal });
+          if (rRes.ok || rRes.status === 503) {
+            ready = (await rRes.json()) as {
+              status?: string;
+              dependencies?: Record<string, { status?: string }>;
+            };
+          }
+        } catch {
+          ready = null;
+        }
+        setBackendStatus({
+          kind: 'core',
+          service: health.service || 'LoanShield AI API',
+          version: health.version || 'v1',
+          healthStatus: ready?.status || health.status || 'healthy',
+          dependencies: ready?.dependencies,
+        });
+        return;
+      }
+
+      setBackendStatus(null);
+      setBackendError(
+        'Unexpected /health response format from backend (local ONNX scanning still works).'
+      );
+    } catch (err) {
+      setBackendStatus(null);
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setBackendError(
+          'Connection timed out after 15s waiting for FastAPI backend (Render may be waking from idle). Local ONNX scanning still works.'
+        );
+      } else {
+        setBackendError(
+          `${t.settings.backendEvalUnavailable} Check URL, HTTPS, network, or CORS_ORIGINS.`
+        );
+      }
     } finally {
       window.clearTimeout(timer);
       setCheckingBackend(false);
@@ -477,11 +553,25 @@ export const SettingsPage: React.FC = () => {
             </div>
             {backendStatus && (
               <div className="mt-2 font-technical text-[11px] text-[#425831] dark:text-[#A8C48E]">
-                API OK · model={backendStatus.modelVersion} · accepts_user_messages=
-                {String(backendStatus.acceptsUserMessages)}
-                {backendStatus.accuracy != null
-                  ? ` · synthetic_test_acc=${Math.round(backendStatus.accuracy * 100)}% (${backendStatus.numTestSamples} samples)`
-                  : ''}
+                {backendStatus.kind === 'core' ? (
+                  <>
+                    API OK · service={backendStatus.service} · version={backendStatus.version} ·
+                    status={backendStatus.healthStatus}
+                    {backendStatus.dependencies
+                      ? ` · deps: ${Object.entries(backendStatus.dependencies)
+                          .map(([k, v]) => `${k}=${v?.status ?? 'unknown'}`)
+                          .join(', ')}`
+                      : ''}
+                  </>
+                ) : (
+                  <>
+                    API OK · model={backendStatus.modelVersion} · accepts_user_messages=
+                    {String(backendStatus.acceptsUserMessages)}
+                    {backendStatus.accuracy != null
+                      ? ` · synthetic_test_acc=${Math.round(backendStatus.accuracy * 100)}% (${backendStatus.numTestSamples} samples)`
+                      : ''}
+                  </>
+                )}
               </div>
             )}
             {backendError && (
