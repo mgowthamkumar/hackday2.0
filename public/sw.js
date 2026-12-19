@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loanshield-ai-onnx-v4';
+const CACHE_NAME = 'loanshield-ai-onnx-v5';
 
 const PRECACHE_ASSETS = [
   './',
@@ -32,6 +32,27 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  const isNavigationOrHtml =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html');
+
+  // Always prefer fresh HTML/navigation when online so deployed updates apply immediately
+  if (isNavigationOrHtml) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
