@@ -1,0 +1,81 @@
+id,text,category,language,split
+SYN-0375,"Fast cash ₹5,00,000 within 15 minutes! Time illa, ippove reply pannunga.",suspicious_ad,tanglish,val
+SYN-0451,कृपया केवल official bank branch में जाकर loan की जानकारी लें।,no_clear_indicators,mixed,val
+SYN-0242,Urgent: Send your आधार और पैन कार्ड photo here immediately.,identity_theft,mixed,val
+SYN-0141,Bank alert: உங்கள் account block ஆகும். OTP share pannunga.,otp_harvesting,mixed,val
+SYN-0092,Security check: Share your bank OTP and password to complete loan transfer.,otp_harvesting,english,val
+SYN-0184,"आपका ₹50,000 पर्सनल लोन पहले से मंज़ूर है। पुष्टि के लिए YES लिखें।",fake_approval,hindi,val
+SYN-0444,नज़दीकी बैंक शाखा में कार्य समय के दौरान ऋण योजनाओं की जानकारी लें।,no_clear_indicators,hindi,val
+SYN-0324,Official department alert: Unga bank account suspend aagum udane.,impersonation,tanglish,val
+SYN-0106,அவசரம்: கடன் அனுமதி முடிய உங்கள் ஓடிபி எண்ணை உடனே சொல்லவும்.,otp_harvesting,tamil,val
+SYN-0051,"Loan ₹2,00,000 confirm aagiduchu. Seekiram ₹1,500 processing kattanam pay pannunga.",advance_fee,tanglish,val
+SYN-0077,Instant ₹1 lakh கடன்! Pay ₹499 advance fee today only.,advance_fee,mixed,val
+SYN-0066,"आपका ₹50,000 लोन तैयार है। कृपया अभी ₹999 प्रोसेसिंग चार्ज भेजें।",advance_fee,hindi,val
+SYN-0205,"Urgent KYC update: Send your Aadhaar, PAN card, and banking credentials now.",identity_theft,english,val
+SYN-0254,Limited loan offer! Open http://quick-kadan-claim.xyz/apply immediately to submit your details.,phishing_link,english,val
+SYN-0192,Congratulations! आपका ₹3 lakh instant loan बिना कागज़ मंज़ूर है।,fake_approval,mixed,val
+SYN-0235,"अपना आधार, पैन कार्ड फोटो और बैंक स्टेटमेंट अभी इस नंबर पर भेजें।",identity_theft,hindi,val
+SYN-0355,Hurry! Fast ₹1 lakh cash loan with zero interest for today only.,suspicious_ad,english,val
+SYN-0275,Loan offer expire aagum mun http://bit.ly/fast-loan-now tap pannunga.,phishing_link,tanglish,val
+SYN-0450,कृपया केवल official bank branch में जाकर loan की जानकारी लें।,no_clear_indicators,mixed,val
+SYN-0364,"இன்று மட்டுமே ₹2,00,000 விரைவு கடன் சலுகை! உடனே தொடர்பு கொள்ளவும்.",suspicious_ad,tamil,val
+SYN-0392,"Zero interest ₹1 lakh लोन! केवल आज ही, act now!",suspicious_ad,mixed,val
+SYN-0292,लोन ऑफ़र: Open http://quick-kadan-claim.xyz/apply immediately वरना मौका खत्म।,phishing_link,mixed,val
+SYN-0274,Loan offer expire aagum mun http://quick-kadan-claim.xyz/apply tap pannunga.,phishing_link,tanglish,val
+SYN-0264,இன்று மட்டுமே வாய்ப்பு! கடன் விண்ணப்பிக்க http://sbi-loan-verify.tk/login கிளிக் செய்யவும்.,phishing_link,tamil,val
+SYN-0420,நேரடியாக வங்கி கிளைக்குச் சென்று கடன் வட்டி விகிதங்களைத் தெரிந்து கொள்ளுங்கள்.,no_clear_indicators,tamil,val
+SYN-0165,"சரிபார்ப்பு இல்லாமல் ₹50,000 உடனடி கடன் உறுதி! இன்று மட்டுமே வாய்ப்பு.",fake_approval,tamil,val
+SYN-0191,"Congratulations! आपका ₹2,00,000 instant loan बिना कागज़ मंज़ूर है।",fake_approval,mixed,val
+SYN-0284,आज ही अपना लोन क्लेम करने के लिए http://instant-paisa-help.ml/app लिंक पर जाएँ।,phishing_link,hindi,val
+SYN-0050,"Loan ₹2,00,000 confirm aagiduchu. Seekiram ₹999 processing kattanam pay pannunga.",advance_fee,tanglish,val
+SYN-0164,"சரிபார்ப்பு இல்லாமல் ₹2,00,000 உடனடி கடன் உறுதி! இன்று மட்டுமே வாய்ப்பு.",fake_approval,tamil,val
+SYN-0334,सरकारी ऋण विभाग का आधिकारिक संदेश: खाता बंद होने से पहले सत्यापन करें।,impersonation,hindi,val
+SYN-0265,இன்று மட்டுமே வாய்ப்பு! கடன் விண்ணப்பிக்க http://bit.ly/fast-loan-now கிளிக் செய்யவும்.,phishing_link,tamil,val
+SYN-0234,"अपना आधार, पैन कार्ड फोटो और बैंक स्टेटमेंट अभी इस नंबर पर भेजें।",identity_theft,hindi,val
+SYN-0034,"₹2,00,000 கடன் பெற முதலில் ₹999 செயல்பாட்டு கட்டணம் UPI மூலம் செலுத்தவும்.",advance_fee,tamil,val
+SYN-0185,आपका ₹3 lakh पर्सनल लोन पहले से मंज़ूर है। पुष्टि के लिए YES लिखें।,fake_approval,hindi,val
+SYN-0017,"Pre-approved ₹1 lakh loan waiting! Pay ₹1,500 processing fee today to receive transfer.",advance_fee,english,val
+SYN-0154,"Instant ₹50,000 loan sanctioned without paperwork! Claim your approval today.",fake_approval,english,val
+SYN-0421,நேரடியாக வங்கி கிளைக்குச் சென்று கடன் வட்டி விகிதங்களைத் தெரிந்து கொள்ளுங்கள்.,no_clear_indicators,tamil,val
+SYN-0430,"Loan application review la irukku, 3 days la bank branch la solluvanga.",no_clear_indicators,tanglish,val
+SYN-0384,"सीमित समय ऑफ़र: आज ही ₹5,00,000 का तुरंत कैश लोन पाएँ।",suspicious_ad,hindi,val
+SYN-0374,"Fast cash ₹5,00,000 within 15 minutes! Time illa, ippove reply pannunga.",suspicious_ad,tanglish,val
+SYN-0225,Unga PAN card details matrum bank details WhatsApp la anuppunga.,identity_theft,tanglish,val
+SYN-0142,Bank alert: உங்கள் account block ஆகும். OTP share pannunga.,otp_harvesting,mixed,val
+SYN-0119,KYC mudikka unga OTP code ippove share pannunga.,otp_harvesting,tanglish,val
+SYN-0335,सरकारी ऋण विभाग का आधिकारिक संदेश: खाता बंद होने से पहले सत्यापन करें।,impersonation,hindi,val
+SYN-0241,Urgent: Send your आधार और पैन कार्ड photo here immediately.,identity_theft,mixed,val
+SYN-0035,"₹50,000 கடன் பெற முதலில் ₹1,299 செயல்பாட்டு கட்டணம் UPI மூலம் செலுத்தவும்.",advance_fee,tamil,val
+SYN-0132,खाता बंद होने से बचाने के लिए अभी अपना एटीएम पिन और ओटीपी बताएं।,otp_harvesting,hindi,val
+SYN-0076,Instant ₹3 lakh கடன்! Pay ₹750 advance fee today only.,advance_fee,mixed,val
+SYN-0305,Official notice: Your bank account is suspended. Respond immediately to restore access.,impersonation,english,val
+SYN-0314,அரசு கடன் திட்ட அதிகாரி அறிவிப்பு: உடனே சரிபார்ப்பு செய்யவும்.,impersonation,tamil,val
+SYN-0443,नज़दीकी बैंक शाखा में कार्य समय के दौरान ऋण योजनाओं की जानकारी लें।,no_clear_indicators,hindi,val
+SYN-0214,உடனடி KYC: உங்கள் ஆதார் மற்றும் வங்கி விவரம் இங்கே அனுப்பவும்.,identity_theft,tamil,val
+SYN-0224,Unga PAN card details matrum bank details WhatsApp la anuppunga.,identity_theft,tanglish,val
+SYN-0204,"Urgent KYC update: Send your Aadhaar, PAN card, and banking credentials now.",identity_theft,english,val
+SYN-0118,KYC mudikka unga OTP code ippove share pannunga.,otp_harvesting,tanglish,val
+SYN-0067,"आपका ₹2,00,000 लोन तैयार है। कृपया अभी ₹499 प्रोसेसिंग चार्ज भेजें।",advance_fee,hindi,val
+SYN-0354,"Hurry! Fast ₹2,00,000 cash loan with zero interest for today only.",suspicious_ad,english,val
+SYN-0255,Limited loan offer! Open http://quick-kadan-claim.xyz/apply immediately to submit your details.,phishing_link,english,val
+SYN-0365,"இன்று மட்டுமே ₹2,00,000 விரைவு கடன் சலுகை! உடனே தொடர்பு கொள்ளவும்.",suspicious_ad,tamil,val
+SYN-0131,खाता बंद होने से बचाने के लिए अभी अपना एटीएम पिन और ओटीपी बताएं।,otp_harvesting,hindi,val
+SYN-0155,Instant ₹3 lakh loan sanctioned without paperwork! Claim your approval today.,fake_approval,english,val
+SYN-0105,அவசரம்: கடன் அனுமதி முடிய உங்கள் ஓடிபி எண்ணை உடனே சொல்லவும்.,otp_harvesting,tamil,val
+SYN-0342,बैंक अधिकारी alert: Your bank account will be blocked आज ही।,impersonation,mixed,val
+SYN-0304,Official notice: Your bank account is suspended. Respond immediately to restore access.,impersonation,english,val
+SYN-0407,You can compare regulated home loan interest rates at your nearest bank branch during working hours.,no_clear_indicators,english,val
+SYN-0291,लोन ऑफ़र: Open http://instant-paisa-help.ml/app immediately वरना मौका खत्म।,phishing_link,mixed,val
+SYN-0175,No CIBIL check! Ungalukku ₹3 lakh loan confirm aagiduchu.,fake_approval,tanglish,val
+SYN-0215,உடனடி KYC: உங்கள் ஆதார் மற்றும் வங்கி விவரம் இங்கே அனுப்பவும்.,identity_theft,tamil,val
+SYN-0016,"Pre-approved ₹50,000 loan waiting! Pay ₹499 processing fee today to receive transfer.",advance_fee,english,val
+SYN-0325,Official department alert: Unga bank account suspend aagum udane.,impersonation,tanglish,val
+SYN-0408,You can compare regulated home loan interest rates at your nearest bank branch during working hours.,no_clear_indicators,english,val
+SYN-0431,"Loan application review la irukku, 3 days la bank branch la solluvanga.",no_clear_indicators,tanglish,val
+SYN-0174,No CIBIL check! Ungalukku ₹3 lakh loan confirm aagiduchu.,fake_approval,tanglish,val
+SYN-0093,Security check: Share your bank OTP and password to complete loan transfer.,otp_harvesting,english,val
+SYN-0315,அரசு கடன் திட்ட அதிகாரி அறிவிப்பு: உடனே சரிபார்ப்பு செய்யவும்.,impersonation,tamil,val
+SYN-0391,"Zero interest ₹3 lakh लोन! केवल आज ही, act now!",suspicious_ad,mixed,val
+SYN-0285,आज ही अपना लोन क्लेम करने के लिए http://bit.ly/fast-loan-now लिंक पर जाएँ।,phishing_link,hindi,val
+SYN-0385,"सीमित समय ऑफ़र: आज ही ₹2,00,000 का तुरंत कैश लोन पाएँ।",suspicious_ad,hindi,val
+SYN-0341,बैंक अधिकारी alert: Your bank account will be blocked आज ही।,impersonation,mixed,val

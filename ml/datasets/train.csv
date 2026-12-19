@@ -1,0 +1,292 @@
+id,text,category,language,split
+SYN-0023,"வாழ்த்துக்கள்! உங்கள் ₹2,00,000 கடன் அனுமதிக்கப்பட்டது. ₹1,299 செயல்பாட்டு கட்டணம் உடனே செலுத்தவும்.",advance_fee,tamil,train
+SYN-0389,"Festival offer: ₹5,00,000 instant loan இன்று மட்டுமே! Hurry now.",suspicious_ad,mixed,train
+SYN-0415,உங்கள் கடன் விண்ணப்பம் பரிசீலனையில் உள்ளது. 3 வேலை நாட்களில் பதில் கிடைக்கும்.,no_clear_indicators,tamil,train
+SYN-0123,तुरंत सूचना: आपका बैंक खाता बंद होने वाला है। सत्यापन के लिए अभी अपना ओटीपी बताएं।,otp_harvesting,hindi,train
+SYN-0251,Tap here http://quick-kadan-claim.xyz/apply to complete quick loan verification and receive funds.,phishing_link,english,train
+SYN-0013,Final step: Send ₹750 registration charge immediately to release your ₹1 lakh loan amount.,advance_fee,english,train
+SYN-0352,"Last chance for low-interest business cash ₹5,00,000! Limited offer today only.",suspicious_ad,english,train
+SYN-0332,बैंक अधिकारी चेतावनी: आपका खाता बंद कर दिया जाएगा। अभी इस नंबर पर कॉल करें।,impersonation,hindi,train
+SYN-0372,"Low CIBIL paravailla, ₹3 lakh udane cash kidaikkum. Last chance!",suspicious_ad,tanglish,train
+SYN-0103,கடன் பணம் அனுப்ப உங்கள் கடவுச்சொல் மற்றும் ஓடிபி குறியீட்டைப் பகிருங்கள்.,otp_harvesting,tamil,train
+SYN-0178,"बधाई हो! बिना किसी दस्तावेज़ के आपका ₹2,00,000 का तुरंत लोन 100% मंज़ूर हो गया है।",fake_approval,hindi,train
+SYN-0197,"Send a clear photo of your Aadhaar, PAN card, and bank statement on WhatsApp for loan KYC.",identity_theft,english,train
+SYN-0063,"तुरंत सूचना: ₹50,000 लोन पाने हेतु पहले ₹750 पंजीकरण फ़ीस जमा करें।",advance_fee,hindi,train
+SYN-0329,आधिकारिक आरबीआई सूचना: आपकी सरकारी योजना का लोन तैयार है। तुरंत संपर्क करें।,impersonation,hindi,train
+SYN-0282,लोन ऐप डाउनलोड करने के लिए तुरंत http://sbi-loan-verify.tk/login खोलें।,phishing_link,hindi,train
+SYN-0271,Quick loan app download panna http://bit.ly/fast-loan-now open pannunga.,phishing_link,tanglish,train
+SYN-0441,आप अपनी मासिक EMI का विवरण हमारी आधिकारिक बैंकिंग ऐप में सुरक्षित रूप से देख सकते हैं।,no_clear_indicators,hindi,train
+SYN-0126,आपका लोन मंज़ूर हो गया है। पैसे भेजने के लिए अपना ओटीपी और पिन साझा करें।,otp_harvesting,hindi,train
+SYN-0038,"Ungal ₹50,000 loan approve aagiduchu. ₹750 processing fee udane pay pannunga.",advance_fee,tanglish,train
+SYN-0128,लोन केवाईसी पूरा करने के लिए तुरंत अपना 6 अंकों का ओटीपी और पासवर्ड भेजें।,otp_harvesting,hindi,train
+SYN-0321,"Bank la irundhu notice: Unga account block aagum, ippove verify pannunga.",impersonation,tanglish,train
+SYN-0032,"அவசரம்: ₹2,00,000 கடன் வெளியிட ₹750 சரிபார்ப்பு கட்டணம் உடனே செலுத்தவும்.",advance_fee,tamil,train
+SYN-0110,Ungal loan approve aagiduchu. OTP share pannunga udane verify panna.,otp_harvesting,tanglish,train
+SYN-0008,"Urgent: Transfer ₹750 GST and verification charge now to unlock your ₹50,000 loan.",advance_fee,english,train
+SYN-0028,"உங்கள் கடன் ஒப்புதல் முடிந்தது. ₹1,299 பதிவு கட்டணம் அனுப்பினால் ₹2,00,000 கிடைக்கும்.",advance_fee,tamil,train
+SYN-0199,"To verify your loan file, reply with your PAN number, Aadhaar, and bank account details.",identity_theft,english,train
+SYN-0145,Congratulations! You have guaranteed pre-approved ₹3 lakh instant loan with zero documents.,fake_approval,english,train
+SYN-0084,Your bank account will be blocked if you do not share your ATM PIN and OTP immediately.,otp_harvesting,english,train
+SYN-0289,Instant ₹3 lakh கடன்! Click http://sbi-loan-verify.tk/login udane apply panna.,phishing_link,mixed,train
+SYN-0001,Congratulations! Your ₹1 lakh loan is approved. Pay ₹499 processing charges immediately.,advance_fee,english,train
+SYN-0358,"குறைந்த வட்டி உடனடி ₹5,00,000 கடன்! இன்று மட்டுமே சிறப்பு சலுகை, அவசரப்படுங்கள்.",suspicious_ad,tamil,train
+SYN-0072,"வணக்கம். Your ₹2,00,000 loan is approved. ₹1,500 processing fee udane pay pannunga.",advance_fee,mixed,train
+SYN-0098,உங்கள் கடன் சரிபார்ப்புக்கு உடனே ஓடிபி மற்றும் பின் எண் அனுப்பவும்.,otp_harvesting,tamil,train
+SYN-0070,"வணக்கம்! Your ₹50,000 loan is approved. ₹999 processing fee udane pay pannunga.",advance_fee,mixed,train
+SYN-0112,Unga bank account block aagum. Seekiram OTP sollunga.,otp_harvesting,tanglish,train
+SYN-0003,"Congratulations. Your ₹1 lakh loan is approved. Pay ₹1,500 processing charges immediately.",advance_fee,english,train
+SYN-0009,"Urgent: Transfer ₹1,500 GST and verification charge now to unlock your ₹3 lakh loan.",advance_fee,english,train
+SYN-0136,உங்கள் loan approve aagiduchu. Please share OTP immediately.,otp_harvesting,mixed,train
+SYN-0359,"குறைந்த வட்டி உடனடி ₹5,00,000 கடன்! இன்று மட்டுமே சிறப்பு சலுகை, அவசரப்படுங்கள்.",suspicious_ad,tamil,train
+SYN-0163,உங்கள் பெயரில் ₹1 lakh கடன் முன்-அனுமதி செய்யப்பட்டுள்ளது. 5 நிமிடத்தில் கடன்.,fake_approval,tamil,train
+SYN-0429,Official banking app la unga EMI statement check pannunga.,no_clear_indicators,tanglish,train
+SYN-0298,Your bank will suspend your account today! Call this official department number now.,impersonation,english,train
+SYN-0117,Loan panam anuppa unga UPI PIN matrum OTP anuppunga.,otp_harvesting,tanglish,train
+SYN-0223,"Verify panna unga account number, Aadhaar anuppu udane.",identity_theft,tanglish,train
+SYN-0002,"Congratulations! Your ₹2,00,000 loan is approved. Pay ₹999 processing charges immediately.",advance_fee,english,train
+SYN-0127,आपका लोन मंज़ूर हो गया है। पैसे भेजने के लिए अपना ओटीपी और पिन साझा करें।,otp_harvesting,hindi,train
+SYN-0082,Urgent: Your loan verification needs your OTP. Reply with the 6-digit OTP now.,otp_harvesting,english,train
+SYN-0173,"100% guaranteed ₹50,000 kadan 5 nimishathula approve aagum.",fake_approval,tanglish,train
+SYN-0323,"Bank la irundhu notice: Unga account block aagum, ippove verify pannunga.",impersonation,tanglish,train
+SYN-0347,"Zero interest festival loan up to ₹3 lakh. Hurry, limited offer expires today only.",suspicious_ad,english,train
+SYN-0416,உங்கள் கடன் விண்ணப்பம் பரிசீலனையில் உள்ளது. 3 வேலை நாட்களில் பதில் கிடைக்கும்.,no_clear_indicators,tamil,train
+SYN-0340,"Official RBI notice: உங்கள் அரசு திட்ட கடன் ready, call now.",impersonation,mixed,train
+SYN-0012,"Your personal loan of ₹2,00,000 is ready. Pay ₹1,299 advance insurance fee to disburse.",advance_fee,english,train
+SYN-0363,"CIBIL இல்லாமலும் ₹50,000 அவசர பணம் 15 நிமிடத்தில். கடைசி வாய்ப்பு.",suspicious_ad,tamil,train
+SYN-0259,"உங்கள் ₹2,00,000 கடன் பெற இந்த இணைப்பைக் கிளிக் செய்யவும்: https://tinyurl.com/loan-kyc-update",phishing_link,tamil,train
+SYN-0196,"Send a clear photo of your Aadhaar, PAN card, and bank statement on WhatsApp for loan KYC.",identity_theft,english,train
+SYN-0449,"வணக்கம், apply only through our official bank app. No upfront fee.",no_clear_indicators,mixed,train
+SYN-0188,வணக்கம்! Guaranteed approval for ₹3 lakh instant loan without documents.,fake_approval,mixed,train
+SYN-0331,बैंक अधिकारी चेतावनी: आपका खाता बंद कर दिया जाएगा। अभी इस नंबर पर कॉल करें।,impersonation,hindi,train
+SYN-0310,அதிகாரப்பூர்வ ஆர்பிஐ அறிவிப்பு: உங்கள் அரசு திட்ட கடன் தயார். உடனே அழைக்கவும்.,impersonation,tamil,train
+SYN-0007,"Urgent: Transfer ₹1,500 GST and verification charge now to unlock your ₹1 lakh loan.",advance_fee,english,train
+SYN-0261,உடனடி கடன் ஆப் நிறுவ http://bit.ly/fast-loan-now லிங்கைத் திறக்கவும்.,phishing_link,tamil,train
+SYN-0139,तुरंत action: Share your OTP and UPI PIN अभी वरना खाता बंद होगा।,otp_harvesting,mixed,train
+SYN-0172,100% guaranteed ₹1 lakh kadan 5 nimishathula approve aagum.,fake_approval,tanglish,train
+SYN-0440,आप अपनी मासिक EMI का विवरण हमारी आधिकारिक बैंकिंग ऐप में सुरक्षित रूप से देख सकते हैं।,no_clear_indicators,hindi,train
+SYN-0328,आधिकारिक आरबीआई सूचना: आपकी सरकारी योजना का लोन तैयार है। तुरंत संपर्क करें।,impersonation,hindi,train
+SYN-0231,"तुरंत सत्यापन हेतु अपनी आधार संख्या, पैन नंबर और खाता संख्या यहाँ लिखें।",identity_theft,hindi,train
+SYN-0278,"अपना ₹50,000 का तुरंत लोन पाने के लिए अभी इस लिंक पर क्लिक करें: https://tinyurl.com/loan-kyc-update",phishing_link,hindi,train
+SYN-0060,"अंतिम चरण: ₹50,000 लोन रिलीज़ करने के लिए आज ही ₹750 वेरिफिकेशन चार्ज दें।",advance_fee,hindi,train
+SYN-0258,உங்கள் ₹1 lakh கடன் பெற இந்த இணைப்பைக் கிளிக் செய்யவும்: http://sbi-loan-verify.tk/login,phishing_link,tamil,train
+SYN-0124,तुरंत सूचना: आपका बैंक खाता बंद होने वाला है। सत्यापन के लिए अभी अपना ओटीपी बताएं।,otp_harvesting,hindi,train
+SYN-0048,"₹2,00,000 kadan kidaikkum. First ₹1,500 registration charge pay pannunga.",advance_fee,tanglish,train
+SYN-0228,"लोन केवाईसी के लिए व्हाट्सएप पर अपना आधार कार्ड, पैन कार्ड और बैंक विवरण भेजें।",identity_theft,hindi,train
+SYN-0061,"अंतिम चरण: ₹50,000 लोन रिलीज़ करने के लिए आज ही ₹999 वेरिफिकेशन चार्ज दें।",advance_fee,hindi,train
+SYN-0104,கடன் பணம் அனுப்ப உங்கள் கடவுச்சொல் மற்றும் ஓடிபி குறியீட்டைப் பகிருங்கள்.,otp_harvesting,tamil,train
+SYN-0281,लोन ऐप डाउनलोड करने के लिए तुरंत http://instant-paisa-help.ml/app खोलें।,phishing_link,hindi,train
+SYN-0030,"உங்கள் கடன் ஒப்புதல் முடிந்தது. ₹1,299 பதிவு கட்டணம் அனுப்பினால் ₹3 lakh கிடைக்கும்.",advance_fee,tamil,train
+SYN-0413,எங்கள் வங்கியின் அதிகாரப்பூர்வ கிளையில் தனிநபர் கடன் விவரங்களைப் பெறலாம். முன்பணம் தேவையில்லை.,no_clear_indicators,tamil,train
+SYN-0299,Your bank will suspend your account today! Call this official department number now.,impersonation,english,train
+SYN-0353,Last chance for low-interest business cash ₹1 lakh. Limited offer today only.,suspicious_ad,english,train
+SYN-0031,"அவசரம்: ₹2,00,000 கடன் வெளியிட ₹1,500 சரிபார்ப்பு கட்டணம் உடனே செலுத்தவும்.",advance_fee,tamil,train
+SYN-0151,Your ₹1 lakh personal loan is pre-approved today! Reply YES to confirm sanction.,fake_approval,english,train
+SYN-0138,तुरंत action: Share your OTP and UPI PIN अभी वरना खाता बंद होगा।,otp_harvesting,mixed,train
+SYN-0006,"Loan sanctioned for ₹2,00,000. Deposit ₹1,500 file release fee via UPI to receive funds today.",advance_fee,english,train
+SYN-0201,Upload your selfie with Aadhaar card and debit card number to activate your loan limit.,identity_theft,english,train
+SYN-0043,"Kadan ₹5,00,000 sanction aagiduchu. ₹1,500 kattanam ippove anuppunga.",advance_fee,tanglish,train
+SYN-0368,"Zero interest ₹50,000 kadan! Today only limited offer, seekiram apply pannunga.",suspicious_ad,tanglish,train
+SYN-0229,"लोन केवाईसी के लिए व्हाट्सएप पर अपना आधार कार्ड, पैन कार्ड और बैंक विवरण भेजें।",identity_theft,hindi,train
+SYN-0245,"Claim your ₹5,00,000 instant loan offer now by clicking http://bit.ly/fast-loan-now before midnight.",phishing_link,english,train
+SYN-0198,"To verify your loan file, reply with your PAN number, Aadhaar, and bank account details.",identity_theft,english,train
+SYN-0212,"உங்கள் கணக்கு எண், ஆதார் மற்றும் பான் கார்டு விவரங்களை வாட்ஸ்அப்பில் அனுப்புங்கள்.",identity_theft,tamil,train
+SYN-0379,"शून्य ब्याज पर ₹5,00,000 तक तुरंत लोन! आखिरी मौका, यह ऑफ़र केवल आज ही है।",suspicious_ad,hindi,train
+SYN-0240,Loan KYC update: உங்கள் Aadhaar and PAN photo WhatsApp-இல் அனுப்பவும்.,identity_theft,mixed,train
+SYN-0395,Our regulated bank offers personal loans at standard interest rates. Apply via our official app. No upfront fee is required.,no_clear_indicators,english,train
+SYN-0058,"आपका ₹2,00,000 ऋण मंज़ूर है। राशि प्राप्त करने के लिए अभी ₹750 अग्रिम शुल्क भेजें।",advance_fee,hindi,train
+SYN-0362,"CIBIL இல்லாமலும் ₹2,00,000 அவசர பணம் 15 நிமிடத்தில்! கடைசி வாய்ப்பு.",suspicious_ad,tamil,train
+SYN-0439,आपका लोन आवेदन नियमित जाँच में है। कृपया 3 कार्यदिवसों में आधिकारिक पोर्टल देखें।,no_clear_indicators,hindi,train
+SYN-0390,Festival offer: ₹1 lakh instant loan இன்று மட்டுமே. Hurry now.,suspicious_ad,mixed,train
+SYN-0005,Loan sanctioned for ₹1 lakh. Deposit ₹499 file release fee via UPI to receive funds today.,advance_fee,english,train
+SYN-0400,Thank you for visiting our branch. Your loan application is under standard review for 3 business days.,no_clear_indicators,english,train
+SYN-0300,Your bank will suspend your account today. Call this official department number now.,impersonation,english,train
+SYN-0200,"To verify your loan file, reply with your PAN number, Aadhaar, and bank account details.",identity_theft,english,train
+SYN-0033,அவசரம்: ₹3 lakh கடன் வெளியிட ₹999 சரிபார்ப்பு கட்டணம் உடனே செலுத்தவும்.,advance_fee,tamil,train
+SYN-0210,"கடன் சரிபார்ப்புக்கு உங்கள் ஆதார், பான் கார்டு மற்றும் வங்கி அறிக்கை புகைப்படம் அனுப்பவும்.",identity_theft,tamil,train
+SYN-0097,உங்கள் கடன் சரிபார்ப்புக்கு உடனே ஓடிபி மற்றும் பின் எண் அனுப்பவும்.,otp_harvesting,tamil,train
+SYN-0209,"கடன் சரிபார்ப்புக்கு உங்கள் ஆதார், பான் கார்டு மற்றும் வங்கி அறிக்கை புகைப்படம் அனுப்பவும்.",identity_theft,tamil,train
+SYN-0101,உங்கள் வங்கி கணக்கு தடை செய்யப்படும். பாதுகாக்க ஓடிபி எண்ணை உடனே பகிரவும்.,otp_harvesting,tamil,train
+SYN-0248,Install our loan APK from https://tinyurl.com/loan-kyc-update to unlock your credit line today.,phishing_link,english,train
+SYN-0419,அதிகாரப்பூர்வ வங்கி செயலியில் உங்கள் மாதாந்திர EMI அறிக்கையைப் பார்க்கலாம்.,no_clear_indicators,tamil,train
+SYN-0170,"Unga perla ₹2,00,000 instant loan pre-approved aagiduchu. No documents venum.",fake_approval,tanglish,train
+SYN-0150,100% loan approval for ₹3 lakh in 5 minutes. No CIBIL check required.,fake_approval,english,train
+SYN-0169,"Unga perla ₹50,000 instant loan pre-approved aagiduchu. No documents venum.",fake_approval,tanglish,train
+SYN-0065,"तुरंत सूचना: ₹5,00,000 लोन पाने हेतु पहले ₹499 पंजीकरण फ़ीस जमा करें।",advance_fee,hindi,train
+SYN-0232,"तुरंत सत्यापन हेतु अपनी आधार संख्या, पैन नंबर और खाता संख्या यहाँ लिखें।",identity_theft,hindi,train
+SYN-0322,"Bank la irundhu notice: Unga account block aagum, ippove verify pannunga.",impersonation,tanglish,train
+SYN-0426,"Vanakkam, bank branch la neradiya poi loan details kettukonga.",no_clear_indicators,tanglish,train
+SYN-0025,"₹50,000 உடனடி கடன் தயார். பணத்தைப் பெற ₹999 முன்பணம் இன்று செலுத்துங்கள்.",advance_fee,tamil,train
+SYN-0085,Your bank account will be blocked if you do not share your ATM PIN and OTP immediately.,otp_harvesting,english,train
+SYN-0086,"To disburse your approved loan, confirm your UPI PIN and latest OTP right away.",otp_harvesting,english,train
+SYN-0280,अपना ₹3 lakh का तुरंत लोन पाने के लिए अभी इस लिंक पर क्लिक करें: http://instant-paisa-help.ml/app,phishing_link,hindi,train
+SYN-0338,"Official RBI notice: உங்கள் அரசு திட்ட கடன் ready, call now.",impersonation,mixed,train
+SYN-0279,अपना ₹3 lakh का तुरंत लोन पाने के लिए अभी इस लिंक पर क्लिक करें: http://instant-paisa-help.ml/app,phishing_link,hindi,train
+SYN-0096,உங்கள் கடன் சரிபார்ப்புக்கு உடனே ஓடிபி மற்றும் பின் எண் அனுப்பவும்.,otp_harvesting,tamil,train
+SYN-0135,உங்கள் loan approve aagiduchu. Please share OTP immediately.,otp_harvesting,mixed,train
+SYN-0202,Upload your selfie with Aadhaar card and debit card number to activate your loan limit.,identity_theft,english,train
+SYN-0320,"RBI la irundhu official message: Unga govt scheme loan ready, udane call pannunga.",impersonation,tanglish,train
+SYN-0064,"तुरंत सूचना: ₹2,00,000 लोन पाने हेतु पहले ₹999 पंजीकरण फ़ीस जमा करें।",advance_fee,hindi,train
+SYN-0438,आपका लोन आवेदन नियमित जाँच में है। कृपया 3 कार्यदिवसों में आधिकारिक पोर्टल देखें।,no_clear_indicators,hindi,train
+SYN-0045,Unga loan release panna ₹499 advance fee kattunga udane.,advance_fee,tanglish,train
+SYN-0239,Loan KYC update: உங்கள் Aadhaar and PAN photo WhatsApp-இல் அனுப்பவும்.,identity_theft,mixed,train
+SYN-0371,"Low CIBIL paravailla, ₹3 lakh udane cash kidaikkum. Last chance!",suspicious_ad,tanglish,train
+SYN-0183,"बिना सिबिल जाँच के 5 मिनट में ₹50,000 लोन की गारंटीड मंज़ूरी.",fake_approval,hindi,train
+SYN-0301,Message on behalf of Reserve Bank loan cell: Your account will be blocked without urgent verification.,impersonation,english,train
+SYN-0309,அதிகாரப்பூர்வ ஆர்பிஐ அறிவிப்பு: உங்கள் அரசு திட்ட கடன் தயார். உடனே அழைக்கவும்.,impersonation,tamil,train
+SYN-0405,Reminder: Your monthly EMI statement for account ending 4821 is ready in the official bank portal.,no_clear_indicators,english,train
+SYN-0268,"Unga ₹50,000 loan claim panna https://tinyurl.com/loan-kyc-update link click pannunga udane.",phishing_link,tanglish,train
+SYN-0129,लोन केवाईसी पूरा करने के लिए तुरंत अपना 6 अंकों का ओटीपी और पासवर्ड भेजें।,otp_harvesting,hindi,train
+SYN-0122,तुरंत सूचना: आपका बैंक खाता बंद होने वाला है। सत्यापन के लिए अभी अपना ओटीपी बताएं।,otp_harvesting,hindi,train
+SYN-0397,Our regulated bank offers personal loans at standard interest rates. Apply via our official app. No upfront fee is required.,no_clear_indicators,english,train
+SYN-0083,Your bank account will be blocked if you do not share your ATM PIN and OTP immediately.,otp_harvesting,english,train
+SYN-0049,"₹5,00,000 kadan kidaikkum. First ₹1,500 registration charge pay pannunga.",advance_fee,tanglish,train
+SYN-0302,Message on behalf of Reserve Bank loan cell: Your account will be blocked without urgent verification.,impersonation,english,train
+SYN-0147,"Congratulations. You have guaranteed pre-approved ₹2,00,000 instant loan with zero documents.",fake_approval,english,train
+SYN-0349,Bad CIBIL? No problem! Get fast cash ₹3 lakh within 15 minutes. Act now!,suspicious_ad,english,train
+SYN-0246,"Claim your ₹50,000 instant loan offer now by clicking http://bit.ly/fast-loan-now before midnight.",phishing_link,english,train
+SYN-0303,Message on behalf of Reserve Bank loan cell: Your account will be blocked without urgent verification.,impersonation,english,train
+SYN-0381,ख़राब सिबिल स्कोर? कोई बात नहीं! 15 मिनट में ₹1 lakh नकद पाएँ। जल्दी करें!,suspicious_ad,hindi,train
+SYN-0398,Thank you for visiting our branch. Your loan application is under standard review for 3 business days.,no_clear_indicators,english,train
+SYN-0434,हमारी आधिकारिक बैंक शाखा में जाकर व्यक्तिगत लोन की ब्याज दरों की जानकारी प्राप्त करें। पहले कोई फ़ीस नहीं लगती।,no_clear_indicators,hindi,train
+SYN-0099,உங்கள் வங்கி கணக்கு தடை செய்யப்படும். பாதுகாக்க ஓடிபி எண்ணை உடனே பகிரவும்.,otp_harvesting,tamil,train
+SYN-0350,"Bad CIBIL? No problem. Get fast cash ₹50,000 within 15 minutes. Act now.",suspicious_ad,english,train
+SYN-0153,Your ₹3 lakh personal loan is pre-approved today. Reply YES to confirm sanction.,fake_approval,english,train
+SYN-0345,"Zero interest festival loan up to ₹50,000! Hurry, limited offer expires today only.",suspicious_ad,english,train
+SYN-0219,"Loan KYC ku unga Aadhaar, PAN photo matrum bank statement anuppunga.",identity_theft,tanglish,train
+SYN-0222,"Verify panna unga account number, Aadhaar anuppu udane.",identity_theft,tanglish,train
+SYN-0399,Thank you for visiting our branch. Your loan application is under standard review for 3 business days.,no_clear_indicators,english,train
+SYN-0406,Reminder: Your monthly EMI statement for account ending 4821 is ready in the official bank portal.,no_clear_indicators,english,train
+SYN-0252,Tap here https://tinyurl.com/loan-kyc-update to complete quick loan verification and receive funds.,phishing_link,english,train
+SYN-0418,அதிகாரப்பூர்வ வங்கி செயலியில் உங்கள் மாதாந்திர EMI அறிக்கையைப் பார்க்கலாம்.,no_clear_indicators,tamil,train
+SYN-0424,"Vanakkam, bank branch la neradiya poi loan details kettukonga.",no_clear_indicators,tanglish,train
+SYN-0373,"Low CIBIL paravailla, ₹2,00,000 udane cash kidaikkum. Last chance.",suspicious_ad,tanglish,train
+SYN-0130,लोन केवाईसी पूरा करने के लिए तुरंत अपना 6 अंकों का ओटीपी और पासवर्ड भेजें।,otp_harvesting,hindi,train
+SYN-0152,"Your ₹2,00,000 personal loan is pre-approved today! Reply YES to confirm sanction.",fake_approval,english,train
+SYN-0318,"RBI la irundhu official message: Unga govt scheme loan ready, udane call pannunga.",impersonation,tanglish,train
+SYN-0361,CIBIL இல்லாமலும் ₹3 lakh அவசர பணம் 15 நிமிடத்தில்! கடைசி வாய்ப்பு.,suspicious_ad,tamil,train
+SYN-0162,"உங்கள் பெயரில் ₹5,00,000 கடன் முன்-அனுமதி செய்யப்பட்டுள்ளது. 5 நிமிடத்தில் கடன்.",fake_approval,tamil,train
+SYN-0230,"लोन केवाईसी के लिए व्हाट्सएप पर अपना आधार कार्ड, पैन कार्ड और बैंक विवरण भेजें।",identity_theft,hindi,train
+SYN-0238,Loan KYC update: உங்கள் Aadhaar and PAN photo WhatsApp-இல் அனுப்பவும்.,identity_theft,mixed,train
+SYN-0253,Tap here http://quick-kadan-claim.xyz/apply to complete quick loan verification and receive funds.,phishing_link,english,train
+SYN-0091,Loan KYC pending. Send your OTP code and CVV immediately to avoid cancellation.,otp_harvesting,english,train
+SYN-0039,Ungal ₹1 lakh loan approve aagiduchu. ₹499 processing fee udane pay pannunga.,advance_fee,tanglish,train
+SYN-0089,Loan KYC pending! Send your OTP code and CVV immediately to avoid cancellation.,otp_harvesting,english,train
+SYN-0102,கடன் பணம் அனுப்ப உங்கள் கடவுச்சொல் மற்றும் ஓடிபி குறியீட்டைப் பகிருங்கள்.,otp_harvesting,tamil,train
+SYN-0075,बधाई हो. Your ₹1 lakh loan approved. Pay ₹750 processing charge तुरंत।,advance_fee,mixed,train
+SYN-0402,Check your eligible personal loan terms safely inside our verified mobile banking app. No processing fee before approval.,no_clear_indicators,english,train
+SYN-0179,बधाई हो! बिना किसी दस्तावेज़ के आपका ₹1 lakh का तुरंत लोन 100% मंज़ूर हो गया है।,fake_approval,hindi,train
+SYN-0100,உங்கள் வங்கி கணக்கு தடை செய்யப்படும். பாதுகாக்க ஓடிபி எண்ணை உடனே பகிரவும்.,otp_harvesting,tamil,train
+SYN-0283,लोन ऐप डाउनलोड करने के लिए तुरंत http://sbi-loan-verify.tk/login खोलें।,phishing_link,hindi,train
+SYN-0388,"Festival offer: ₹5,00,000 instant loan இன்று மட்டுமே! Hurry now.",suspicious_ad,mixed,train
+SYN-0262,உடனடி கடன் ஆப் நிறுவ http://sbi-loan-verify.tk/login லிங்கைத் திறக்கவும்.,phishing_link,tamil,train
+SYN-0313,உங்கள் வங்கி கணக்கு தடை செய்யப்படும். வங்கி அதிகாரி எண்ணில் உடனே தொடர்பு கொள்ளவும்.,impersonation,tamil,train
+SYN-0087,"To disburse your approved loan, confirm your UPI PIN and latest OTP right away.",otp_harvesting,english,train
+SYN-0171,"100% guaranteed ₹2,00,000 kadan 5 nimishathula approve aagum.",fake_approval,tanglish,train
+SYN-0114,Unga bank account block aagum. Seekiram OTP sollunga.,otp_harvesting,tanglish,train
+SYN-0403,Check your eligible personal loan terms safely inside our verified mobile banking app. No processing fee before approval.,no_clear_indicators,english,train
+SYN-0404,Reminder: Your monthly EMI statement for account ending 4821 is ready in the official bank portal.,no_clear_indicators,english,train
+SYN-0369,"Zero interest ₹3 lakh kadan! Today only limited offer, seekiram apply pannunga.",suspicious_ad,tanglish,train
+SYN-0041,Kadan ₹1 lakh sanction aagiduchu. ₹750 kattanam ippove anuppunga.,advance_fee,tanglish,train
+SYN-0269,Unga ₹3 lakh loan claim panna http://quick-kadan-claim.xyz/apply link click pannunga udane.,phishing_link,tanglish,train
+SYN-0396,Our regulated bank offers personal loans at standard interest rates. Apply via our official app. No upfront fee is required.,no_clear_indicators,english,train
+SYN-0297,Official RBI notice: Your subsidized government loan is sanctioned. Contact this desk immediately.,impersonation,english,train
+SYN-0125,आपका लोन मंज़ूर हो गया है। पैसे भेजने के लिए अपना ओटीपी और पिन साझा करें।,otp_harvesting,hindi,train
+SYN-0055,बधाई हो! आपका ₹1 lakh लोन पास हो गया है। पैसे पाने के लिए तुरंत ₹999 प्रोसेसिंग फ़ीस भरें।,advance_fee,hindi,train
+SYN-0046,Unga loan release panna ₹999 advance fee kattunga udane.,advance_fee,tanglish,train
+SYN-0088,"To disburse your approved loan, confirm your UPI PIN and latest OTP right away.",otp_harvesting,english,train
+SYN-0378,"शून्य ब्याज पर ₹5,00,000 तक तुरंत लोन! आखिरी मौका, यह ऑफ़र केवल आज ही है।",suspicious_ad,hindi,train
+SYN-0011,"Your personal loan of ₹5,00,000 is ready. Pay ₹1,299 advance insurance fee to disburse.",advance_fee,english,train
+SYN-0411,எங்கள் வங்கியின் அதிகாரப்பூர்வ கிளையில் தனிநபர் கடன் விவரங்களைப் பெறலாம். முன்பணம் தேவையில்லை.,no_clear_indicators,tamil,train
+SYN-0333,बैंक अधिकारी चेतावनी: आपका खाता बंद कर दिया जाएगा। अभी इस नंबर पर कॉल करें।,impersonation,hindi,train
+SYN-0208,"கடன் சரிபார்ப்புக்கு உங்கள் ஆதார், பான் கார்டு மற்றும் வங்கி அறிக்கை புகைப்படம் அனுப்பவும்.",identity_theft,tamil,train
+SYN-0425,"Vanakkam, bank branch la neradiya poi loan details kettukonga.",no_clear_indicators,tanglish,train
+SYN-0295,Official RBI notice: Your subsidized government loan is sanctioned. Contact this desk immediately.,impersonation,english,train
+SYN-0161,"உங்கள் பெயரில் ₹2,00,000 கடன் முன்-அனுமதி செய்யப்பட்டுள்ளது. 5 நிமிடத்தில் கடன்.",fake_approval,tamil,train
+SYN-0040,"Ungal ₹2,00,000 loan approve aagiduchu. ₹750 processing fee udane pay pannunga.",advance_fee,tanglish,train
+SYN-0010,Your personal loan of ₹1 lakh is ready. Pay ₹999 advance insurance fee to disburse.,advance_fee,english,train
+SYN-0022,"வாழ்த்துக்கள்! உங்கள் ₹5,00,000 கடன் அனுமதிக்கப்பட்டது. ₹750 செயல்பாட்டு கட்டணம் உடனே செலுத்தவும்.",advance_fee,tamil,train
+SYN-0273,Quick loan app download panna http://sbi-loan-verify.tk/login open pannunga.,phishing_link,tanglish,train
+SYN-0195,"Send a clear photo of your Aadhaar, PAN card, and bank statement on WhatsApp for loan KYC.",identity_theft,english,train
+SYN-0090,Loan KYC pending! Send your OTP code and CVV immediately to avoid cancellation.,otp_harvesting,english,train
+SYN-0062,"अंतिम चरण: ₹3 lakh लोन रिलीज़ करने के लिए आज ही ₹1,299 वेरिफिकेशन चार्ज दें।",advance_fee,hindi,train
+SYN-0168,Unga perla ₹1 lakh instant loan pre-approved aagiduchu. No documents venum.,fake_approval,tanglish,train
+SYN-0149,100% loan approval for ₹3 lakh in 5 minutes! No CIBIL check required.,fake_approval,english,train
+SYN-0071,வணக்கம்! Your ₹3 lakh loan is approved. ₹999 processing fee udane pay pannunga.,advance_fee,mixed,train
+SYN-0437,आपका लोन आवेदन नियमित जाँच में है। कृपया 3 कार्यदिवसों में आधिकारिक पोर्टल देखें।,no_clear_indicators,hindi,train
+SYN-0401,Check your eligible personal loan terms safely inside our verified mobile banking app. No processing fee before approval.,no_clear_indicators,english,train
+SYN-0029,"உங்கள் கடன் ஒப்புதல் முடிந்தது. ₹499 பதிவு கட்டணம் அனுப்பினால் ₹2,00,000 கிடைக்கும்.",advance_fee,tamil,train
+SYN-0203,Upload your selfie with Aadhaar card and debit card number to activate your loan limit.,identity_theft,english,train
+SYN-0113,Unga bank account block aagum. Seekiram OTP sollunga.,otp_harvesting,tanglish,train
+SYN-0024,"வாழ்த்துக்கள். உங்கள் ₹2,00,000 கடன் அனுமதிக்கப்பட்டது. ₹1,299 செயல்பாட்டு கட்டணம் உடனே செலுத்தவும்.",advance_fee,tamil,train
+SYN-0158,ஆவணம் இல்லாமல் ₹3 lakh உடனடி கடன் 100% உறுதியான அனுமதி!,fake_approval,tamil,train
+SYN-0270,"Unga ₹2,00,000 loan claim panna http://quick-kadan-claim.xyz/apply link click pannunga udane.",phishing_link,tanglish,train
+SYN-0250,Install our loan APK from http://sbi-loan-verify.tk/login to unlock your credit line today.,phishing_link,english,train
+SYN-0351,"Last chance for low-interest business cash ₹5,00,000! Limited offer today only.",suspicious_ad,english,train
+SYN-0348,Bad CIBIL? No problem! Get fast cash ₹3 lakh within 15 minutes. Act now!,suspicious_ad,english,train
+SYN-0146,Congratulations! You have guaranteed pre-approved ₹1 lakh instant loan with zero documents.,fake_approval,english,train
+SYN-0057,"आपका ₹1 lakh ऋण मंज़ूर है। राशि प्राप्त करने के लिए अभी ₹1,500 अग्रिम शुल्क भेजें।",advance_fee,hindi,train
+SYN-0221,"Verify panna unga account number, Aadhaar anuppu udane.",identity_theft,tanglish,train
+SYN-0428,Official banking app la unga EMI statement check pannunga.,no_clear_indicators,tanglish,train
+SYN-0263,உடனடி கடன் ஆப் நிறுவ http://quick-kadan-claim.xyz/apply லிங்கைத் திறக்கவும்.,phishing_link,tamil,train
+SYN-0213,"உங்கள் கணக்கு எண், ஆதார் மற்றும் பான் கார்டு விவரங்களை வாட்ஸ்அப்பில் அனுப்புங்கள்.",identity_theft,tamil,train
+SYN-0311,உங்கள் வங்கி கணக்கு தடை செய்யப்படும். வங்கி அதிகாரி எண்ணில் உடனே தொடர்பு கொள்ளவும்.,impersonation,tamil,train
+SYN-0249,Install our loan APK from http://bit.ly/fast-loan-now to unlock your credit line today.,phishing_link,english,train
+SYN-0218,"Loan KYC ku unga Aadhaar, PAN photo matrum bank statement anuppunga.",identity_theft,tanglish,train
+SYN-0339,"Official RBI notice: உங்கள் அரசு திட்ட கடன் ready, call now.",impersonation,mixed,train
+SYN-0042,"Kadan ₹50,000 sanction aagiduchu. ₹750 kattanam ippove anuppunga.",advance_fee,tanglish,train
+SYN-0417,அதிகாரப்பூர்வ வங்கி செயலியில் உங்கள் மாதாந்திர EMI அறிக்கையைப் பார்க்கலாம்.,no_clear_indicators,tamil,train
+SYN-0026,"₹2,00,000 உடனடி கடன் தயார். பணத்தைப் பெற ₹999 முன்பணம் இன்று செலுத்துங்கள்.",advance_fee,tamil,train
+SYN-0382,ख़राब सिबिल स्कोर? कोई बात नहीं! 15 मिनट में ₹3 lakh नकद पाएँ। जल्दी करें!,suspicious_ad,hindi,train
+SYN-0436,हमारी आधिकारिक बैंक शाखा में जाकर व्यक्तिगत लोन की ब्याज दरों की जानकारी प्राप्त करें। पहले कोई फ़ीस नहीं लगती।,no_clear_indicators,hindi,train
+SYN-0447,"வணக்கம், apply only through our official bank app. No upfront fee.",no_clear_indicators,mixed,train
+SYN-0044,"Unga loan release panna ₹1,500 advance fee kattunga udane.",advance_fee,tanglish,train
+SYN-0442,आप अपनी मासिक EMI का विवरण हमारी आधिकारिक बैंकिंग ऐप में सुरक्षित रूप से देख सकते हैं।,no_clear_indicators,hindi,train
+SYN-0190,"வணக்கம். Guaranteed approval for ₹5,00,000 instant loan without documents.",fake_approval,mixed,train
+SYN-0081,Urgent: Your loan verification needs your OTP. Reply with the 6-digit OTP now.,otp_harvesting,english,train
+SYN-0233,"तुरंत सत्यापन हेतु अपनी आधार संख्या, पैन नंबर और खाता संख्या यहाँ लिखें।",identity_theft,hindi,train
+SYN-0111,Ungal loan approve aagiduchu. OTP share pannunga udane verify panna.,otp_harvesting,tanglish,train
+SYN-0272,Quick loan app download panna http://bit.ly/fast-loan-now open pannunga.,phishing_link,tanglish,train
+SYN-0383,"ख़राब सिबिल स्कोर? कोई बात नहीं. 15 मिनट में ₹5,00,000 नकद पाएँ। जल्दी करें.",suspicious_ad,hindi,train
+SYN-0047,"₹1 lakh kadan kidaikkum. First ₹1,299 registration charge pay pannunga.",advance_fee,tanglish,train
+SYN-0380,"शून्य ब्याज पर ₹50,000 तक तुरंत लोन. आखिरी मौका, यह ऑफ़र केवल आज ही है।",suspicious_ad,hindi,train
+SYN-0073,बधाई हो! Your ₹3 lakh loan approved. Pay ₹999 processing charge तुरंत।,advance_fee,mixed,train
+SYN-0412,எங்கள் வங்கியின் அதிகாரப்பூர்வ கிளையில் தனிநபர் கடன் விவரங்களைப் பெறலாம். முன்பணம் தேவையில்லை.,no_clear_indicators,tamil,train
+SYN-0290,"Instant ₹5,00,000 கடன். Click http://sbi-loan-verify.tk/login udane apply panna.",phishing_link,mixed,train
+SYN-0074,बधाई हो! Your ₹3 lakh loan approved. Pay ₹999 processing charge तुरंत।,advance_fee,mixed,train
+SYN-0004,"Loan sanctioned for ₹50,000. Deposit ₹750 file release fee via UPI to receive funds today.",advance_fee,english,train
+SYN-0159,"ஆவணம் இல்லாமல் ₹5,00,000 உடனடி கடன் 100% உறுதியான அனுமதி!",fake_approval,tamil,train
+SYN-0427,Official banking app la unga EMI statement check pannunga.,no_clear_indicators,tanglish,train
+SYN-0360,"குறைந்த வட்டி உடனடி ₹2,00,000 கடன். இன்று மட்டுமே சிறப்பு சலுகை, அவசரப்படுங்கள்.",suspicious_ad,tamil,train
+SYN-0140,तुरंत action: Share your OTP and UPI PIN अभी वरना खाता बंद होगा।,otp_harvesting,mixed,train
+SYN-0015,"Final step: Send ₹499 registration charge immediately to release your ₹5,00,000 loan amount.",advance_fee,english,train
+SYN-0137,உங்கள் loan approve aagiduchu. Please share OTP immediately.,otp_harvesting,mixed,train
+SYN-0435,हमारी आधिकारिक बैंक शाखा में जाकर व्यक्तिगत लोन की ब्याज दरों की जानकारी प्राप्त करें। पहले कोई फ़ीस नहीं लगती।,no_clear_indicators,hindi,train
+SYN-0312,உங்கள் வங்கி கணக்கு தடை செய்யப்படும். வங்கி அதிகாரி எண்ணில் உடனே தொடர்பு கொள்ளவும்.,impersonation,tamil,train
+SYN-0014,"Final step: Send ₹1,299 registration charge immediately to release your ₹5,00,000 loan amount.",advance_fee,english,train
+SYN-0330,आधिकारिक आरबीआई सूचना: आपकी सरकारी योजना का लोन तैयार है। तुरंत संपर्क करें।,impersonation,hindi,train
+SYN-0346,"Zero interest festival loan up to ₹3 lakh! Hurry, limited offer expires today only.",suspicious_ad,english,train
+SYN-0319,"RBI la irundhu official message: Unga govt scheme loan ready, udane call pannunga.",impersonation,tanglish,train
+SYN-0288,"Instant ₹2,00,000 கடன்! Click http://quick-kadan-claim.xyz/apply udane apply panna.",phishing_link,mixed,train
+SYN-0220,"Loan KYC ku unga Aadhaar, PAN photo matrum bank statement anuppunga.",identity_theft,tanglish,train
+SYN-0414,உங்கள் கடன் விண்ணப்பம் பரிசீலனையில் உள்ளது. 3 வேலை நாட்களில் பதில் கிடைக்கும்.,no_clear_indicators,tamil,train
+SYN-0116,Loan panam anuppa unga UPI PIN matrum OTP anuppunga.,otp_harvesting,tanglish,train
+SYN-0059,"आपका ₹2,00,000 ऋण मंज़ूर है। राशि प्राप्त करने के लिए अभी ₹1,299 अग्रिम शुल्क भेजें।",advance_fee,hindi,train
+SYN-0189,"வணக்கம்! Guaranteed approval for ₹2,00,000 instant loan without documents.",fake_approval,mixed,train
+SYN-0180,बधाई हो. बिना किसी दस्तावेज़ के आपका ₹1 lakh का तुरंत लोन 100% मंज़ूर हो गया है।,fake_approval,hindi,train
+SYN-0056,बधाई हो. आपका ₹1 lakh लोन पास हो गया है। पैसे पाने के लिए तुरंत ₹499 प्रोसेसिंग फ़ीस भरें।,advance_fee,hindi,train
+SYN-0115,Loan panam anuppa unga UPI PIN matrum OTP anuppunga.,otp_harvesting,tanglish,train
+SYN-0247,"Claim your ₹2,00,000 instant loan offer now by clicking https://tinyurl.com/loan-kyc-update before midnight.",phishing_link,english,train
+SYN-0080,Urgent: Your loan verification needs your OTP. Reply with the 6-digit OTP now.,otp_harvesting,english,train
+SYN-0109,Ungal loan approve aagiduchu. OTP share pannunga udane verify panna.,otp_harvesting,tanglish,train
+SYN-0260,"உங்கள் ₹5,00,000 கடன் பெற இந்த இணைப்பைக் கிளிக் செய்யவும்: http://instant-paisa-help.ml/app",phishing_link,tamil,train
+SYN-0296,Official RBI notice: Your subsidized government loan is sanctioned. Contact this desk immediately.,impersonation,english,train
+SYN-0054,"बधाई हो! आपका ₹5,00,000 लोन पास हो गया है। पैसे पाने के लिए तुरंत ₹1,299 प्रोसेसिंग फ़ीस भरें।",advance_fee,hindi,train
+SYN-0181,बिना सिबिल जाँच के 5 मिनट में ₹3 lakh लोन की गारंटीड मंज़ूरी!,fake_approval,hindi,train
+SYN-0160,"ஆவணம் இல்லாமல் ₹2,00,000 உடனடி கடன் 100% உறுதியான அனுமதி.",fake_approval,tamil,train
+SYN-0308,அதிகாரப்பூர்வ ஆர்பிஐ அறிவிப்பு: உங்கள் அரசு திட்ட கடன் தயார். உடனே அழைக்கவும்.,impersonation,tamil,train
+SYN-0148,100% loan approval for ₹1 lakh in 5 minutes! No CIBIL check required.,fake_approval,english,train
+SYN-0027,"₹3 lakh உடனடி கடன் தயார். பணத்தைப் பெற ₹1,299 முன்பணம் இன்று செலுத்துங்கள்.",advance_fee,tamil,train
+SYN-0370,"Zero interest ₹5,00,000 kadan. Today only limited offer, seekiram apply pannunga.",suspicious_ad,tanglish,train
+SYN-0448,"வணக்கம், apply only through our official bank app. No upfront fee.",no_clear_indicators,mixed,train
+SYN-0182,"बिना सिबिल जाँच के 5 मिनट में ₹50,000 लोन की गारंटीड मंज़ूरी!",fake_approval,hindi,train
+SYN-0211,"உங்கள் கணக்கு எண், ஆதார் மற்றும் பான் கார்டு விவரங்களை வாட்ஸ்அப்பில் அனுப்புங்கள்.",identity_theft,tamil,train

@@ -1,0 +1,83 @@
+id,text,category,language,split
+SYN-0277,Instant kadan pera http://sbi-loan-verify.tk/login link la poi apply pannunga.,phishing_link,tanglish,test
+SYN-0266,உங்கள் கடன் சலுகையைப் பெற உடனே http://sbi-loan-verify.tk/login இணைப்பில் உள்நுழையவும்.,phishing_link,tamil,test
+SYN-0052,"Ungal ₹1 lakh kadan ready. Panam pera ₹1,500 mudhal kattanam udane anuppunga.",advance_fee,tanglish,test
+SYN-0108,வங்கி கணக்கு முடக்கப்படும். உடனே ஓடிபி மற்றும் பின் எண் அனுப்புங்கள்.,otp_harvesting,tamil,test
+SYN-0120,Ungal kadan verification ku OTP matrum PIN udane anuppunga.,otp_harvesting,tanglish,test
+SYN-0244,"Verify loan: Unga Aadhaar, PAN card details உடனே send pannunga.",identity_theft,mixed,test
+SYN-0256,"Click here http://sbi-loan-verify.tk/login to claim your ₹5,00,000 loan refund today.",phishing_link,english,test
+SYN-0243,"Verify loan: Unga Aadhaar, PAN card details உடனே send pannunga.",identity_theft,mixed,test
+SYN-0293,"Claim your ₹2,00,000 loan refund: http://bit.ly/fast-loan-now உடனே கிளிக் செய்யவும்.",phishing_link,mixed,test
+SYN-0432,"Namma bank official app moolama matrum loan details paarunga, no advance fee.",no_clear_indicators,tanglish,test
+SYN-0433,"Namma bank official app moolama matrum loan details paarunga, no advance fee.",no_clear_indicators,tanglish,test
+SYN-0386,"जल्दी करें! केवल आज के लिए बिना किसी झंझट ₹50,000 का इंस्टेंट लोन।",suspicious_ad,hindi,test
+SYN-0326,Reserve Bank loan cell la irundhu msg: Udane respond pannunga.,impersonation,tanglish,test
+SYN-0018,"Your ₹50,000 credit line is approved. Please pay ₹1,299 release charges right now.",advance_fee,english,test
+SYN-0068,₹1 lakh का पर्सनल लोन मंज़ूर हो गया। रिलीज़ के लिए तुरंत ₹999 फ़ीस जमा करें।,advance_fee,hindi,test
+SYN-0107,வங்கி கணக்கு முடக்கப்படும். உடனே ஓடிபி மற்றும் பின் எண் அனுப்புங்கள்.,otp_harvesting,tamil,test
+SYN-0069,"₹1 lakh का पर्सनल लोन मंज़ूर हो गया। रिलीज़ के लिए तुरंत ₹1,299 फ़ीस जमा करें।",advance_fee,hindi,test
+SYN-0133,आपका लोन रुक गया है। सत्यापन के लिए तुरंत ओटीपी और यूपीआई पिन भेजें।,otp_harvesting,hindi,test
+SYN-0176,"Udane ₹2,00,000 loan sanction aagiduchu. Paperwork illamal kidaikkum.",fake_approval,tanglish,test
+SYN-0410,Your loan inquiry was logged. Please visit our official branch with original KYC documents; we never charge advance fees.,no_clear_indicators,english,test
+SYN-0276,Instant kadan pera http://instant-paisa-help.ml/app link la poi apply pannunga.,phishing_link,tanglish,test
+SYN-0453,Visit our official branch; உங்கள் விண்ணப்பம் 3 நாட்களில் பரிசீலிக்கப்படும்.,no_clear_indicators,mixed,test
+SYN-0187,सिर्फ़ 10 मिनट में बिना कागज़ात ₹3 lakh का पक्का लोन मंज़ूर!,fake_approval,hindi,test
+SYN-0336,आरबीआई लोन सेल की ओर से नोटिस: तुरंत पुष्टि करें वरना खाता बंद होगा।,impersonation,hindi,test
+SYN-0144,Loan KYC alert: अपना OTP तुरंत share करें।,otp_harvesting,mixed,test
+SYN-0327,Reserve Bank loan cell la irundhu msg: Udane respond pannunga.,impersonation,tanglish,test
+SYN-0021,"Sanction complete for ₹2,00,000. Pay ₹499 advance processing fee within 1 hour.",advance_fee,english,test
+SYN-0216,"கடன் விண்ணப்பம் முடிய ஆதார், பான் கார்டு மற்றும் வங்கி ஆவணம் அனுப்புங்கள்.",identity_theft,tamil,test
+SYN-0237,लोन लिमिट चालू करने के लिए अपना केवाईसी दस्तावेज़ और बैंक विवरण साझा करें।,identity_theft,hindi,test
+SYN-0194,"Pre-approved ₹5,00,000 கடன்! 5 minutes guaranteed sanction.",fake_approval,mixed,test
+SYN-0207,"Share your Aadhaar photo, PAN number, and bank statement here to verify your loan.",identity_theft,english,test
+SYN-0423,உங்கள் கடன் கோரிக்கை பதிவு செய்யப்பட்டது. அதிகாரப்பூர்வ வங்கி கிளையில் விவரம் பெறவும்.,no_clear_indicators,tamil,test
+SYN-0394,Last chance ₹3 lakh உடனடி cash loan! Today only.,suspicious_ad,mixed,test
+SYN-0094,Your loan disbursement is on hold. Share your 6-digit OTP and MPIN immediately.,otp_harvesting,english,test
+SYN-0377,Special ₹1 lakh instant loan offer today only! Hurry up.,suspicious_ad,tanglish,test
+SYN-0157,"Guaranteed ₹5,00,000 loan approved within 10 minutes with no credit history check.",fake_approval,english,test
+SYN-0134,आपका लोन रुक गया है। सत्यापन के लिए तुरंत ओटीपी और यूपीआई पिन भेजें।,otp_harvesting,hindi,test
+SYN-0343,Bank la irundhu official notice: आपका खाता बंद होगा।,impersonation,mixed,test
+SYN-0376,"Special ₹5,00,000 instant loan offer today only! Hurry up.",suspicious_ad,tanglish,test
+SYN-0344,Bank la irundhu official notice: आपका खाता बंद होगा।,impersonation,mixed,test
+SYN-0357,"Limited offer! Instant cash ₹5,00,000 within 20 minutes even with low CIBIL. Act now.",suspicious_ad,english,test
+SYN-0020,"Sanction complete for ₹2,00,000. Pay ₹1,299 advance processing fee within 1 hour.",advance_fee,english,test
+SYN-0095,Your loan disbursement is on hold. Share your 6-digit OTP and MPIN immediately.,otp_harvesting,english,test
+SYN-0019,"Your ₹2,00,000 credit line is approved. Please pay ₹499 release charges right now.",advance_fee,english,test
+SYN-0267,உங்கள் கடன் சலுகையைப் பெற உடனே http://bit.ly/fast-loan-now இணைப்பில் உள்நுழையவும்.,phishing_link,tamil,test
+SYN-0409,Your loan inquiry was logged. Please visit our official branch with original KYC documents; we never charge advance fees.,no_clear_indicators,english,test
+SYN-0156,"Guaranteed ₹50,000 loan approved within 10 minutes with no credit history check.",fake_approval,english,test
+SYN-0226,Loan file ku Aadhaar anup matrum bank account number sollunga.,identity_theft,tanglish,test
+SYN-0078,"Congratulations! உங்கள் ₹3 lakh loan தயார். ₹1,299 kattanam pay pannunga.",advance_fee,mixed,test
+SYN-0166,உடனடி ₹3 lakh கடன் உறுதியான அனுமதி! ஆவணம் இல்லாமல் உடனே பெறுங்கள்.,fake_approval,tamil,test
+SYN-0079,"Congratulations! உங்கள் ₹2,00,000 loan தயார். ₹999 kattanam pay pannunga.",advance_fee,mixed,test
+SYN-0053,Ungal ₹3 lakh kadan ready. Panam pera ₹499 mudhal kattanam udane anuppunga.,advance_fee,tanglish,test
+SYN-0121,Ungal kadan verification ku OTP matrum PIN udane anuppunga.,otp_harvesting,tanglish,test
+SYN-0316,வங்கி அதிகாரப்பூர்வ எச்சரிக்கை: உங்கள் கணக்கு தடை ஆகும் முன் பதில் அளிக்கவும்.,impersonation,tamil,test
+SYN-0186,"सिर्फ़ 10 मिनट में बिना कागज़ात ₹2,00,000 का पक्का लोन मंज़ूर!",fake_approval,hindi,test
+SYN-0422,உங்கள் கடன் கோரிக்கை பதிவு செய்யப்பட்டது. அதிகாரப்பூர்வ வங்கி கிளையில் விவரம் பெறவும்.,no_clear_indicators,tamil,test
+SYN-0236,लोन लिमिट चालू करने के लिए अपना केवाईसी दस्तावेज़ और बैंक विवरण साझा करें।,identity_theft,hindi,test
+SYN-0037,"உங்கள் ₹5,00,000 கடன் தயாராக உள்ளது. உடனே ₹999 முன்பணக் கட்டணம் செலுத்துங்கள்.",advance_fee,tamil,test
+SYN-0452,Visit our official branch; உங்கள் விண்ணப்பம் 3 நாட்களில் பரிசீலிக்கப்படும்.,no_clear_indicators,mixed,test
+SYN-0287,केवाईसी पूरी करने के लिए http://bit.ly/fast-loan-now पर क्लिक करें और लोन पाएँ।,phishing_link,hindi,test
+SYN-0257,Click here http://quick-kadan-claim.xyz/apply to claim your ₹1 lakh loan refund today.,phishing_link,english,test
+SYN-0307,RBI approved government scheme loan notice: Reply immediately before your account will be blocked.,impersonation,english,test
+SYN-0177,Udane ₹1 lakh loan sanction aagiduchu. Paperwork illamal kidaikkum.,fake_approval,tanglish,test
+SYN-0387,"जल्दी करें! केवल आज के लिए बिना किसी झंझट ₹50,000 का इंस्टेंट लोन।",suspicious_ad,hindi,test
+SYN-0367,"சிறப்பு அவசர சலுகை: ₹1 lakh கடன் 10 நிமிடத்தில், இன்று மட்டுமே!",suspicious_ad,tamil,test
+SYN-0366,"சிறப்பு அவசர சலுகை: ₹5,00,000 கடன் 10 நிமிடத்தில், இன்று மட்டுமே!",suspicious_ad,tamil,test
+SYN-0227,Loan file ku Aadhaar anup matrum bank account number sollunga.,identity_theft,tanglish,test
+SYN-0317,வங்கி அதிகாரப்பூர்வ எச்சரிக்கை: உங்கள் கணக்கு தடை ஆகும் முன் பதில் அளிக்கவும்.,impersonation,tamil,test
+SYN-0306,RBI approved government scheme loan notice: Reply immediately before your account will be blocked.,impersonation,english,test
+SYN-0167,"உடனடி ₹50,000 கடன் உறுதியான அனுமதி! ஆவணம் இல்லாமல் உடனே பெறுங்கள்.",fake_approval,tamil,test
+SYN-0446,आपका अनुरोध दर्ज हो गया है। कृपया आधिकारिक बैंक ऐप या शाखा से आगे की जानकारी लें।,no_clear_indicators,hindi,test
+SYN-0193,Pre-approved ₹1 lakh கடன்! 5 minutes guaranteed sanction.,fake_approval,mixed,test
+SYN-0036,"உங்கள் ₹3 lakh கடன் தயாராக உள்ளது. உடனே ₹1,500 முன்பணக் கட்டணம் செலுத்துங்கள்.",advance_fee,tamil,test
+SYN-0206,"Share your Aadhaar photo, PAN number, and bank statement here to verify your loan.",identity_theft,english,test
+SYN-0356,Limited offer! Instant cash ₹1 lakh within 20 minutes even with low CIBIL. Act now.,suspicious_ad,english,test
+SYN-0286,केवाईसी पूरी करने के लिए http://instant-paisa-help.ml/app पर क्लिक करें और लोन पाएँ।,phishing_link,hindi,test
+SYN-0393,"Last chance ₹5,00,000 உடனடி cash loan! Today only.",suspicious_ad,mixed,test
+SYN-0294,"Claim your ₹2,00,000 loan refund: http://instant-paisa-help.ml/app உடனே கிளிக் செய்யவும்.",phishing_link,mixed,test
+SYN-0143,Loan KYC alert: अपना OTP तुरंत share करें।,otp_harvesting,mixed,test
+SYN-0337,आरबीआई लोन सेल की ओर से नोटिस: तुरंत पुष्टि करें वरना खाता बंद होगा।,impersonation,hindi,test
+SYN-0445,आपका अनुरोध दर्ज हो गया है। कृपया आधिकारिक बैंक ऐप या शाखा से आगे की जानकारी लें।,no_clear_indicators,hindi,test
+SYN-0217,"கடன் விண்ணப்பம் முடிய ஆதார், பான் கார்டு மற்றும் வங்கி ஆவணம் அனுப்புங்கள்.",identity_theft,tamil,test
