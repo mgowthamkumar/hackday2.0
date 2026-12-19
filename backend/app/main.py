@@ -32,7 +32,7 @@ from backend.app.dependencies import (
 from backend.app.integrations.ai_client import AIServiceClient
 from backend.app.integrations.redis_manager import RedisConnectionManager
 from backend.app.integrations.supabase import probe_supabase_health
-from backend.app.schemas.common import HealthResponse, ReadinessResponse
+from backend.app.schemas.common import HealthResponse, ReadinessResponse, RootResponse
 from backend.app.workers.queue import JobQueueService
 
 
@@ -108,6 +108,15 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     )
 
     register_exception_handlers(app)
+
+    @app.get("/", response_model=RootResponse, tags=["System"])
+    async def root() -> RootResponse:
+        """Simple root endpoint confirming the API service is running."""
+        return RootResponse(
+            status="success",
+            message="LoanShield AI API is running",
+            version=active_settings.api_version,
+        )
 
     @app.get("/health", response_model=HealthResponse, tags=["System"])
     async def health() -> HealthResponse:

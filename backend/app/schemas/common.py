@@ -7,6 +7,12 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict
 
 
+class RootResponse(BaseModel):
+    status: Literal["success"] = "success"
+    message: str = "LoanShield AI API is running"
+    version: str = "v1"
+
+
 class HealthResponse(BaseModel):
     status: Literal["healthy"] = "healthy"
     service: str = "LoanShield AI API"

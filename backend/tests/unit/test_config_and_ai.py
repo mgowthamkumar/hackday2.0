@@ -21,6 +21,7 @@ def test_app_startup_and_routes_registered(api_env: dict) -> None:
     app = api_env["app"]
     paths = set(app.openapi()["paths"].keys())
     expected = {
+        "/",
         "/health",
         "/health/ready",
         "/api/v1/auth/verify",
@@ -42,6 +43,20 @@ def test_app_startup_and_routes_registered(api_env: dict) -> None:
         "/api/v1/reports",
     }
     assert expected.issubset(paths)
+
+
+def test_root_endpoint_exact_contract(api_env: dict) -> None:
+    client = TestClient(api_env["app"])
+    res = client.get("/")
+    assert res.status_code == 200
+    assert res.json() == {
+        "status": "success",
+        "message": "LoanShield AI API is running",
+        "version": "v1",
+    }
+    assert res.headers.get("X-Content-Type-Options") == "nosniff"
+    assert res.headers.get("X-Frame-Options") == "DENY"
+    assert res.headers.get("X-Request-ID")
 
 
 def test_health_endpoint_exact_contract(api_env: dict) -> None:
