@@ -110,7 +110,8 @@ export function getConfiguredBackendUrl(): string {
   }
   const envUrl =
     typeof import.meta !== 'undefined' && import.meta.env
-      ? (import.meta.env.VITE_SUPPORTING_API_URL as string | undefined)
+      ? ((import.meta.env.VITE_SUPPORTING_API_URL as string | undefined) ||
+          (import.meta.env.VITE_API_BASE_URL as string | undefined))
       : undefined;
   return (envUrl || '').trim();
 }
