@@ -132,7 +132,9 @@ class OnnxWorkerClient {
       };
 
       const baseUrl =
-        typeof window !== 'undefined' ? new URL('./', window.location.href).href : '/';
+        typeof window !== 'undefined'
+          ? new URL(import.meta.env.BASE_URL || './', window.location.href).href
+          : '/';
       worker.postMessage({ type: 'INIT', baseUrl } satisfies WorkerRequest);
     });
 

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LoanShield AI — Redirecting</title>
+    <script>
+      (function () {
+        var base = '/hackday2.0/';
+        var pathname = window.location.pathname || '/';
+        var route = pathname.indexOf(base) === 0
+          ? pathname.slice(base.length)
+          : pathname.replace(/^\/+/, '');
+        route = route.replace(/^\/+/, '').replace(/\/+$/, '');
+        if (route === '404.html') route = '';
+        var target = base + window.location.search + '#/' + route;
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body style="background:#F8F6EF;color:#252A22;font-family:sans-serif;padding:2rem;">
+    <p>Redirecting to <a href="/hackday2.0/">LoanShield AI</a>...</p>
+  </body>
+</html>

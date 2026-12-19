@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loanshield-ai-onnx-v5';
+const CACHE_NAME = 'loanshield-ai-onnx-v6';
 
 const PRECACHE_ASSETS = [
   './',
@@ -74,7 +74,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => Response.error());
     })
   );
 });
