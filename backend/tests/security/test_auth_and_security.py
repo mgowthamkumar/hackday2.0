@@ -91,6 +91,8 @@ def test_rate_limiting_and_payload_size_limit(api_env: dict) -> None:
         rate_limit_enabled=True,
         rate_limit_sms_analyze_per_minute=2,
         max_request_body_bytes=65536,
+        redis_enabled=False,
+        redis_rate_limit_enabled=False,
     )
     app.dependency_overrides[get_settings] = lambda: strict_settings
     client = TestClient(app)

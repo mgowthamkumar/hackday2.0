@@ -1,0 +1,33 @@
+# Local development Redis service for LoanShield AI (Member 1 | Impl 03/06)
+# Usage:
+#   docker compose up -d redis
+#   docker compose ps
+#   docker compose stop redis
+#   docker compose down -v   # removes persistent local volume
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: loanshield-redis
+    restart: unless-stopped
+    # Bind to localhost only — never expose Redis directly to the public internet.
+    ports:
+      - "127.0.0.1:6379:6379"
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - "256mb"
+      - --maxmemory-policy
+      - "allkeys-lru"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  redis_data:

@@ -8,7 +8,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.app.dependencies import get_current_user, get_data_adapter
+from backend.app.dependencies import (
+    enforce_history_rate_limit,
+    get_current_user,
+    get_data_adapter,
+)
 from backend.app.integrations.supabase import SupabaseDataAdapter
 from backend.app.schemas.sms import SmsHistoryItem, SmsHistoryResponse
 from backend.app.services.sms_service import SmsService
@@ -22,6 +26,7 @@ _service = SmsService()
 def get_sms_history(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     adapter: Annotated[SupabaseDataAdapter, Depends(get_data_adapter)],
+    _rl: Annotated[None, Depends(enforce_history_rate_limit)],
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     start_date: Optional[datetime] = Query(default=None),

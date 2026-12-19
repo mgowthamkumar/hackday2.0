@@ -53,6 +53,15 @@ class AppSettings(BaseSettings):
         default="http://localhost:5173,http://127.0.0.1:5173",
         description="Comma-separated list of allowed CORS origins. Wildcard '*' is forbidden in production.",
     )
+    cors_allow_credentials: bool = Field(
+        default=False,
+        description="Keep false for Bearer-token APIs unless cookie auth is explicitly introduced.",
+    )
+    hsts_enabled: bool = Field(default=True)
+    enable_api_docs: bool = Field(
+        default=False,
+        description="Keep false in production unless OpenAPI UI exposure is explicitly approved.",
+    )
     max_request_body_bytes: int = Field(default=65536, ge=1024, le=1_048_576)
     max_sms_length: int = Field(default=2000, ge=10, le=5000)
 
@@ -60,11 +69,60 @@ class AppSettings(BaseSettings):
     rate_limit_enabled: bool = Field(default=True)
     rate_limit_requests_per_minute: int = Field(default=120, ge=1)
     rate_limit_sms_analyze_per_minute: int = Field(default=30, ge=1)
+    rate_limit_analytics_per_minute: int = Field(default=60, ge=1)
+    rate_limit_history_per_minute: int = Field(default=60, ge=1)
+    rate_limit_unauth_ip_per_minute: int = Field(default=30, ge=1)
 
     # Optional external AI service hook (Member 2 integration)
     ai_service_url: Optional[str] = Field(default=None)
     ai_service_timeout_seconds: float = Field(default=10.0, gt=0.0, le=60.0)
     ai_service_api_key: Optional[str] = Field(default=None, repr=False)
+
+    # PostgreSQL / SQLAlchemy pool settings (Implementation 04)
+    db_pool_size: int = Field(default=10, ge=1, le=100)
+    db_max_overflow: int = Field(default=20, ge=0, le=200)
+    db_pool_timeout: int = Field(default=30, ge=1, le=300)
+    db_pool_recycle: int = Field(default=1800, ge=60, le=86400)
+    db_connect_timeout: int = Field(default=10, ge=1, le=60)
+    db_echo: bool = Field(default=False)
+    db_ssl_mode: Literal["disable", "allow", "prefer", "require", "verify-ca", "verify-full"] = Field(
+        default="require"
+    )
+    db_statement_cache_size: int = Field(
+        default=0,
+        ge=0,
+        le=1024,
+        description="Set 0 for Supabase PgBouncer transaction pooler compatibility.",
+    )
+
+    # Redis configuration (caching, atomic rate limiting, ARQ job queue)
+    redis_url: str = Field(default="redis://localhost:6379/0", repr=False)
+    redis_enabled: bool = Field(default=True)
+    redis_max_connections: int = Field(default=20, ge=1, le=500)
+    redis_socket_timeout: float = Field(default=5.0, gt=0.0, le=60.0)
+    redis_connect_timeout: float = Field(default=5.0, gt=0.0, le=60.0)
+    redis_cache_default_ttl: int = Field(default=300, ge=1, le=86400)
+    redis_cache_profile_ttl: int = Field(default=300, ge=1, le=86400)
+    redis_cache_devices_ttl: int = Field(default=180, ge=1, le=86400)
+    redis_cache_analytics_ttl: int = Field(default=120, ge=1, le=86400)
+    redis_cache_consent_ttl: int = Field(default=30, ge=1, le=300)
+    redis_cache_analysis_ttl: int = Field(default=600, ge=1, le=86400)
+    redis_rate_limit_enabled: bool = Field(default=True)
+    redis_job_queue_enabled: bool = Field(default=True)
+    redis_job_timeout_seconds: int = Field(default=60, ge=5, le=600)
+    redis_job_max_tries: int = Field(default=3, ge=1, le=10)
+    redis_worker_max_jobs: int = Field(default=10, ge=1, le=100)
+
+    # Endpoint-specific rate limits (requests per 60-second window)
+    rate_limit_auth_verify_per_minute: int = Field(default=60, ge=1)
+    rate_limit_device_register_per_minute: int = Field(default=20, ge=1)
+    rate_limit_consent_per_minute: int = Field(default=30, ge=1)
+    rate_limit_sms_sync_per_minute: int = Field(default=60, ge=1)
+    rate_limit_reports_per_minute: int = Field(default=20, ge=1)
+    rate_limit_fail_closed_scopes: str = Field(
+        default="auth_verify,sms_analyze,device_register,consent_change,reports_spam",
+        description="Comma-separated rate-limit scopes that fail closed (503) during a Redis outage.",
+    )
 
     @field_validator("api_version")
     @classmethod
@@ -82,9 +140,21 @@ class AppSettings(BaseSettings):
             raise ValueError("LOG_LEVEL must be one of DEBUG, INFO, WARNING, ERROR, CRITICAL.")
         return upper
 
+    @field_validator("redis_url")
+    @classmethod
+    def validate_redis_url(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned.startswith(("redis://", "rediss://", "unix://")):
+            raise ValueError("REDIS_URL must start with redis://, rediss://, or unix://.")
+        return cleaned
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def fail_closed_scope_set(self) -> frozenset[str]:
+        return frozenset(s.strip() for s in self.rate_limit_fail_closed_scopes.split(",") if s.strip())
 
     @property
     def api_prefix(self) -> str:
@@ -96,7 +166,11 @@ class AppSettings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_safety(self) -> "AppSettings":
+        from urllib.parse import urlparse
+
         origins = self.cors_origin_list
+        if self.cors_allow_credentials and "*" in origins:
+            raise ValueError("CORS_ORIGINS cannot contain '*' when CORS_ALLOW_CREDENTIALS is true.")
         if self.is_production:
             if self.debug:
                 raise ValueError("DEBUG must be false in production.")
@@ -104,6 +178,14 @@ class AppSettings(BaseSettings):
                 raise ValueError(
                     "CORS_ORIGINS must specify explicit allowed origins (never '*') in production."
                 )
+            for origin in origins:
+                parsed = urlparse(origin)
+                if parsed.scheme != "https" or not parsed.netloc:
+                    raise ValueError(
+                        f"Production CORS origin must be a valid HTTPS origin: {origin}"
+                    )
+            if self.database_url and self.db_ssl_mode == "disable":
+                raise ValueError("DB_SSL_MODE must not be 'disable' in production.")
         return self
 
     def build_supabase_settings(self) -> SupabaseSettings:
@@ -140,6 +222,7 @@ class AppSettings(BaseSettings):
             self.database_url,
             self.supabase_jwt_secret,
             self.ai_service_api_key,
+            self.redis_url,
         ):
             if candidate:
                 items.append(candidate)

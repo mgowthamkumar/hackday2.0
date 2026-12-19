@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/server": "^1.10.0",
     "framer-motion": "^11.15.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.468.0",

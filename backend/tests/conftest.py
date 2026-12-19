@@ -248,6 +248,9 @@ def api_env(rsa_keys: dict[str, Any]) -> dict[str, Any]:
         rate_limit_enabled=True,
         rate_limit_sms_analyze_per_minute=30,
         max_request_body_bytes=65536,
+        redis_enabled=False,
+        redis_rate_limit_enabled=False,
+        redis_job_queue_enabled=False,
     )
     db = FakeSupabaseDB()
     user_a = uuid4()

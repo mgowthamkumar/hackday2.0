@@ -114,6 +114,15 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(SupabaseCoreError)
     async def handle_supabase_core_error(request: Request, exc: SupabaseCoreError) -> JSONResponse:
+        if exc.status_code in {401, 403, 429}:
+            logger.warning(
+                "security_event req_id=%s method=%s path=%s status=%s code=%s",
+                getattr(request.state, "request_id", None),
+                request.method,
+                request.url.path,
+                exc.status_code,
+                exc.code,
+            )
         return _error_response(
             request,
             status_code=exc.status_code,
@@ -167,7 +176,8 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         logger.error(
-            "Unhandled server exception on %s %s: %s",
+            "Unhandled server exception req_id=%s on %s %s: %s",
+            getattr(request.state, "request_id", None),
             request.method,
             request.url.path,
             type(exc).__name__,

@@ -21,10 +21,19 @@ from backend.app.config import AppSettings, get_app_settings, try_build_supabase
 from backend.app.core.exceptions import register_exception_handlers
 from backend.app.core.logging import configure_logging, get_app_logger
 from backend.app.core.middleware import SecurityAndObservabilityMiddleware
-from backend.app.dependencies import get_ai_service, get_settings
+from backend.app.database.engine import DatabaseManager
+from backend.app.dependencies import (
+    get_ai_service,
+    get_database_manager,
+    get_job_queue_service,
+    get_redis_manager,
+    get_settings,
+)
 from backend.app.integrations.ai_client import AIServiceClient
+from backend.app.integrations.redis_manager import RedisConnectionManager
 from backend.app.integrations.supabase import probe_supabase_health
 from backend.app.schemas.common import HealthResponse, ReadinessResponse
+from backend.app.workers.queue import JobQueueService
 
 
 def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
@@ -37,20 +46,39 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     logger = get_app_logger("loanshield.api")
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app_instance: FastAPI) -> AsyncIterator[None]:
         logger.info(
-            "Starting %s (env=%s, api_version=%s)",
+            "Starting %s (env=%s, api_version=%s, redis_enabled=%s)",
             active_settings.app_name,
             active_settings.environment,
             active_settings.api_version,
+            active_settings.redis_enabled,
         )
-        yield
-        logger.info("Shutting down %s cleanly.", active_settings.app_name)
+        db_manager = DatabaseManager(active_settings)
+        redis_manager = RedisConnectionManager(active_settings)
+        job_queue = JobQueueService(active_settings)
+        app_instance.state.db_manager = db_manager
+        app_instance.state.redis_manager = redis_manager
+        app_instance.state.job_queue = job_queue
+        await db_manager.initialize()
+        await redis_manager.initialize()
+        await job_queue.initialize()
+        try:
+            yield
+        finally:
+            await job_queue.close()
+            await redis_manager.close()
+            await db_manager.close()
+            logger.info("Shutting down %s cleanly.", active_settings.app_name)
 
+    show_docs = (not active_settings.is_production) or active_settings.enable_api_docs
     app = FastAPI(
         title=active_settings.app_name,
         version=active_settings.api_version,
         debug=active_settings.debug,
+        docs_url="/docs" if show_docs else None,
+        redoc_url="/redoc" if show_docs else None,
+        openapi_url="/openapi.json" if show_docs else None,
         description=(
             "FastAPI backend foundation for LoanShield AI built on top of Supabase Auth "
             "and PostgreSQL RLS. AI inference delegates through Member 2's integration contract."
@@ -61,12 +89,13 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     if settings is not None:
         app.dependency_overrides[get_settings] = lambda: active_settings
 
-    # CORS allowlisting (wildcard '*' is forbidden in production by AppSettings).
+    # CORS allowlisting (wildcard '*' and insecure origins are forbidden in production).
     allow_origins = active_settings.cors_origin_list
+    allow_credentials = bool(active_settings.cors_allow_credentials and "*" not in allow_origins)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allow_origins,
-        allow_credentials=("*" not in allow_origins),
+        allow_credentials=allow_credentials,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         expose_headers=["X-Request-ID", "Retry-After"],
@@ -74,6 +103,8 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     app.add_middleware(
         SecurityAndObservabilityMiddleware,
         max_body_bytes=active_settings.max_request_body_bytes,
+        is_production=active_settings.is_production,
+        hsts_enabled=active_settings.hsts_enabled,
     )
 
     register_exception_handlers(app)
@@ -95,8 +126,11 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     async def readiness(
         cfg: AppSettings = Depends(get_settings),
         ai_client: AIServiceClient = Depends(get_ai_service),
+        db_manager: DatabaseManager = Depends(get_database_manager),
+        redis_manager: RedisConnectionManager = Depends(get_redis_manager),
+        job_queue: JobQueueService = Depends(get_job_queue_service),
     ) -> JSONResponse:
-        """Actual dependency readiness probe for Supabase Auth and AI service."""
+        """Actual dependency readiness probe for Supabase, PostgreSQL, Redis, Queue & AI."""
         supa_cfg = try_build_supabase_settings(cfg)
         if supa_cfg is None:
             supa_status = {
@@ -106,15 +140,30 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
         else:
             supa_status = await probe_supabase_health(supa_cfg)
 
+        pg_status = await db_manager.health_check()
+        redis_status = await redis_manager.health_check()
+        queue_status = await job_queue.health_check()
         ai_status = await ai_client.health_check()
-        overall_healthy = supa_status.get("status") == "healthy"
+
+        supa_ok = supa_status.get("status") == "healthy"
+        pg_ok = pg_status.get("status") in {"healthy", "unconfigured"}
+        redis_ok = redis_status.get("status") in {"healthy", "disabled"}
+        overall_healthy = supa_ok and pg_ok and redis_ok
+
+        def _public_dep_status(raw: dict) -> dict:
+            # Strip internal hostnames/targets/exception details from public readiness responses.
+            return {"status": str(raw.get("status", "unknown"))}
+
         payload = ReadinessResponse(
             status="healthy" if overall_healthy else "degraded",
             service=cfg.app_name,
             version=cfg.api_version,
             dependencies={
-                "supabase_auth": supa_status,
-                "ai_service": ai_status,
+                "supabase_auth": _public_dep_status(supa_status),
+                "postgresql": _public_dep_status(pg_status),
+                "redis": _public_dep_status(redis_status),
+                "job_queue": _public_dep_status(queue_status),
+                "ai_service": _public_dep_status(ai_status),
             },
         )
         return JSONResponse(
