@@ -7,7 +7,6 @@ backend/evaluation_runs.db
 tests/python_parity_refs.json
 .DS_Store
 *.local
-
 # Environment & secrets
 .env
 .env.*

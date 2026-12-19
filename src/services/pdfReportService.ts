@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+﻿import { jsPDF } from 'jspdf';
 import {
   AnalysisResult,
   LinkInspectionResult,
@@ -8,6 +8,8 @@ import {
 import { TranslationDictionary } from '../i18n/types';
 import { extractUrlsFromText, inspectUrl } from './linkInspectorService';
 import { formatDateTime } from '../utils/formatters';
+import { Capacitor } from '@capacitor/core';
+import { savePdfOnAndroid } from './androidPdfBridge';
 
 interface RgbTuple {
   r: number;
@@ -458,7 +460,7 @@ export function createAnalysisPdfBlob(
       : null;
 
   const metaParts: string[] = [];
-  if (analyzedDisplay && analyzedDisplay !== '—') {
+  if (analyzedDisplay && analyzedDisplay !== 'â€”') {
     metaParts.push(`Analysis Date: ${analyzedDisplay}`);
   }
   if (record.analysis_id) {
@@ -701,7 +703,7 @@ export function createAnalysisPdfBlob(
     cursor.y += 2.5;
   }
 
-  // 11. Link Inspection Details (if URLs are present in retained message — strictly local string inspection)
+  // 11. Link Inspection Details (if URLs are present in retained message â€” strictly local string inspection)
   if (canShowMessage && record.message) {
     const urls = extractUrlsFromText(record.message);
     const inspectedLinks: LinkInspectionResult[] = [];
@@ -771,7 +773,7 @@ export function createAnalysisPdfBlob(
     }
   }
 
-  // Original Message section — STRICTLY gated by opt-in privacy setting
+  // Original Message section â€” STRICTLY gated by opt-in privacy setting
   cursor.drawSectionTitle('Analyzed Message Record');
   if (canShowMessage && record.message) {
     cursor.drawTextBlock(record.message, MARGIN_X + 3, CONTENT_W - 4, {
@@ -845,11 +847,17 @@ export function createAnalysisPdfBlob(
   return { blob, filename };
 }
 
-export function downloadAnalysisPdf(
+export async function downloadAnalysisPdf(
   record: AnalysisResult,
   options: PdfExportOptions
-): string {
+): Promise<string> {
   const { blob, filename } = createAnalysisPdfBlob(record, options);
+
+  if (Capacitor.getPlatform() === 'android') {
+    await savePdfOnAndroid(blob, filename);
+    return filename;
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -859,5 +867,6 @@ export function downloadAnalysisPdf(
   a.click();
   document.body.removeChild(a);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
   return filename;
 }

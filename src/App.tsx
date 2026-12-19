@@ -1,10 +1,17 @@
 import React, { useEffect } from 'react';
-import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from './stores/appStore';
 import {
   clearShareIntentParamsFromUrl,
   extractShareIntentFromWindow,
+  ImportedSmsPayload,
 } from './services/smsImportService';
+import {
+  initNativeAndroidShareListener,
+  PENDING_IMPORT_STORAGE_KEY,
+  persistPendingShareForRecovery,
+  registerAndroidBackHandler,
+} from './services/androidShareBridge';
 import { AppShell } from './components/layout/AppShell';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { HomePage } from './pages/HomePage';
@@ -15,22 +22,48 @@ import { HistoryPage } from './pages/HistoryPage';
 import { LearnPage } from './pages/LearnPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-export const PENDING_IMPORT_STORAGE_KEY = 'loanshield_pending_sms_import';
+export { PENDING_IMPORT_STORAGE_KEY };
+
+export const ANDROID_SHARE_EVENT_NAME = 'loanshield:android-share';
 
 const ShareIntentListener: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
-    const incoming = extractShareIntentFromWindow();
-    if (!incoming) return;
-    try {
-      sessionStorage.setItem(PENDING_IMPORT_STORAGE_KEY, JSON.stringify(incoming));
-    } catch {
-      // ignore storage quota errors
+    const dispatchImportedShare = (incoming: ImportedSmsPayload) => {
+      persistPendingShareForRecovery(incoming);
+      window.dispatchEvent(new CustomEvent(ANDROID_SHARE_EVENT_NAME, { detail: incoming }));
+      navigate('/scanner', { replace: true });
+    };
+
+    const webShare = extractShareIntentFromWindow();
+    if (webShare) {
+      clearShareIntentParamsFromUrl();
+      dispatchImportedShare(webShare);
     }
-    clearShareIntentParamsFromUrl();
-    navigate('/scanner', { replace: true });
+
+    let cleanupNative: (() => void) | undefined;
+    initNativeAndroidShareListener((nativeShare) => {
+      dispatchImportedShare(nativeShare);
+    }).then((cleanup) => {
+      cleanupNative = cleanup;
+    });
+
+    return () => {
+      cleanupNative?.();
+    };
   }, [navigate]);
+
+  useEffect(() => {
+    return registerAndroidBackHandler(() => {
+      if (location.pathname !== '/') {
+        navigate(-1);
+        return true;
+      }
+      return false;
+    });
+  }, [location.pathname, navigate]);
 
   return null;
 };

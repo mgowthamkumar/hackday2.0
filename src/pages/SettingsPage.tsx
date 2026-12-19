@@ -6,6 +6,13 @@ import { useReports } from '../hooks/useReports';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useOnnxStatus } from '../hooks/useOnnxStatus';
 import { MODEL_VERSION } from '../services/analysisService';
+import {
+  clearSessionAuthToken,
+  getConfiguredBackendUrl,
+  getSessionAuthToken,
+  setConfiguredBackendUrl,
+  setSessionAuthToken,
+} from '../services/backendRiskClient';
 import { clearAllLocalPreferences } from '../services/storageService';
 import { TextSizeMode, ThemeMode, UILanguage } from '../types/analysis';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -43,6 +50,9 @@ export const SettingsPage: React.FC = () => {
   const [checkingBackend, setCheckingBackend] = useState(false);
   const [backendStatus, setBackendStatus] = useState<BackendEvalStatus | null>(null);
   const [backendError, setBackendError] = useState<string | null>(null);
+  const [apiUrlInput, setApiUrlInput] = useState(() => getConfiguredBackendUrl());
+  const [authTokenInput, setAuthTokenInput] = useState(() => getSessionAuthToken() || '');
+  const [apiConfigError, setApiConfigError] = useState<string | null>(null);
 
   const largeTextOn = textSize === 'large' || textSize === 'xlarge';
 
@@ -77,10 +87,20 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const handleSaveBackendConfig = () => {
+    try {
+      setConfiguredBackendUrl(apiUrlInput);
+      setSessionAuthToken(authTokenInput);
+      setApiConfigError(null);
+      pushToast(t.settings.backendConfigSavedToast, 'success');
+    } catch {
+      setApiConfigError(t.settings.backendUrlInvalidErr);
+    }
+  };
+
   // Optional check against FastAPI supporting backend (never sends user messages)
   const handleCheckSupportingBackend = async () => {
-    const base =
-      (import.meta.env.VITE_SUPPORTING_API_URL as string | undefined) || 'http://127.0.0.1:8000';
+    const base = getConfiguredBackendUrl() || 'http://127.0.0.1:8000';
     setCheckingBackend(true);
     setBackendError(null);
     const controller = new AbortController();
@@ -372,6 +392,71 @@ export const SettingsPage: React.FC = () => {
           <p>
             {t.settings.storedReportsLabel}: <strong>{reports.length}</strong>
           </p>
+          <p className="inline-flex items-center gap-1.5 rounded-lg bg-[#DCE5D2]/60 px-2.5 py-1 font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
+            <Lock className="h-3.5 w-3.5" />
+            <span>{t.settings.androidPrivacyBadge}</span>
+          </p>
+
+          <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div>
+              <label htmlFor="settings-backend-url" className="block font-bold text-[var(--text-ink)]">
+                {t.settings.backendApiUrlLabel}
+              </label>
+              <input
+                id="settings-backend-url"
+                type="url"
+                value={apiUrlInput}
+                onChange={(e) => {
+                  setApiUrlInput(e.target.value);
+                  if (apiConfigError) setApiConfigError(null);
+                }}
+                placeholder={t.settings.backendApiUrlPlaceholder}
+                className="mt-1 min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-technical text-xs text-[var(--text-ink)]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="settings-backend-token" className="block font-bold text-[var(--text-ink)]">
+                {t.settings.backendTokenLabel}
+              </label>
+              <input
+                id="settings-backend-token"
+                type="password"
+                autoComplete="off"
+                value={authTokenInput}
+                onChange={(e) => setAuthTokenInput(e.target.value)}
+                placeholder={t.settings.backendTokenPlaceholder}
+                className="mt-1 min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-technical text-xs text-[var(--text-ink)]"
+              />
+            </div>
+
+            {apiConfigError && (
+              <div className="text-[11px] font-semibold text-[#B5372C] dark:text-[#F28D83]">
+                {apiConfigError}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleSaveBackendConfig}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#87A96B] px-3 py-1.5 text-xs font-bold text-[#252A22]"
+              >
+                {t.settings.saveBackendConfigBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearSessionAuthToken();
+                  setAuthTokenInput('');
+                  pushToast(t.settings.savedToast, 'success');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+              >
+                {t.settings.clearBackendTokenBtn}
+              </button>
+            </div>
+          </div>
 
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,0 +1,193 @@
+{
+  "model_name": "LoanShield SMS Spam & Fraud Classifier",
+  "model_version": "v1.0.0-sklearn",
+  "selected_algorithm": "logistic_regression_balanced",
+  "classes": [
+    "Legitimate",
+    "Phishing",
+    "Scam",
+    "Spam"
+  ],
+  "project_label_mapping": {
+    "no_clear_indicators": "Legitimate",
+    "legitimate": "Legitimate",
+    "suspicious_ad": "Spam",
+    "spam": "Spam",
+    "advance_fee": "Scam",
+    "fake_approval": "Scam",
+    "otp_harvesting": "Scam",
+    "identity_theft": "Scam",
+    "impersonation": "Scam",
+    "scam": "Scam",
+    "phishing_link": "Phishing",
+    "phishing": "Phishing"
+  },
+  "dataset_info": {
+    "source": "C:\\Users\\DILIP\\OneDrive\\Desktop\\hackday2.0\\ml\\datasets",
+    "split_strategy": "existing_deduplicated_splits",
+    "train_stats": {
+      "raw_rows": 291,
+      "missing_cells": 0,
+      "invalid_texts_dropped": 0,
+      "invalid_labels_dropped": 0,
+      "duplicates_removed": 105,
+      "unique_valid_rows": 186
+    },
+    "val_stats": {
+      "raw_rows": 80,
+      "missing_cells": 0,
+      "invalid_texts_dropped": 0,
+      "invalid_labels_dropped": 0,
+      "duplicates_removed": 24,
+      "unique_valid_rows": 56
+    },
+    "test_stats": {
+      "raw_rows": 82,
+      "missing_cells": 0,
+      "invalid_texts_dropped": 0,
+      "invalid_labels_dropped": 0,
+      "duplicates_removed": 21,
+      "unique_valid_rows": 61
+    },
+    "cross_split_overlap": 0
+  },
+  "split_sizes": {
+    "train": 186,
+    "val": 56,
+    "test": 61
+  },
+  "class_distribution": {
+    "train": {
+      "Scam": 123,
+      "Phishing": 26,
+      "Spam": 24,
+      "Legitimate": 13
+    },
+    "val": {
+      "Scam": 34,
+      "Phishing": 9,
+      "Spam": 8,
+      "Legitimate": 5
+    },
+    "test": {
+      "Scam": 37,
+      "Phishing": 10,
+      "Spam": 9,
+      "Legitimate": 5
+    }
+  },
+  "validation_comparison": {
+    "logistic_regression_balanced": {
+      "accuracy": 0.9286,
+      "macro_f1": 0.9228,
+      "scam_recall": 0.9412,
+      "phishing_recall": 1.0,
+      "legitimate_false_positive_rate": 0.0,
+      "roc_auc_ovr_macro": 0.9938
+    },
+    "multinomial_nb": {
+      "accuracy": 0.9107,
+      "macro_f1": 0.8916,
+      "scam_recall": 0.9412,
+      "phishing_recall": 1.0,
+      "legitimate_false_positive_rate": 0.2,
+      "roc_auc_ovr_macro": 0.9924
+    },
+    "calibrated_linear_svm": {
+      "accuracy": 0.8929,
+      "macro_f1": 0.8714,
+      "scam_recall": 0.9412,
+      "phishing_recall": 1.0,
+      "legitimate_false_positive_rate": 0.0,
+      "roc_auc_ovr_macro": 0.9918
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.9508,
+    "precision_macro": 0.9368,
+    "recall_macro": 0.9155,
+    "macro_f1": 0.9253,
+    "weighted_f1": 0.9507,
+    "scam_recall": 0.973,
+    "phishing_recall": 1.0,
+    "legitimate_false_positive_rate": 0.2,
+    "roc_auc_ovr_macro": 0.9985,
+    "labels": [
+      "Legitimate",
+      "Spam",
+      "Scam",
+      "Phishing"
+    ],
+    "confusion_matrix": [
+      [
+        4,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        8,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        36,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        10
+      ]
+    ],
+    "classification_report": {
+      "Legitimate": {
+        "precision": 0.8,
+        "recall": 0.8,
+        "f1-score": 0.8,
+        "support": 5.0
+      },
+      "Spam": {
+        "precision": 1.0,
+        "recall": 0.8888888888888888,
+        "f1-score": 0.9411764705882353,
+        "support": 9.0
+      },
+      "Scam": {
+        "precision": 0.9473684210526315,
+        "recall": 0.972972972972973,
+        "f1-score": 0.96,
+        "support": 37.0
+      },
+      "Phishing": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 10.0
+      },
+      "accuracy": 0.9508196721311475,
+      "macro avg": {
+        "precision": 0.9368421052631579,
+        "recall": 0.9154654654654655,
+        "f1-score": 0.9252941176470588,
+        "support": 61.0
+      },
+      "weighted avg": {
+        "precision": 0.9516824849007766,
+        "recall": 0.9508196721311475,
+        "f1-score": 0.9506653809064608,
+        "support": 61.0
+      }
+    }
+  },
+  "limitations": [
+    "Trained on synthetic multilingual SMS datasets from ml/datasets after deduplicating repeated templates (303 unique messages total).",
+    "The Legitimate class contains relatively few unique examples (13 train / 5 val / 5 test), so real-world bank transactional SMS evaluation is recommended before high-stakes automated blocking.",
+    "Metrics reflect held-out synthetic split performance and are not extrapolated to unseen carrier traffic."
+  ],
+  "evaluated_at": "2026-12-19T16:13:32.473905+00:00"
+}

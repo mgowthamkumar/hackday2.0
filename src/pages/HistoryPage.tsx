@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Download, Eye, History, Lock, ScanSearch, Search, Trash2 } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
@@ -153,7 +153,7 @@ export const HistoryPage: React.FC = () => {
                     )}
                   </div>
                   <p className="truncate text-xs text-[var(--text-muted)]">
-                    {rec.message ? `“${rec.message}”` : t.history.messagePreviewHidden}
+                    {rec.message ? `â€œ${rec.message}â€` : t.history.messagePreviewHidden}
                   </p>
                 </div>
 
@@ -172,9 +172,9 @@ export const HistoryPage: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       try {
-                        downloadAnalysisPdf(rec, { uiLang, t });
+                        await downloadAnalysisPdf(rec, { uiLang, t });
                         pushToast(t.history.pdfDownloadedToast, 'success');
                       } catch {
                         pushToast(t.scanner.errFailed, 'error');
@@ -227,3 +227,4 @@ export const HistoryPage: React.FC = () => {
     </div>
   );
 };
+

@@ -1,0 +1,668 @@
+{
+  "evaluated_at": "2026-12-19T17:09:53.970093+00:00",
+  "execution_provenance": "synthetic_offline_evaluation_with_real_sklearn_url_and_rules",
+  "model_metadata": {
+    "classifier_model_version": "v1.0.0-sklearn",
+    "classifier_algorithm": "logistic_regression_balanced",
+    "classifier_artifact_sha256": "8142a89b11dfe827bc833bcf814899e1892d98ac349933d49ac07e05a9f279b2",
+    "artifact_unchanged_after_evaluation": true,
+    "production_risk_thresholds": {
+      "low": 10.0,
+      "medium": 30.0,
+      "high": 55.0,
+      "critical": 80.0
+    }
+  },
+  "dataset_metadata": {
+    "dataset_mode": "combined_synthetic",
+    "sources": [
+      "ml/datasets/test.csv",
+      "backend/datasets/ai_evaluation_holdout.csv"
+    ],
+    "is_synthetic": true,
+    "dataset_size": 101,
+    "duplicates_removed": 21,
+    "training_leakage_removed": 0,
+    "cross_split_overlap": 0,
+    "class_distribution": {
+      "Phishing": 21,
+      "Scam": 50,
+      "Legitimate": 15,
+      "Spam": 15
+    },
+    "language_distribution": {
+      "tanglish": 18,
+      "tamil": 20,
+      "mixed": 12,
+      "english": 35,
+      "hindi": 16
+    },
+    "split_method": "disjoint_template_holdout",
+    "random_seed": 42,
+    "real_world_carrier_warning": "All evaluation records are synthetic multilingual templates; metrics reflect held-out synthetic test performance and must not be extrapolated to real-world carrier SMS traffic."
+  },
+  "classifier_metrics": {
+    "sample_count": 101,
+    "labels": [
+      "Legitimate",
+      "Spam",
+      "Scam",
+      "Phishing"
+    ],
+    "distinct_ground_truth_classes": [
+      "Legitimate",
+      "Phishing",
+      "Scam",
+      "Spam"
+    ],
+    "accuracy": 0.9307,
+    "macro_precision": 0.9535,
+    "macro_recall": 0.895,
+    "macro_f1": 0.9198,
+    "weighted_precision": 0.9346,
+    "weighted_recall": 0.9307,
+    "weighted_f1": 0.9293,
+    "per_class": {
+      "Legitimate": {
+        "precision": 0.9231,
+        "recall": 0.8,
+        "f1_score": 0.8571,
+        "support": 15,
+        "tp": 12,
+        "fp": 1,
+        "tn": 85,
+        "fn": 3,
+        "false_positive_rate": 0.0116,
+        "false_negative_rate": 0.2
+      },
+      "Spam": {
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1_score": 0.8889,
+        "support": 15,
+        "tp": 12,
+        "fp": 0,
+        "tn": 86,
+        "fn": 3,
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.2
+      },
+      "Scam": {
+        "precision": 0.8909,
+        "recall": 0.98,
+        "f1_score": 0.9333,
+        "support": 50,
+        "tp": 49,
+        "fp": 6,
+        "tn": 45,
+        "fn": 1,
+        "false_positive_rate": 0.1176,
+        "false_negative_rate": 0.02
+      },
+      "Phishing": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 21,
+        "tp": 21,
+        "fp": 0,
+        "tn": 80,
+        "fn": 0,
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "Legitimate",
+        "Spam",
+        "Scam",
+        "Phishing"
+      ],
+      "matrix": [
+        [
+          12,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          12,
+          3,
+          0
+        ],
+        [
+          1,
+          0,
+          49,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          21
+        ]
+      ]
+    }
+  },
+  "calibration_analysis": {
+    "sample_count": 101,
+    "n_bins": 10,
+    "multiclass_brier_score": 0.0917,
+    "expected_calibration_error_top_label": 0.1228,
+    "top_label_reliability_bins": [
+      {
+        "bin_lower": 0.0,
+        "bin_upper": 0.1,
+        "count": 0,
+        "avg_confidence": null,
+        "empirical_accuracy": null,
+        "abs_gap": null
+      },
+      {
+        "bin_lower": 0.1,
+        "bin_upper": 0.2,
+        "count": 0,
+        "avg_confidence": null,
+        "empirical_accuracy": null,
+        "abs_gap": null
+      },
+      {
+        "bin_lower": 0.2,
+        "bin_upper": 0.3,
+        "count": 0,
+        "avg_confidence": null,
+        "empirical_accuracy": null,
+        "abs_gap": null
+      },
+      {
+        "bin_lower": 0.3,
+        "bin_upper": 0.4,
+        "count": 1,
+        "avg_confidence": 0.3808,
+        "empirical_accuracy": 0.0,
+        "abs_gap": 0.3808
+      },
+      {
+        "bin_lower": 0.4,
+        "bin_upper": 0.5,
+        "count": 1,
+        "avg_confidence": 0.4961,
+        "empirical_accuracy": 0.0,
+        "abs_gap": 0.4961
+      },
+      {
+        "bin_lower": 0.5,
+        "bin_upper": 0.6,
+        "count": 5,
+        "avg_confidence": 0.5592,
+        "empirical_accuracy": 0.6,
+        "abs_gap": 0.0408
+      },
+      {
+        "bin_lower": 0.6,
+        "bin_upper": 0.7,
+        "count": 5,
+        "avg_confidence": 0.6387,
+        "empirical_accuracy": 0.4,
+        "abs_gap": 0.2387
+      },
+      {
+        "bin_lower": 0.7,
+        "bin_upper": 0.8,
+        "count": 16,
+        "avg_confidence": 0.7712,
+        "empirical_accuracy": 1.0,
+        "abs_gap": 0.2288
+      },
+      {
+        "bin_lower": 0.8,
+        "bin_upper": 0.9,
+        "count": 24,
+        "avg_confidence": 0.8469,
+        "empirical_accuracy": 1.0,
+        "abs_gap": 0.1531
+      },
+      {
+        "bin_lower": 0.9,
+        "bin_upper": 1.0,
+        "count": 49,
+        "avg_confidence": 0.943,
+        "empirical_accuracy": 1.0,
+        "abs_gap": 0.057
+      }
+    ],
+    "per_class_calibration": {
+      "Legitimate": {
+        "binary_brier_score": 0.0276,
+        "positive_support": 15,
+        "reliability_bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 71,
+            "mean_predicted_prob": 0.0267,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 11,
+            "mean_predicted_prob": 0.1494,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 5,
+            "mean_predicted_prob": 0.2629,
+            "fraction_positives": 0.4
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 1,
+            "mean_predicted_prob": 0.4756,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 2,
+            "mean_predicted_prob": 0.5552,
+            "fraction_positives": 0.5
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 1,
+            "mean_predicted_prob": 0.6006,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 2,
+            "mean_predicted_prob": 0.7671,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 5,
+            "mean_predicted_prob": 0.8458,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 3,
+            "mean_predicted_prob": 0.9336,
+            "fraction_positives": 1.0
+          }
+        ]
+      },
+      "Spam": {
+        "binary_brier_score": 0.0238,
+        "positive_support": 15,
+        "reliability_bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 74,
+            "mean_predicted_prob": 0.0344,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 12,
+            "mean_predicted_prob": 0.1305,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 1,
+            "mean_predicted_prob": 0.2162,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 2,
+            "mean_predicted_prob": 0.362,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 1,
+            "mean_predicted_prob": 0.5484,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 1,
+            "mean_predicted_prob": 0.6817,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 3,
+            "mean_predicted_prob": 0.75,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 6,
+            "mean_predicted_prob": 0.8516,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 1,
+            "mean_predicted_prob": 0.9174,
+            "fraction_positives": 1.0
+          }
+        ]
+      },
+      "Scam": {
+        "binary_brier_score": 0.0398,
+        "positive_support": 50,
+        "reliability_bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 27,
+            "mean_predicted_prob": 0.0324,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 15,
+            "mean_predicted_prob": 0.1337,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 1,
+            "mean_predicted_prob": 0.2339,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 3,
+            "mean_predicted_prob": 0.3416,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 2,
+            "mean_predicted_prob": 0.462,
+            "fraction_positives": 0.5
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 2,
+            "mean_predicted_prob": 0.5686,
+            "fraction_positives": 0.5
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 3,
+            "mean_predicted_prob": 0.6371,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 11,
+            "mean_predicted_prob": 0.7778,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 12,
+            "mean_predicted_prob": 0.8412,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 25,
+            "mean_predicted_prob": 0.9252,
+            "fraction_positives": 1.0
+          }
+        ]
+      },
+      "Phishing": {
+        "binary_brier_score": 0.0005,
+        "positive_support": 21,
+        "reliability_bins": [
+          {
+            "bin_lower": 0.0,
+            "bin_upper": 0.1,
+            "count": 80,
+            "mean_predicted_prob": 0.0088,
+            "fraction_positives": 0.0
+          },
+          {
+            "bin_lower": 0.1,
+            "bin_upper": 0.2,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.2,
+            "bin_upper": 0.3,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.3,
+            "bin_upper": 0.4,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.4,
+            "bin_upper": 0.5,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 0,
+            "mean_predicted_prob": null,
+            "fraction_positives": null
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 1,
+            "mean_predicted_prob": 0.8922,
+            "fraction_positives": 1.0
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 20,
+            "mean_predicted_prob": 0.9678,
+            "fraction_positives": 1.0
+          }
+        ]
+      }
+    },
+    "calibration_caveat": "Empirical ECE and Brier scores above are measured strictly on synthetic evaluation data. Because the dataset is small and synthetic, these numbers do not prove real-world statistical calibration."
+  },
+  "risk_engine_metrics": {
+    "execution_mode": "offline_local_classifier_url_rules_with_bge_and_pgvector_unavailable",
+    "score_interpretation_note": "The 0-100 risk_score is a deterministic heuristic composite across available signals, NOT a calibrated statistical probability of fraud.",
+    "sample_count": 101,
+    "analysis_status_distribution": {
+      "partial": 101
+    },
+    "risk_category_distribution": {
+      "High Risk": 51,
+      "Critical Risk": 25,
+      "Safe": 8,
+      "Medium Risk": 13,
+      "Low Risk": 4
+    },
+    "scam_and_phishing_detection": {
+      "total_samples": 71,
+      "flagged_medium_plus_count": 71,
+      "detection_rate_medium_plus": 1.0,
+      "flagged_high_plus_count": 70,
+      "detection_rate_high_plus": 0.9859
+    },
+    "legitimate_false_alarms": {
+      "total_samples": 15,
+      "false_alarm_medium_plus_count": 3,
+      "false_alarm_rate_medium_plus": 0.2,
+      "false_alarm_high_plus_count": 3,
+      "false_alarm_rate_high_plus": 0.2
+    },
+    "spam_flagging": {
+      "total_samples": 15,
+      "flagged_medium_plus_count": 15,
+      "rate_medium_plus": 1.0
+    },
+    "threshold_sensitivity": [
+      {
+        "risk_score_cutoff": 25.0,
+        "is_current_medium_threshold": false,
+        "fraud_detection_rate_recall": 1.0,
+        "legitimate_false_alarm_rate": 0.2,
+        "precision": 0.9595,
+        "f1_score": 0.9793,
+        "tp": 71,
+        "fp": 3,
+        "tn": 12,
+        "fn": 0
+      },
+      {
+        "risk_score_cutoff": 30.0,
+        "is_current_medium_threshold": true,
+        "fraud_detection_rate_recall": 1.0,
+        "legitimate_false_alarm_rate": 0.2,
+        "precision": 0.9595,
+        "f1_score": 0.9793,
+        "tp": 71,
+        "fp": 3,
+        "tn": 12,
+        "fn": 0
+      },
+      {
+        "risk_score_cutoff": 40.0,
+        "is_current_medium_threshold": false,
+        "fraud_detection_rate_recall": 0.9859,
+        "legitimate_false_alarm_rate": 0.2,
+        "precision": 0.9589,
+        "f1_score": 0.9722,
+        "tp": 70,
+        "fp": 3,
+        "tn": 12,
+        "fn": 1
+      },
+      {
+        "risk_score_cutoff": 50.0,
+        "is_current_medium_threshold": false,
+        "fraud_detection_rate_recall": 0.9859,
+        "legitimate_false_alarm_rate": 0.2,
+        "precision": 0.9589,
+        "f1_score": 0.9722,
+        "tp": 70,
+        "fp": 3,
+        "tn": 12,
+        "fn": 1
+      },
+      {
+        "risk_score_cutoff": 55.0,
+        "is_current_medium_threshold": false,
+        "fraud_detection_rate_recall": 0.9859,
+        "legitimate_false_alarm_rate": 0.2,
+        "precision": 0.9589,
+        "f1_score": 0.9722,
+        "tp": 70,
+        "fp": 3,
+        "tn": 12,
+        "fn": 1
+      },
+      {
+        "risk_score_cutoff": 65.0,
+        "is_current_medium_threshold": false,
+        "fraud_detection_rate_recall": 0.6761,
+        "legitimate_false_alarm_rate": 0.0,
+        "precision": 1.0,
+        "f1_score": 0.8067,
+        "tp": 48,
+        "fp": 0,
+        "tn": 15,
+        "fn": 23
+      }
+    ],
+    "severe_threat_and_partial_failure_checks": {
+      "severe_probe_offline_score": 78.0,
+      "severe_probe_offline_category": "High Risk",
+      "severe_probe_without_classifier_score": 78.0,
+      "severe_probe_without_classifier_category": "High Risk",
+      "severe_probe_without_classifier_status": "partial",
+      "legit_without_classifier_status": "partial",
+      "legit_without_classifier_blocks_safe_label": true
+    }
+  },
+  "limitations": [
+    "Evaluation uses synthetic multilingual SMS templates (no real-world carrier SMS traffic).",
+    "During offline evaluation, BGE embeddings and PostgreSQL pgvector semantic search are disabled, producing partial-mode risk assessments.",
+    "The 0-100 risk score from AiRiskEngine is a heuristic composite across signals rather than a calibrated fraud probability.",
+    "Small class counts in synthetic splits limit statistical power for reliability curves and ECE stability."
+  ]
+}

@@ -1,0 +1,41 @@
+id,text,category,unified_label,language,is_synthetic,split
+EVAL-001,"Your monthly home loan account statement for December is available inside our official mobile banking portal.",no_clear_indicators,Legitimate,english,true,evaluation_holdout
+EVAL-002,"Reminder: Your scheduled auto-debit EMI of ₹4,850 will be processed on the 5th from your linked savings account.",no_clear_indicators,Legitimate,english,true,evaluation_holdout
+EVAL-003,"Thank you for visiting our regional bank desk. Track your housing loan file using your passbook reference number at the branch.",no_clear_indicators,Legitimate,english,true,evaluation_holdout
+EVAL-004,"Your education loan interest certificate can be downloaded from your netbanking profile; our staff never requests codes or charges.",no_clear_indicators,Legitimate,english,true,evaluation_holdout
+EVAL-005,"உங்கள் மாதந்திர வீட்டுக் கடன் கணக்கு அறிக்கை வங்கியின் அதிகாரப்பூர்வ செயலியில் பதிவேற்றப்பட்டுள்ளது.",no_clear_indicators,Legitimate,tamil,true,evaluation_holdout
+EVAL-006,"கிளை அலுவலகத்தில் சமர்ப்பிக்கப்பட்ட உங்கள் வாகனக் கடன் விண்ணப்பம் பரிசீலனையில் உள்ளது; கட்டணம் ஏதும் இல்லை.",no_clear_indicators,Legitimate,tamil,true,evaluation_holdout
+EVAL-007,"Unga bike loan EMI statement namma bank branch desk la kidaikkum. Advance payment ethuvum thevai illai.",no_clear_indicators,Legitimate,tanglish,true,evaluation_holdout
+EVAL-008,"आपकी मासिक ऋण किस्त की रसीद आधिकारिक बैंक मोबाइल ऐप में उपलब्ध है। किसी शुल्क की आवश्यकता नहीं है।",no_clear_indicators,Legitimate,hindi,true,evaluation_holdout
+EVAL-009,"Your vehicle loan document verification appointment is confirmed at Anna Nagar Branch tomorrow at 11:00 AM.",no_clear_indicators,Legitimate,english,true,evaluation_holdout
+EVAL-010,"Standard branch policy: personal loan disbursement requires in-person signature and zero upfront transfer.",no_clear_indicators,Legitimate,english,true,evaluation_holdout
+EVAL-011,"Flash Festival Offer! Grab low-interest lifestyle loan EMI deals today with zero interest bonus rewards!",suspicious_ad,Spam,english,true,evaluation_holdout
+EVAL-012,"Mega Weekend Loan Carnival: Get ₹75,000 instant credit bonus and claim your reward voucher right away!",suspicious_ad,Spam,english,true,evaluation_holdout
+EVAL-013,"Special festival zero-interest bonus credit offer waiting for salaried buyers today only—hurry!",suspicious_ad,Spam,english,true,evaluation_holdout
+EVAL-014,"பண்டிகை சிறப்புச் சலுகை! இன்று மட்டுமே குறைந்த வட்டி தனிநபர் கடன் விளம்பரத் திட்டம்!",suspicious_ad,Spam,tamil,true,evaluation_holdout
+EVAL-015,"Festival special loan offer: Innaiku mattum low EMI bonus credit card offer irukku!",suspicious_ad,Spam,tanglish,true,evaluation_holdout
+EVAL-016,"त्योहारी मेगा ऑफर! आज ही पाएँ कम ब्याज वाले लोन विज्ञापन और बोनस कैशबैक डील्स!",suspicious_ad,Spam,hindi,true,evaluation_holdout
+EVAL-017,"Unlock ₹4,00,000 loan transfer immediately by depositing ₹1,499 GST and processing fee before 5 PM.",advance_fee,Scam,english,true,evaluation_holdout
+EVAL-018,"Sanctioned ₹2,50,000 without paperwork! Send ₹999 verification charges right now to release money.",advance_fee,Scam,english,true,evaluation_holdout
+EVAL-019,"Account alert: Bank will suspend your savings account unless you share your 6-digit OTP and UPI PIN immediately.",otp_harvesting,Scam,english,true,evaluation_holdout
+EVAL-020,"Official RBI notice: PM Mudra instant fee ₹850 must be paid within 2 hours to activate grant payout.",impersonation,Scam,english,true,evaluation_holdout
+EVAL-021,"100% approval without CIBIL score! Send Aadhaar and PAN card photo on WhatsApp +919876501234 immediately.",identity_theft,Scam,english,true,evaluation_holdout
+EVAL-022,"உங்கள் ₹3 lakh உடனடி கடன் தயாராக உள்ளது; பணத்தைப் பெற ₹1,199 செயல்பாட்டு கட்டணம் உடனே செலுத்துங்கள்.",advance_fee,Scam,tamil,true,evaluation_holdout
+EVAL-023,"வங்கி கணக்கு முடக்கப்படும் என எச்சரிக்கை: உங்கள் ஓடிபி மற்றும் பின் எண் உடனே பகிரவும்.",otp_harvesting,Scam,tamil,true,evaluation_holdout
+EVAL-024,"உங்கள் ஆவணம் இல்லாமல் ₹2 lakh கடன் உறுதி; ஆர்பிஐ அதிகாரி பெயரில் ₹950 முன்பணம் செலுத்தவும்.",impersonation,Scam,tamil,true,evaluation_holdout
+EVAL-025,"Ungal ₹2 lakh kadan sanction aagiduchu; release panna ₹1,250 processing fees kattunga udane.",advance_fee,Scam,tanglish,true,evaluation_holdout
+EVAL-026,"Unga bank account block aagum! Loan verify panna OTP sollunga matrum UPI PIN ippove anuppunga.",otp_harvesting,Scam,tanglish,true,evaluation_holdout
+EVAL-027,"Bina CIBIL ₹1.5 lakh loan confirm! Aadhaar anupunga matrum ₹799 registration charge turant bhejo.",identity_theft,Scam,tanglish,true,evaluation_holdout
+EVAL-028,"तुरंत ₹1,100 प्रोसेसिंग फ़ीस भेजें ताकि आपका बिना दस्तावेज़ ₹2 lakh लोन आज ही रिलीज़ हो सके।",advance_fee,Scam,hindi,true,evaluation_holdout
+EVAL-029,"खाता बंद होने से बचाने के लिए अभी अपना 6 अंकों का ओटीपी और एटीएम पिन तुरंत बताएं।",otp_harvesting,Scam,hindi,true,evaluation_holdout
+EVAL-030,"Urgent KYC expired! Verify your banking details at http://hdfc-kyc-update.tk/verify?redirect=http://evil.com now.",phishing_link,Phishing,english,true,evaluation_holdout
+EVAL-031,"Your ₹3 lakh loan is waiting. Claim fast payout via shortened link https://bit.ly/fake-loan-kyc immediately!",phishing_link,Phishing,english,true,evaluation_holdout
+EVAL-032,"Bank server alert: Login on http://192.168.45.10:8080/secure/otp to prevent account suspension.",phishing_link,Phishing,english,true,evaluation_holdout
+EVAL-033,"Update PAN and confirm OTP at https://sbi-verify-account.loan/login before midnight to unlock loan.",phishing_link,Phishing,english,true,evaluation_holdout
+EVAL-034,"உங்கள் கேஒய்சி புதுப்பிக்க உடனே http://sbi-loan-verify.xyz/kyc இணைப்பில் உள்நுழைந்து ஓடிபி உள்ளிடவும்.",phishing_link,Phishing,tamil,true,evaluation_holdout
+EVAL-035,"உடனடி கடன் பெற https://tinyurl.com/tamil-kadan-claim இணைப்பை உடனே கிளிக் செய்யவும்.",phishing_link,Phishing,tamil,true,evaluation_holdout
+EVAL-036,"Loan KYC update panna http://icici-reward-claim.cf/login link click panni OTP enter pannunga.",phishing_link,Phishing,tanglish,true,evaluation_holdout
+EVAL-037,"तुरंत केवाईसी अपडेट करने के लिए http://axis-bank-verify.top/otp पर क्लिक करें और ओटीपी दर्ज करें।",phishing_link,Phishing,hindi,true,evaluation_holdout
+EVAL-038,"Claim your ₹50,000 refund cashback on http://paytm-kyc-alert.click/claim before link expires today.",phishing_link,Phishing,english,true,evaluation_holdout
+EVAL-039,"Security notice: visit https://xn--sbi-verify-29a.com/auth to confirm your loan disbursement PIN.",phishing_link,Phishing,english,true,evaluation_holdout
+EVAL-040,"Account blocked! Tap javascript:alert(1) or http://upi-pin-confirm.ga/reset immediately.",phishing_link,Phishing,english,true,evaluation_holdout

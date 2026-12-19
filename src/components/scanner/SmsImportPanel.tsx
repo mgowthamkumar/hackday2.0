@@ -21,13 +21,23 @@ import {
   SmsImportSource,
 } from '../../services/smsImportService';
 import { extractUrlsFromText } from '../../services/linkInspectorService';
+import {
+  clearPendingShareRecovery,
+  persistPendingShareForRecovery,
+} from '../../services/androidShareBridge';
+import { getConfiguredBackendUrl } from '../../services/backendRiskClient';
+
+export type ImportAnalysisMode = 'local' | 'backend';
 
 interface SmsImportPanelProps {
   open: boolean;
   initialPayload?: ImportedSmsPayload | null;
   analyzing?: boolean;
   onClose: () => void;
-  onAnalyzeImported: (payload: ImportedSmsPayload) => Promise<void> | void;
+  onAnalyzeImported: (
+    payload: ImportedSmsPayload,
+    mode: ImportAnalysisMode
+  ) => Promise<void> | void;
   onLoadIntoScanner: (payload: ImportedSmsPayload) => void;
 }
 
@@ -49,8 +59,10 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
   const [rawMessage, setRawMessage] = useState('');
   const [sender, setSender] = useState('');
   const [source, setSource] = useState<SmsImportSource>('messages-import');
+  const [analysisMode, setAnalysisMode] = useState<ImportAnalysisMode>('local');
   const [consentChecked, setConsentChecked] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const hasBackendUrl = Boolean(getConfiguredBackendUrl());
 
   useEffect(() => {
     if (!initialPayload) return;
@@ -146,7 +158,8 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
     }
     if (!consentChecked) return;
     setLocalError(null);
-    await onAnalyzeImported(payload);
+    persistPendingShareForRecovery(payload);
+    await onAnalyzeImported(payload, analysisMode);
   };
 
   const handleLoadClick = () => {
@@ -156,7 +169,17 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
       return;
     }
     setLocalError(null);
+    clearPendingShareRecovery();
     onLoadIntoScanner(payload);
+  };
+
+  const handleCancelClick = () => {
+    clearPendingShareRecovery();
+    setRawMessage('');
+    setSender('');
+    setConsentChecked(false);
+    setLocalError(null);
+    onClose();
   };
 
   return (
@@ -189,7 +212,7 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleCancelClick}
           aria-label={t.app.close}
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-[var(--bg-cream)] hover:text-[var(--text-ink)]"
         >
@@ -317,8 +340,58 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
         </div>
       )}
 
-      {/* Explicit Consent before Analysis */}
-      <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
+      {/* Engine Mode & Explicit Consent before Analysis */}
+      <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4">
+        <div>
+          <div className="text-xs font-bold text-[var(--text-ink)]">
+            {t.smsImport.engineChoiceLabel}
+          </div>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAnalysisMode('local');
+                setConsentChecked(false);
+              }}
+              className={`rounded-xl border p-3 text-left transition ${
+                analysisMode === 'local'
+                  ? 'border-[#87A96B] bg-[#DCE5D2]/50 dark:bg-[#87A96B]/20'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
+              }`}
+            >
+              <div className="text-xs font-bold text-[#304024] dark:text-[#F8F6EF]">
+                {t.smsImport.engineOnDeviceTitle}
+              </div>
+              <div className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
+                {t.smsImport.engineOnDeviceDesc}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={!hasBackendUrl}
+              onClick={() => {
+                setAnalysisMode('backend');
+                setConsentChecked(false);
+              }}
+              className={`rounded-xl border p-3 text-left transition disabled:opacity-50 ${
+                analysisMode === 'backend'
+                  ? 'border-[#87A96B] bg-[#DCE5D2]/50 dark:bg-[#87A96B]/20'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
+              }`}
+            >
+              <div className="text-xs font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+                {t.smsImport.engineBackendTitle}
+              </div>
+              <div className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
+                {hasBackendUrl
+                  ? t.smsImport.engineBackendDesc
+                  : t.smsImport.engineBackendUnavailableHint}
+              </div>
+            </button>
+          </div>
+        </div>
+
         <label className="flex cursor-pointer items-start gap-3 text-sm font-medium">
           <input
             type="checkbox"
@@ -326,7 +399,11 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
             onChange={(e) => setConsentChecked(e.target.checked)}
             className="mt-0.5 h-5 w-5 shrink-0 accent-[#87A96B]"
           />
-          <span>{t.smsImport.consentLabel}</span>
+          <span>
+            {analysisMode === 'backend'
+              ? t.smsImport.consentBackendLabel
+              : t.smsImport.consentLabel}
+          </span>
         </label>
 
         <div className="mt-4 flex flex-wrap gap-2.5">
@@ -347,6 +424,15 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
             className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--bg-cream)] disabled:opacity-45"
           >
             <span>{t.smsImport.loadIntoBoxBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={analyzing}
+            onClick={handleCancelClick}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-cream)]"
+          >
+            <span>{t.smsImport.cancelImportBtn}</span>
           </button>
         </div>
       </div>

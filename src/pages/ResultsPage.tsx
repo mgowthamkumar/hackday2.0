@@ -161,12 +161,12 @@ export const ResultsPage: React.FC = () => {
     if (!consentChecked) return;
     setSaving(true);
     try {
-      await addReport(
-        currentResult,
-        currentResult.import_source
-          ? { retainOriginalMessage: retentionEnabled || keepImportedSms }
-          : undefined
-      );
+      await addReport(currentResult, {
+        retainOriginalMessage: currentResult.import_source
+          ? retentionEnabled || keepImportedSms
+          : undefined,
+        dedupeByAnalysisId: true,
+      });
       pushToast(t.results.savedToast, 'success');
       setConsentOpen(false);
       setConsentChecked(false);
@@ -243,13 +243,31 @@ export const ResultsPage: React.FC = () => {
               )}
 
               <span className="font-technical text-xs text-[var(--text-muted)]">
-                {t.results.processingLocalOnnx}
+                {currentResult.processing_mode === 'backend-api'
+                  ? t.results.processingBackendApi
+                  : t.results.processingLocalOnnx}
                 {currentResult.inference_ms != null ? ` (${currentResult.inference_ms} ms)` : ''}
               </span>
             </div>
+            <p className="text-xs text-[var(--text-muted)]">{t.results.heuristicScoreNote}</p>
           </div>
         </div>
       </section>
+
+      {currentResult.backend_analysis_status &&
+        currentResult.backend_analysis_status !== 'complete' && (
+          <section
+            role="status"
+            className="app-card border border-[#D5851F]/45 bg-[#D5851F]/10 p-4 text-sm"
+          >
+            <div className="font-bold text-[#8F5309] dark:text-[#F1AC4D]">
+              {t.results.partialAnalysisTitle} ({currentResult.backend_analysis_status})
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-ink)]">
+              {currentResult.backend_limitation_statement || t.results.unavailableWarning}
+            </p>
+          </section>
+        )}
 
       {/* Simple Explanation */}
       <section className="app-card p-5 sm:p-6">
