@@ -11,13 +11,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
 
-const TOPIC_ICONS = [
-  Sparkles,
-  BadgeIndianRupee,
-  KeyRound,
-  ShieldAlert,
-  Link2,
-];
+const TOPIC_ICONS = [Sparkles, BadgeIndianRupee, KeyRound, ShieldAlert, Link2];
 
 export const LearnPage: React.FC = () => {
   const { t } = useTranslation();
@@ -25,10 +19,10 @@ export const LearnPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <section>
-        <h1 className="font-editorial text-3xl text-[#5A3E2B] dark:text-[#F8F6EF]">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-ink)] sm:text-3xl">
           {t.learn.title}
         </h1>
-        <p className="mt-1.5 text-base leading-relaxed text-[var(--text-muted)]">
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
           {t.learn.subtitle}
         </p>
       </section>
@@ -39,19 +33,17 @@ export const LearnPage: React.FC = () => {
           return (
             <article key={topic.id} className="app-card p-5 sm:p-6">
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EAE2D3] text-[#5A3E2B] dark:bg-[#352419] dark:text-[#E2D4C0]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                   <Icon className="h-6 w-6" />
                 </div>
                 <div className="min-w-0 flex-1 space-y-3">
-                  <h2 className="font-editorial text-xl text-[#5A3E2B] dark:text-[#F8F6EF]">
-                    {topic.title}
-                  </h2>
-                  <p className="text-base leading-relaxed text-[var(--text-ink)]">
+                  <h2 className="text-lg font-bold text-[var(--text-ink)]">{topic.title}</h2>
+                  <p className="text-sm leading-relaxed text-[var(--text-ink)] sm:text-base">
                     {topic.summary}
                   </p>
 
-                  <div className="rounded-xl border border-[#D5851F]/35 bg-[#D5851F]/10 p-3.5">
-                    <div className="text-xs font-bold uppercase tracking-wide text-[#8F5309] dark:text-[#F1AC4D]">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 dark:border-amber-800/50 dark:bg-amber-950/40">
+                    <div className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                       {t.learn.exampleLabel}
                     </div>
                     <p className="mt-1 text-sm font-medium text-[var(--text-ink)]">
@@ -59,8 +51,8 @@ export const LearnPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-start gap-2.5 rounded-xl bg-[#DCE5D2]/60 p-3.5 dark:bg-[#87A96B]/15">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#425831] dark:text-[#A8C48E]" />
+                  <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 dark:border-emerald-800/50 dark:bg-emerald-950/40">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <div className="text-sm">
                       <span className="font-bold">{t.learn.tipLabel}: </span>
                       <span>{topic.tip}</span>
@@ -75,13 +67,11 @@ export const LearnPage: React.FC = () => {
 
       <section className="app-card-cream flex flex-col items-center justify-between gap-4 p-6 text-center sm:flex-row sm:text-left">
         <div>
-          <h2 className="font-editorial text-xl text-[#5A3E2B] dark:text-[#F8F6EF]">
-            {t.home.heading}
-          </h2>
+          <h2 className="text-lg font-bold text-[var(--text-ink)]">{t.home.heading}</h2>
         </div>
         <Link
           to="/scanner"
-          className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-2xl bg-[#87A96B] px-6 py-3 text-sm font-bold text-[#252A22]"
+          className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700"
         >
           <ScanSearch className="h-4 w-4" />
           <span>{t.learn.tryScannerBtn}</span>

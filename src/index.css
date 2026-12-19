@@ -4,31 +4,33 @@
 
 @layer base {
   :root {
-    --bg-canvas: #F8F6EF;
+    --bg-canvas: #F8FAFC;
     --bg-surface: #FFFFFF;
-    --bg-cream: #EAE2D3;
-    --bg-sage-tint: #DCE5D2;
-    --text-ink: #252A22;
-    --text-muted: #565E53;
-    --border-subtle: rgba(90, 62, 43, 0.15);
-    --accent-sage: #87A96B;
-    --accent-walnut: #5A3E2B;
-    --accent-amber: #D5851F;
-    --accent-danger: #C7473B;
+    --bg-cream: #F1F5F9;
+    --bg-sage-tint: #EFF6FF;
+    --text-ink: #0F172A;
+    --text-muted: #475569;
+    --border-subtle: rgba(15, 23, 42, 0.1);
+    --accent-primary: #1D4ED8;
+    --accent-navy: #0F172A;
+    --accent-amber: #D97706;
+    --accent-danger: #DC2626;
+    --accent-safe: #059669;
   }
 
   .dark {
-    --bg-canvas: #1A1F18;
-    --bg-surface: #252A22;
-    --bg-cream: #2F362C;
-    --bg-sage-tint: rgba(135, 169, 107, 0.16);
-    --text-ink: #F8F6EF;
-    --text-muted: #BDC5B9;
-    --border-subtle: rgba(234, 226, 211, 0.14);
-    --accent-sage: #9AB97E;
-    --accent-walnut: #E2D4C0;
-    --accent-amber: #E89D3C;
-    --accent-danger: #E06B60;
+    --bg-canvas: #0B1120;
+    --bg-surface: #111827;
+    --bg-cream: #1E293B;
+    --bg-sage-tint: rgba(37, 99, 235, 0.18);
+    --text-ink: #F8FAFC;
+    --text-muted: #94A3B8;
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --accent-primary: #3B82F6;
+    --accent-navy: #E2E8F0;
+    --accent-amber: #F59E0B;
+    --accent-danger: #EF4444;
+    --accent-safe: #10B981;
   }
 
   html {
@@ -42,13 +44,13 @@
     font-size: 15px;
   }
   html.text-scale-medium {
-    font-size: 16.5px;
+    font-size: 16px;
   }
   html.text-scale-large {
-    font-size: 18.5px;
+    font-size: 18px;
   }
   html.text-scale-xlarge {
-    font-size: 20px;
+    font-size: 19.5px;
   }
 
   body {
@@ -64,18 +66,20 @@
   .app-card {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-subtle);
-    border-radius: 1.25rem;
-    box-shadow: 0 8px 24px -12px rgba(37, 42, 34, 0.1);
+    border-radius: 1rem;
+    box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.08);
   }
 
   .app-card-cream {
-    background-color: var(--bg-cream);
+    background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-cream) 100%);
     border: 1px solid var(--border-subtle);
-    border-radius: 1.25rem;
+    border-radius: 1rem;
   }
 
   .font-editorial {
-    font-family: 'DM Serif Display', 'Noto Sans Tamil', 'Noto Sans Devanagari', Georgia, serif;
+    font-family: 'Inter', 'Noto Sans Tamil', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.025em;
+    font-weight: 700;
   }
 
   .font-technical {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ModelMetadata } from '../services/onnxPreprocessing';
 import { OnnxStatus, onnxWorkerClient } from '../services/onnxWorkerClient';
 
@@ -27,5 +27,10 @@ export function useOnnxStatus(autoInit = true) {
     return unsubscribe;
   }, [autoInit]);
 
-  return state;
+  const retry = useCallback(() => {
+    onnxWorkerClient.terminate();
+    return onnxWorkerClient.init().catch(() => undefined);
+  }, []);
+
+  return { ...state, retry };
 }

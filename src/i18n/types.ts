@@ -17,6 +17,13 @@ export interface TranslationDictionary {
     offlineBadge: string;
     onlineBadge: string;
     onDeviceBadge: string;
+    offlineBannerTitle: string;
+    offlineBannerReady: string;
+    offlineBannerLoading: string;
+    modelReady: string;
+    modelLoading: string;
+    modelError: string;
+    retryModel: string;
     cancel: string;
     confirm: string;
     close: string;
@@ -56,6 +63,19 @@ export interface TranslationDictionary {
     safetyTipBody: string;
     nextTip: string;
     samplesLabel: string;
+    overviewTitle: string;
+    totalScansLabel: string;
+    highRiskLabel: string;
+    mediumRiskLabel: string;
+    lowRiskLabel: string;
+    recentTitle: string;
+    recentEmpty: string;
+    viewAllLink: string;
+    privacyPanelTitle: string;
+    privacyPanelBody: string;
+    voiceInterimLabel: string;
+    voicePermissionDenied: string;
+    voiceErrorGeneric: string;
     errShort: string;
     errUnsupported: string;
     toastPasted: string;
@@ -96,6 +116,10 @@ export interface TranslationDictionary {
     categoryLabel: string;
     riskLevelLabel: string;
     riskScoreLabel: string;
+    confidenceLabel: string;
+    confidenceUnavailable: string;
+    processingModeLabel: string;
+    processingLocalOnnx: string;
     detectedLanguageLabel: string;
     suspiciousPhrasesLabel: string;
     noMessageRetained: string;
@@ -159,6 +183,9 @@ export interface TranslationDictionary {
     title: string;
     subtitle: string;
     retentionNote: string;
+    searchPlaceholder: string;
+    filterAllRisks: string;
+    messagePreviewHidden: string;
     emptyTitle: string;
     emptyDesc: string;
     scanNowBtn: string;
@@ -224,5 +251,9 @@ export interface TranslationDictionary {
     advancedTitle: string;
     advancedBody: string;
     storedReportsLabel: string;
+    checkBackendEvalBtn: string;
+    backendEvalChecking: string;
+    backendEvalUnavailable: string;
+    backendEvalHint: string;
   };
 }

@@ -36,7 +36,7 @@ function renderHighlightedSegments(text: string, phrases: string[]): React.React
     return (
       <mark
         key={i}
-        className="rounded bg-[#D5851F]/25 px-1 py-0.5 font-semibold text-[#5A3E2B] underline decoration-[#D5851F] decoration-2 underline-offset-2 dark:bg-[#D5851F]/35 dark:text-[#F8F6EF]"
+        className="rounded bg-amber-100 px-1 py-0.5 font-semibold text-amber-950 underline decoration-amber-500 decoration-2 underline-offset-2 dark:bg-amber-900/50 dark:text-amber-100"
       >
         {part}
       </mark>
@@ -67,14 +67,12 @@ export const ResultsPage: React.FC = () => {
   if (!currentResult) {
     return (
       <div className="app-card mx-auto max-w-xl p-8 text-center">
-        <h1 className="font-editorial text-2xl text-[#5A3E2B] dark:text-[#F8F6EF]">
-          {t.results.noReportTitle}
-        </h1>
+        <h1 className="text-2xl font-bold text-[var(--text-ink)]">{t.results.noReportTitle}</h1>
         <p className="mt-2 text-sm text-[var(--text-muted)]">{t.results.noReportDesc}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/scanner"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#87A96B] px-5 py-3 text-sm font-bold text-[#252A22]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white"
           >
             <ScanSearch className="h-4 w-4" />
             <span>{t.results.goToScanner}</span>
@@ -108,6 +106,11 @@ export const ResultsPage: React.FC = () => {
     t.detectedLangLabels[currentResult.detected_language.code] ||
     currentResult.detected_language.label;
 
+  const confidenceDisplay =
+    typeof currentResult.confidence === 'number'
+      ? `${Math.round(currentResult.confidence * 100)}%`
+      : t.results.confidenceUnavailable;
+
   const handleReadAloud = () => {
     if (speaking) {
       stopSpeaking();
@@ -139,7 +142,7 @@ export const ResultsPage: React.FC = () => {
         pushToast(t.results.sharedToast, 'success');
         return;
       } catch {
-        // User cancelled or share unsupported for payload; fall back to copy + JSON download
+        // Fall through to copy/export
       }
     }
 
@@ -182,26 +185,28 @@ export const ResultsPage: React.FC = () => {
             <div className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               {t.results.categoryLabel}
             </div>
-            <h1 className="font-editorial text-2xl text-[#5A3E2B] dark:text-[#F8F6EF] sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-ink)] sm:text-3xl">
               {localizedCategory}
             </h1>
 
-            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <RiskBadge level={currentResult.risk_level} />
-              <span className="rounded-xl bg-[var(--bg-cream)] px-3 py-1.5 text-xs font-semibold">
+              <span className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-xs font-semibold">
+                {t.results.confidenceLabel}: <span className="font-technical">{confidenceDisplay}</span>
+              </span>
+              <span className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-xs font-semibold">
                 {t.results.detectedLanguageLabel}: {detectedLangLabel}
               </span>
             </div>
 
-            {/* Read Aloud Button */}
-            {readAloudEnabled && canSpeak && (
-              <div className="pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1 sm:justify-start">
+              {readAloudEnabled && canSpeak && (
                 <button
                   type="button"
                   onClick={handleReadAloud}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
+                  className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
                     speaking
-                      ? 'border-[#D5851F] bg-[#D5851F]/15 text-[#8F5309] dark:text-[#F1AC4D]'
+                      ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-cream)]'
                   }`}
                 >
@@ -212,23 +217,28 @@ export const ResultsPage: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <Volume2 className="h-4 w-4 text-[#87A96B]" />
+                      <Volume2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                       <span>{t.results.readAloudBtn}</span>
                     </>
                   )}
                 </button>
-              </div>
-            )}
+              )}
+
+              <span className="font-technical text-xs text-[var(--text-muted)]">
+                {t.results.processingLocalOnnx}
+                {currentResult.inference_ms != null ? ` (${currentResult.inference_ms} ms)` : ''}
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Simple Explanation */}
       <section className="app-card p-5 sm:p-6">
-        <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+        <h2 className="text-base font-bold text-[var(--text-ink)]">
           {t.results.explanationLabel}
         </h2>
-        <p className="mt-2.5 text-base leading-relaxed text-[var(--text-ink)]">
+        <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-ink)] sm:text-base">
           {localizedExplanation}
         </p>
 
@@ -245,9 +255,9 @@ export const ResultsPage: React.FC = () => {
                   className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
                 >
                   {ind.severity === 'high' ? (
-                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C7473B]" />
+                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                   ) : (
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D5851F]" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                   )}
                   <div>
                     <div className="text-sm font-bold">{label}</div>
@@ -260,17 +270,17 @@ export const ResultsPage: React.FC = () => {
         )}
       </section>
 
-      {/* Suspicious Phrases */}
+      {/* Suspicious Phrases & Embedded URL Check */}
       <section className="app-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+          <h2 className="text-base font-bold text-[var(--text-ink)]">
             {t.results.suspiciousPhrasesLabel}
           </h2>
           {extractedUrls.length > 0 && (
             <button
               type="button"
               onClick={() => navigate('/link-inspector')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#D5851F]/40 bg-[#D5851F]/12 px-3.5 py-1.5 text-xs font-bold text-[#8F5309] dark:text-[#F1AC4D]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200"
             >
               <Link2 className="h-4 w-4" />
               <span>{t.results.inspectLinkBtn}</span>
@@ -280,28 +290,26 @@ export const ResultsPage: React.FC = () => {
 
         {!currentResult.message ? (
           <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-[var(--bg-canvas)] p-4 text-sm text-[var(--text-muted)]">
-            <Lock className="h-4 w-4 shrink-0 text-[#87A96B]" />
+            <Lock className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>{t.results.noMessageRetained}</span>
           </div>
         ) : (
           <div className="mt-3 space-y-3">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-base leading-relaxed">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-sm leading-relaxed sm:text-base">
               {renderHighlightedSegments(currentResult.message, currentResult.highlighted_phrases)}
             </div>
             {currentResult.highlighted_phrases.length === 0 && (
               <p className="text-xs text-[var(--text-muted)]">{t.results.noPhrasesFound}</p>
             )}
             {inlineUrlCheck && (
-              <div className="rounded-xl border border-[#D5851F]/35 bg-[#D5851F]/10 p-3.5 text-xs">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs dark:border-amber-800/50 dark:bg-amber-950/40">
                 <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
                   <span>{inlineUrlCheck.host}</span>
                   <span>
                     {t.risk[inlineUrlCheck.risk_level]} ({inlineUrlCheck.risk_score}/100)
                   </span>
                 </div>
-                <p className="mt-1 text-[var(--text-muted)]">
-                  {t.linkInspector.neverOpenedNote}
-                </p>
+                <p className="mt-1 text-[var(--text-muted)]">{t.linkInspector.neverOpenedNote}</p>
               </div>
             )}
           </div>
@@ -310,16 +318,16 @@ export const ResultsPage: React.FC = () => {
 
       {/* Safe Next Steps */}
       <section className="app-card-cream p-5 sm:p-6">
-        <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+        <h2 className="text-base font-bold text-[var(--text-ink)]">
           {t.results.safeActionsLabel}
         </h2>
         <ul className="mt-3 space-y-2.5">
           {localizedActions.map((action) => (
             <li
               key={action}
-              className="flex items-start gap-3 rounded-xl bg-[var(--bg-surface)] p-3.5 text-sm font-medium"
+              className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm font-medium"
             >
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#6E8F53]" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
               <span>{action}</span>
             </li>
           ))}
@@ -335,7 +343,7 @@ export const ResultsPage: React.FC = () => {
 
       {/* Consent Panel for Saving Report */}
       {consentOpen && (
-        <section className="app-card border-2 border-[#87A96B] p-5">
+        <section className="app-card border-2 border-blue-600 p-5">
           <h3 className="text-base font-bold">{t.results.consentTitle}</h3>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{t.results.consentDesc}</p>
           <p className="mt-1 text-xs font-medium text-[var(--text-muted)]">
@@ -346,7 +354,7 @@ export const ResultsPage: React.FC = () => {
               type="checkbox"
               checked={consentChecked}
               onChange={(e) => setConsentChecked(e.target.checked)}
-              className="h-5 w-5 accent-[#87A96B]"
+              className="h-5 w-5 accent-blue-600"
             />
             <span>{t.results.consentCheckbox}</span>
           </label>
@@ -355,7 +363,7 @@ export const ResultsPage: React.FC = () => {
               type="button"
               disabled={!consentChecked || saving}
               onClick={handleSaveLocally}
-              className="min-h-[44px] rounded-xl bg-[#87A96B] px-5 py-2.5 text-sm font-bold text-[#252A22] disabled:opacity-45"
+              className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-45"
             >
               {saving ? t.results.savingBtn : t.results.confirmSaveBtn}
             </button>
@@ -381,7 +389,7 @@ export const ResultsPage: React.FC = () => {
             stopSpeaking();
             navigate('/scanner');
           }}
-          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#87A96B] px-4 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[#77995b]"
+          className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
         >
           <ScanSearch className="h-4 w-4" />
           <span>{t.results.scanAnotherBtn}</span>
@@ -390,16 +398,16 @@ export const ResultsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setConsentOpen(!consentOpen)}
-          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold transition hover:bg-[var(--bg-cream)]"
+          className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold transition hover:bg-[var(--bg-cream)]"
         >
-          <Save className="h-4 w-4 text-[#5A3E2B] dark:text-[#A8C48E]" />
+          <Save className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           <span>{t.results.saveReportBtn}</span>
         </button>
 
         <button
           type="button"
           onClick={handleShareOrExport}
-          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#5A3E2B] px-4 py-3 text-sm font-bold text-[#F8F6EF] transition hover:bg-[#473021]"
+          className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600"
         >
           <Share2 className="h-4 w-4" />
           <span>{t.results.shareExportBtn}</span>
