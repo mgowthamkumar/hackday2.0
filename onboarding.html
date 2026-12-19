@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome — LoanShield AI</title>
+<meta name="description" content="Set up LoanShield AI in 5 steps. Privacy-first, offline-ready loan message scanner. No account required.">
+<style>
+  :root {
+    --navy-900: #020617;
+    --navy-800: #0f172a;
+    --navy-700: #1e293b;
+    --navy-600: #334155;
+    --emerald: #10b981;
+    --emerald-dark: #047857;
+    --cyan: #22d3ee;
+    --cyan-dark: #0891b2;
+    --slate: #94a3b8;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --danger: #ef4444;
+    --radius: 14px;
+    --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+    --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--navy-900);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background-image: radial-gradient(ellipse at 20% 10%, rgba(16,185,129,0.07) 0%, transparent 45%),
+                      radial-gradient(ellipse at 90% 90%, rgba(34,211,238,0.06) 0%, transparent 45%);
+  }
+  a { text-decoration: none; color: inherit; }
+  ul { list-style: none; }
+
+  .onboarding {
+    width: 100%;
+    max-width: 720px;
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .progress-wrap {
+    padding: 1.5rem 2rem 1rem;
+    border-bottom: 1px solid var(--navy-600);
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--slate);
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+  }
+  .progress-labels .active { color: var(--text-primary); }
+
+  .progress-track {
+    height: 6px;
+    background: var(--navy-700);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--emerald), var(--cyan));
+    border-radius: 999px;
+    transition: width var(--transition);
+  }
+
+  .step-view {
+    padding: 2.5rem 2rem;
+    min-height: 380px;
+    animation: fadeSlide 0.4s ease;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .step-view h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+  .step-view .step-sub {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 1.75rem;
+    line-height: 1.6;
+  }
+
+  .icon-badge {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .option-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .option-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .option-card {
+    padding: 1rem 1.1rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all var(--transition);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.4;
+  }
+  .option-card:hover { border-color: var(--emerald); color: var(--text-primary); }
+  .option-card.selected {
+    border-color: var(--emerald);
+    background: rgba(16,185,129,0.08);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 3px rgba(16,185,129,0.1);
+  }
+  .option-card .opt-title { font-weight: 600; display: block; margin-bottom: 0.25rem; }
+  .option-card .opt-script { color: var(--emerald); font-size: 1.1rem; display: block; }
+  .option-card .opt-desc { display: block; font-size: 0.8rem; color: var(--slate); margin-top: 0.3rem; }
+
+  .info-list { display: flex; flex-direction: column; gap: 0.9rem; }
+  .info-item {
+    display: flex; gap: 0.85rem;
+    padding: 1rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+  }
+  .info-item .info-icon {
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: rgba(34,211,238,0.1);
+    color: var(--cyan);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .info-item h4 { font-size: 0.95rem; margin-bottom: 0.2rem; }
+  .info-item p { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; }
+
+  .pref-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .pref-toggle:hover { border-color: var(--emerald); }
+  .pref-toggle .pref-label { font-size: 0.95rem; font-weight: 600; }
+  .pref-toggle .pref-desc { font-size: 0.8rem; color: var(--slate); }
+  .switch {
+    position: relative;
+    width: 44px; height: 24px;
+    flex-shrink: 0;
+    background: var(--navy-600);
+    border-radius: 999px;
+    transition: background var(--transition);
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    background: var(--white);
+    border-radius: 50%;
+    transition: transform var(--transition);
+  }
+  .pref-toggle input { display: none; }
+  .pref-toggle input:checked + .switch { background: var(--emerald); }
+  .pref-toggle input:checked + .switch::after { transform: translateX(20px); }
+
+  .error-text {
+    color: #fca5a5;
+    font-size: 0.8rem;
+    margin-top: 0.5rem;
+    display: block;
+    min-height: 1.2em;
+  }
+
+  .auth-link { color: var(--cyan); text-decoration: underline; text-decoration-color: rgba(34,211,238,0.3); text-underline-offset: 2px; cursor: pointer; }
+  .auth-link:hover { color: var(--cyan); text-decoration-color: var(--cyan); }
+
+  .nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 2rem;
+    border-top: 1px solid var(--navy-600);
+    background: var(--navy-900);
+  }
+
+  .btn {
+    padding: 0.85rem 1.75rem;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    outline: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .btn-primary { background: var(--emerald); color: var(--navy-900); }
+  .btn-primary:hover:not(:disabled) { background: #34d399; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-outline { background: transparent; color: var(--text-primary); border: 1px solid var(--navy-600); }
+  .btn-outline:hover { border-color: var(--emerald); color: var(--emerald); }
+  .btn-ghost { background: transparent; color: var(--slate); border: none; font-size: 0.9rem; }
+  .btn-ghost:hover { color: var(--text-primary); }
+  .btn-loading { position: relative; color: transparent !important; }
+  .btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(2,6,23,0.3);
+    border-top-color: var(--navy-900);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .completion-view { text-align: center; }
+  .completion-icon {
+    width: 72px; height: 72px;
+    margin: 0 auto 1.5rem;
+    border-radius: 50%;
+    background: var(--emerald);
+    color: var(--navy-900);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    animation: pop 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  }
+  @keyframes pop {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+  }
+  .completion-view h2 { font-size: 1.875rem; margin-bottom: 0.5rem; }
+  .completion-greeting {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+  }
+  .completion-summary {
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    text-align: left;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-bottom: 1.75rem;
+    line-height: 1.8;
+  }
+  .completion-summary strong { color: var(--text-primary); }
+
+  @media (max-width: 520px) {
+    .option-grid, .option-grid.three { grid-template-columns: 1fr; }
+    .step-view { padding: 1.75rem 1.25rem; min-height: 340px; }
+    .progress-wrap { padding: 1.25rem 1.25rem 1rem; }
+    .nav-buttons { padding: 1rem 1.25rem; flex-wrap: wrap; }
+    .nav-buttons .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="onboarding">
+  <div class="progress-wrap">
+    <div class="progress-labels" id="progressLabels">
+      <span>1 · Welcome</span><span>2 · Language</span><span>3 · Privacy</span><span>4 · Preferences</span><span>5 · Done</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <!-- STEP 1: WELCOME -->
+  <div class="step-view" id="step-1">
+    <div class="icon-badge">🛡️</div>
+    <h2>Welcome to LoanShield AI</h2>
+    <p class="step-sub">Your financial safety starts with one check. LoanShield AI analyzes loan messages locally to help you spot suspicious offers and dangerous links before you act.</p>
+    <div class="info-list">
+      <div class="info-item">
+        <div class="info-icon">🔍</div>
+        <div><h4>Message scanner</h4><p>Paste an SMS or WhatsApp loan offer and get an explainable risk assessment.</p></div>
+      </div>
+      <div class="info-item">
+        <div class="info-icon">🧠</div>
+        <div><h4>Regional-language intelligence</h4><p>Detects mixed Tamil-English (Tanglish) messages and explains warnings in your language.</p></div>
+      </div>
+      <div class="info-item">
+        <div class="info-icon">🔒</div>
+        <div><h4>Privacy-first by design</h4><p>All analysis happens on your device. No uploads. No account needed to scan.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: LANGUAGE SELECTION -->
+  <div class="step-view" id="step-2" style="display:none;">
+    <div class="icon-badge">🌐</div>
+    <h2>Choose your explanation language</h2>
+    <p class="step-sub">We'll explain warnings and safe next steps in the language you pick. You can change this anytime in settings.</p>
+    <div class="option-grid" id="langGroup">
+      <div class="option-card" data-lang="english" role="radio" aria-checked="false" tabindex="0">
+        <span class="opt-title">English</span>
+        <span class="opt-script">English</span>
+        <span class="opt-desc">Plain-language explanations</span>
+      </div>
+      <div class="option-card" data-lang="tamil" role="radio" aria-checked="false" tabindex="0">
+        <span class="opt-title">Tamil</span>
+        <span class="opt-script">தமிழ்</span>
+        <span class="opt-desc">எச்சரிக்கைகள் தமிழில்</span>
+      </div>
+      <div class="option-card" data-lang="tanglish" role="radio" aria-checked="false" tabindex="0" style="grid-column: 1 / -1;">
+        <span class="opt-title">Tanglish-friendly explanations</span>
+        <span class="opt-script">Tamil in English script</span>
+        <span class="opt-desc">Mixed Tamil-English, easy to understand</span>
+      </div>
+    </div>
+    <span class="error-text" id="langError"></span>
+  </div>
+
+  <!-- STEP 3: PRIVACY PREFERENCES -->
+  <div class="step-view" id="step-3" style="display:none;">
+    <div class="icon-badge">🔒</div>
+    <h2>Privacy preferences</h2>
+    <p class="step-sub">Your messages stay on your phone. These are the defaults we believe protect you best.</p>
+    <div class="pref-toggle" id="historyRow">
+      <div>
+        <div class="pref-label">Optional local history</div>
+        <div class="pref-desc">Store recent scans on this device only. Never synced or uploaded.</div>
+      </div>
+      <input type="checkbox" id="localHistory">
+      <label class="switch" for="localHistory"></label>
+    </div>
+    <div class="info-list">
+      <div class="info-item">
+        <div class="info-icon">📱</div>
+        <div><h4>Local message processing</h4><p>Scans run on your device. Message text never leaves your phone.</p></div>
+      </div>
+      <div class="info-item">
+        <div class="info-icon">📴</div>
+        <div><h4>Offline analysis</h4><p>Full detection works without internet.</p></div>
+      </div>
+      <div class="info-item">
+        <div class="info-icon">🚫</div>
+        <div><h4>No automatic URL opening</h4><p>Suspicious links are flagged, never opened for you.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: PREFERENCES -->
+  <div class="step-view" id="step-4" style="display:none;">
+    <div class="icon-badge">⚙️</div>
+    <h2>Personalize your experience</h2>
+    <p class="step-sub">Pick the level of explanation you prefer. Beginner shows simple reasons; Detailed shows the exact words and patterns that triggered warnings.</p>
+    <div class="option-grid" id="detailGroup">
+      <div class="option-card" data-detail="beginner" role="radio" aria-checked="false" tabindex="0">
+        <span class="opt-title">Beginner explanations</span>
+        <span class="opt-desc">Simple, plain-language reasons</span>
+      </div>
+      <div class="option-card" data-detail="detailed" role="radio" aria-checked="false" tabindex="0">
+        <span class="opt-title">Detailed explanations</span>
+        <span class="opt-desc">Specific words and patterns</span>
+      </div>
+    </div>
+
+    <div style="height:1rem;"></div>
+    <div class="option-grid" id="simpleGroup">
+      <div class="option-card" data-simple="yes" role="radio" aria-checked="false" tabindex="0" style="grid-column: 1 / -1;">
+        <span class="opt-title">Simple language</span>
+        <span class="opt-desc">Use everyday words and short sentences</span>
+      </div>
+    </div>
+
+    <div style="height:1rem;"></div>
+    <p style="font-size:0.9rem;font-weight:600;margin-bottom:0.75rem;color:var(--text-primary);">Preferred interface language</p>
+    <div class="option-grid" id="ifaceGroup">
+      <div class="option-card" data-iface="english" role="radio" aria-checked="false" tabindex="0">
+        <span class="opt-title">English</span>
+      </div>
+      <div class="option-card" data-iface="tamil" role="radio" aria-checked="false" tabindex="0">
+        <span class="opt-title">தமிழ்</span>
+      </div>
+    </div>
+    <span class="error-text" id="prefError"></span>
+  </div>
+
+  <!-- STEP 5: COMPLETION -->
+  <div class="step-view" id="step-5" style="display:none;">
+    <div class="completion-view">
+      <div class="completion-icon">✅</div>
+      <h2 id="completionTitle">You're all set!</h2>
+      <p class="completion-greeting" id="completionGreeting">Welcome to LoanShield AI. Your settings are saved on this device.</p>
+      <div class="completion-summary" id="completionSummary">
+        <strong>Your preferences:</strong><br>
+        Explanation language: <span id="sumLang">—</span><br>
+        Detail level: <span id="sumDetail">—</span><br>
+        Simple language: <span id="sumSimple">—</span><br>
+        Local history: <span id="sumHistory">—</span>
+      </div>
+      <button class="btn btn-primary" id="goDashboard" style="width:100%;">Go to Dashboard</button>
+      <div style="margin-top:1rem;">
+        <a href="index.html" class="auth-link">Use the scanner without an account</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="btn btn-ghost" id="backBtn" style="visibility:hidden;">← Back</button>
+    <button class="btn btn-primary" id="nextBtn">Continue</button>
+    <button class="btn btn-ghost" id="skipBtn">Skip</button>
+  </div>
+</div>
+
+<script>
+  // Onboarding logic with localStorage persistence
+  const STORAGE_KEY = 'loanshield_onboarding';
+
+  const steps = [
+    document.getElementById('step-1'),
+    document.getElementById('step-2'),
+    document.getElementById('step-3'),
+    document.getElementById('step-4'),
+    document.getElementById('step-5')
+  ];
+  const progressBar = document.getElementById('progressBar');
+  const progressLabels = document.getElementById('progressLabels').querySelectorAll('span');
+  const backBtn = document.getElementById('backBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const skipBtn = document.getElementById('skipBtn');
+
+  let current = 0;
+  const prefs = {
+    lang: null,
+    localHistory: false,
+    detail: null,
+    simple: null,
+    iface: null
+  };
+
+  // Load saved preferences (resume if already completed)
+  function loadPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) {
+        if (saved.lang) prefs.lang = saved.lang;
+        if (saved.localHistory !== undefined) prefs.localHistory = saved.localHistory;
+        if (saved.detail) prefs.detail = saved.detail;
+        if (saved.simple) prefs.simple = saved.simple;
+        if (saved.iface) prefs.iface = saved.iface;
+      }
+    } catch (e) {}
+  }
+  loadPrefs();
+
+  function syncUI() {
+    // sync language cards
+    document.querySelectorAll('#langGroup .option-card').forEach(card => {
+      card.classList.toggle('selected', card.dataset.lang === prefs.lang);
+      card.setAttribute('aria-checked', card.dataset.lang === prefs.lang);
+    });
+    // sync detail cards
+    document.querySelectorAll('#detailGroup .option-card').forEach(card => {
+      card.classList.toggle('selected', card.dataset.detail === prefs.detail);
+      card.setAttribute('aria-checked', card.dataset.detail === prefs.detail);
+    });
+    // sync simple
+    document.querySelectorAll('#simpleGroup .option-card').forEach(card => {
+      card.classList.toggle('selected', card.dataset.simple === prefs.simple);
+      card.setAttribute('aria-checked', card.dataset.simple === prefs.simple);
+    });
+    // sync iface
+    document.querySelectorAll('#ifaceGroup .option-card').forEach(card => {
+      card.classList.toggle('selected', card.dataset.iface === prefs.iface);
+      card.setAttribute('aria-checked', card.dataset.iface === prefs.iface);
+    });
+    document.getElementById('localHistory').checked = prefs.localHistory;
+  }
+
+  function updateProgress() {
+    const pct = (current / (steps.length - 1)) * 100;
+    progressBar.style.width = pct + '%';
+    progressLabels.forEach((label, i) => {
+      label.classList.toggle('active', i === current || (current === 4 && i === 4));
+    });
+    backBtn.style.visibility = current === 0 ? 'hidden' : 'visible';
+    nextBtn.style.visibility = current === 4 ? 'hidden' : 'visible';
+    skipBtn.style.visibility = current === 4 ? 'hidden' : 'visible';
+    if (current === 0) skipBtn.textContent = 'Skip to dashboard';
+    else skipBtn.textContent = 'Skip';
+  }
+
+  function showStep(index) {
+    current = index;
+    steps.forEach((step, i) => {
+      step.style.display = i === current ? 'block' : 'none';
+    });
+    updateProgress();
+    syncUI();
+    // reset errors
+    document.getElementById('langError').textContent = '';
+    document.getElementById('prefError').textContent = '';
+  }
+
+  function validateStep() {
+    if (current === 1) {
+      if (!prefs.lang) {
+        document.getElementById('langError').textContent = 'Please choose a language to continue.';
+        return false;
+      }
+    }
+    if (current === 3) {
+      if (!prefs.detail) {
+        document.getElementById('prefError').textContent = 'Please choose a detail level to continue.';
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function next() {
+    if (!validateStep()) return;
+    if (current < steps.length - 1) {
+      current++;
+      showStep(current);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  function back() {
+    if (current > 0) {
+      current--;
+      showStep(current);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  function finish() {
+    // Save preferences locally
+    const data = {
+      ...prefs,
+      completed: true,
+      completedAt: new Date().toISOString()
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+    // Personalized welcome
+    const langMap = { english: 'English', tamil: 'Tamil', tanglish: 'Tanglish' };
+    document.getElementById('completionTitle').textContent = prefs.lang === 'tamil' ? 'அமைதியாக! அனைத்தும் தயார்.' : 'You\'re all set!';
+    document.getElementById('completionGreeting').textContent =
+      prefs.lang === 'tamil'
+        ? 'வணக்கம்! LoanShield AI அமைதியாகத் தயார். உங்கள் செய்திகள் உங்கள் கையில் உள்ளன.'
+        : prefs.lang === 'tanglish'
+        ? 'Vanakkam! LoanShield AI ready. Your messages stay with you.'
+        : 'Welcome to LoanShield AI. Your settings are saved on this device.';
+
+    document.getElementById('sumLang').textContent = langMap[prefs.lang] || 'Not set';
+    document.getElementById('sumDetail').textContent = prefs.detail === 'detailed' ? 'Detailed' : prefs.detail === 'beginner' ? 'Beginner' : 'Not set';
+    document.getElementById('sumSimple').textContent = prefs.simple === 'yes' ? 'Yes' : 'No';
+    document.getElementById('sumHistory').textContent = prefs.localHistory ? 'Enabled' : 'Disabled';
+
+    showStep(4);
+    updateProgress();
+    syncUI();
+  }
+
+  // Event: language selection
+  document.querySelectorAll('#langGroup .option-card').forEach(card => {
+    card.addEventListener('click', () => { prefs.lang = card.dataset.lang; document.getElementById('langError').textContent = ''; syncUI(); });
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); } });
+  });
+
+  // Event: detail selection
+  document.querySelectorAll('#detailGroup .option-card').forEach(card => {
+    card.addEventListener('click', () => { prefs.detail = card.dataset.detail; document.getElementById('prefError').textContent = ''; syncUI(); });
+  });
+
+  // Event: simple language
+  document.querySelectorAll('#simpleGroup .option-card').forEach(card => {
+    card.addEventListener('click', () => { prefs.simple = card.dataset.simple; syncUI(); });
+  });
+
+  // Event: interface language
+  document.querySelectorAll('#ifaceGroup .option-card').forEach(card => {
+    card.addEventListener('click', () => { prefs.iface = card.dataset.iface; syncUI(); });
+  });
+
+  // Event: local history toggle
+  document.getElementById('localHistory').addEventListener('change', (e) => {
+    prefs.localHistory = e.target.checked;
+  });
+
+  // Buttons
+  nextBtn.addEventListener('click', next);
+  backBtn.addEventListener('click', back);
+  skipBtn.addEventListener('click', () => {
+    // Skip: use defaults, but still save
+    if (!prefs.lang) prefs.lang = 'english';
+    if (!prefs.detail) prefs.detail = 'beginner';
+    if (!prefs.simple) prefs.simple = 'yes';
+    finish();
+  });
+
+  document.getElementById('goDashboard').addEventListener('click', () => {
+    // Redirect to dashboard (page to be added); fall back to scanner hub
+    window.location.href = 'dashboard.html';
+  });
+
+  // Enter key advances
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && current < steps.length - 1) {
+      next();
+    }
+  });
+
+  // Initial state
+  showStep(0);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoanShield AI — Verify Loan Messages Before You Act</title>
+<meta name="description" content="Identify suspicious loan offers and dangerous links using privacy-first AI analysis. Regional language support. Offline-ready.">
+<style>
+  :root {
+    --navy-900: #020617;
+    --navy-800: #0f172a;
+    --navy-700: #1e293b;
+    --navy-600: #334155;
+    --emerald: #10b981;
+    --emerald-dark: #047857;
+    --cyan: #22d3ee;
+    --cyan-dark: #0891b2;
+    --slate: #94a3b8;
+    --white: #ffffff;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --radius: 12px;
+    --radius-lg: 16px;
+    --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+    --shadow-glow: 0 0 40px -10px rgba(16, 185, 129, 0.15);
+    --transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--navy-900);
+    color: var(--text-primary);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  a { text-decoration: none; color: inherit; }
+  ul { list-style: none; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* Typography */
+  .text-xs { font-size: 0.75rem; }
+  .text-sm { font-size: 0.875rem; }
+  .text-base { font-size: 1rem; }
+  .text-lg { font-size: 1.125rem; }
+  .text-xl { font-size: 1.25rem; }
+  .text-2xl { font-size: 1.5rem; }
+  .text-3xl { font-size: 1.875rem; }
+  .text-4xl { font-size: 2.25rem; }
+  .text-5xl { font-size: 3rem; }
+  .text-6xl { font-size: 3.75rem; }
+
+  .font-light { font-weight: 300; }
+  .font-normal { font-weight: 400; }
+  .font-medium { font-weight: 500; }
+  .font-semibold { font-weight: 600; }
+  .font-bold { font-weight: 700; }
+
+  .text-center { text-align: center; }
+  .text-left { text-align: left; }
+
+  .text-emerald { color: var(--emerald); }
+  .text-cyan { color: var(--cyan); }
+  .text-slate { color: var(--slate); }
+
+  /* Layout */
+  .flex { display: flex; }
+  .flex-col { flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-center { justify-content: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-2 { gap: 0.5rem; }
+  .gap-4 { gap: 1rem; }
+  .gap-6 { gap: 1.5rem; }
+  .gap-8 { gap: 2rem; }
+
+  .mb-4 { margin-bottom: 1rem; }
+  .mb-6 { margin-bottom: 1.5rem; }
+  .mb-8 { margin-bottom: 2rem; }
+  .mb-12 { margin-bottom: 3rem; }
+  .mb-16 { margin-bottom: 4rem; }
+  .mt-8 { margin-top: 2rem; }
+  .mt-12 { margin-top: 3rem; }
+  .mt-16 { margin-top: 4rem; }
+  .mt-20 { margin-top: 5rem; }
+
+  .px-4 { padding-left: 1rem; padding-right: 1rem; }
+  .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+  .py-12 { padding-top: 3rem; padding-bottom: 3rem; }
+  .py-16 { padding-top: 4rem; padding-bottom: 4rem; }
+  .py-20 { padding-top: 5rem; padding-bottom: 5rem; }
+  .py-24 { padding-top: 6rem; padding-bottom: 6rem; }
+
+  .rounded-lg { border-radius: var(--radius); }
+  .rounded-xl { border-radius: var(--radius-lg); }
+
+  /* Border */
+  .border { border: 1px solid; }
+  .border-navy-700 { border-color: var(--navy-700); }
+
+  /* Background utilities */
+  .bg-navy-800 { background-color: var(--navy-800); }
+  .bg-navy-700 { background-color: var(--navy-700); }
+  .bg-transparent { background: transparent; }
+
+  /* Gradients */
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, var(--emerald-dark) 0%, var(--emerald) 100%);
+  }
+  .bg-gradient-cyan {
+    background: linear-gradient(135deg, var(--cyan-dark) 0%, var(--cyan) 100%);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1.75rem;
+    border-radius: var(--radius);
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all var(--transition);
+    cursor: pointer;
+    border: none;
+    outline: none;
+  }
+
+  .btn-primary {
+    background: var(--emerald);
+    color: var(--navy-900);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+
+  .btn-primary:hover {
+    background: #34d399;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-glow);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--navy-600);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    transform: translateY(-2px);
+  }
+
+  .btn-sm { padding: 0.625rem 1.25rem; font-size: 0.875rem; }
+
+  /* Navbar */
+  .navbar {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 1000;
+    padding: 1.25rem 0;
+    transition: all var(--transition);
+    background: rgba(2, 6, 23, 0.8);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .navbar.scrolled { padding: 0.75rem 0; box-shadow: var(--shadow); }
+
+  .navbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: var(--navy-900);
+    font-size: 1rem;
+  }
+
+  .nav-links { display: flex; align-items: center; gap: 2.5rem; }
+
+  .nav-links a {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: color 0.3s;
+  }
+
+  .nav-links a:hover { color: var(--text-primary); }
+
+  .nav-actions { display: flex; align-items: center; gap: 1rem; }
+
+  .mobile-menu-btn {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 1.5rem;
+  }
+
+  /* Hero */
+  .hero { min-height: 90vh; display: flex; align-items: center; position: relative; overflow: hidden; }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -20%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(16,185,129,0.08) 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 10;
+    max-width: 640px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 999px;
+    color: var(--emerald);
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    backdrop-filter: blur(8px);
+  }
+
+  .hero-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--emerald);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.2); }
+  }
+
+  .hero h1 { font-size: 3.5rem; line-height: 1.1; font-weight: 700; margin-bottom: 1.5rem; letter-spacing: -0.02em; }
+  .hero h1 .highlight { color: var(--emerald); }
+
+  .hero p {
+    font-size: 1.125rem;
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+    max-width: 520px;
+    line-height: 1.7;
+  }
+
+  .hero-ctas { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+  .hero-visual { position: relative; z-index: 10; }
+
+  .message-card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    max-width: 420px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .message-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--emerald), var(--cyan));
+  }
+
+  .message-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .message-avatar {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--navy-700);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.875rem;
+  }
+
+  .message-meta {
+    font-size: 0.8rem;
+    color: var(--slate);
+  }
+
+  .message-meta .bold { color: var(--text-primary); font-weight: 600; }
+
+  .message-body {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+    background: var(--navy-900);
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 3px solid var(--emerald);
+  }
+
+  .message-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .msg-btn {
+    flex: 1;
+    padding: 0.6rem;
+    background: var(--navy-700);
+    border: 1px solid var(--navy-600);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .msg-btn:hover { border-color: var(--emerald); color: var(--emerald); }
+
+  .scan-line {
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0;
+    animation: scan 3s linear infinite;
+  }
+
+  @keyframes scan {
+    0% { transform: translateY(-100%); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translateY(100%); opacity: 0; }
+  }
+
+  .message-card:hover .scan-line { opacity: 1; }
+
+  .risk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    border-radius: 999px;
+    color: #fca5a5;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-top: 1rem;
+  }
+
+  .risk-dot {
+    width: 8px; height: 8px;
+    background: #ef4444;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #ef4444;
+  }
+
+  /* Section headers */
+  .section-header {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto 4rem;
+  }
+
+  .section-header .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--emerald);
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .section-header h2 { font-size: 2.5rem; line-height: 1.15; margin-bottom: 1rem; letter-spacing: -0.02em; }
+  .section-header p { color: var(--text-secondary); font-size: 1.125rem; line-height: 1.7; }
+
+  /* Trust section */
+  .trust-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .trust-card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    transition: all var(--transition);
+  }
+
+  .trust-card:hover { border-color: var(--emerald); transform: translateY(-4px); }
+
+  .trust-icon {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--emerald);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .trust-card h3 { font-size: 1.125rem; margin-bottom: 0.5rem; }
+  .trust-card p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+
+  /* How it works */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+  }
+
+  .step-card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius-lg);
+    padding: 2.5rem 2rem;
+    position: relative;
+    transition: all var(--transition);
+  }
+
+  .step-card:hover { border-color: var(--cyan); transform: translateY(-4px); }
+
+  .step-number {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--navy-700);
+    color: var(--text-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 1.125rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--navy-600);
+  }
+
+  .step-card h3 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+  .step-card p { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.6; }
+
+  /* Features */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .feature-card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    transition: all var(--transition);
+    opacity: 0;
+    transform: translateY(30px);
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .feature-card:nth-child(1) { animation-delay: 0.1s; }
+  .feature-card:nth-child(2) { animation-delay: 0.2s; }
+  .feature-card:nth-child(3) { animation-delay: 0.3s; }
+  .feature-card:nth-child(4) { animation-delay: 0.4s; }
+  .feature-card:nth-child(5) { animation-delay: 0.5s; }
+  .feature-card:nth-child(6) { animation-delay: 0.6s; }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feature-card:hover { border-color: var(--emerald); transform: translateY(-4px); }
+
+  .feature-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: rgba(34, 211, 238, 0.1);
+    color: var(--cyan);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .feature-card h3 { font-size: 1.125rem; margin-bottom: 0.5rem; }
+  .feature-card p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+
+  /* Regional languages */
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .lang-card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    text-align: center;
+    transition: all var(--transition);
+  }
+
+  .lang-card:hover { border-color: var(--emerald); transform: translateY(-4px); }
+
+  .lang-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .lang-script { font-size: 1.125rem; color: var(--emerald); margin-bottom: 0.75rem; }
+  .lang-card p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+
+  .badge-small {
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    background: rgba(34, 211, 238, 0.1);
+    color: var(--cyan);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: 0.75rem;
+    border: 1px solid rgba(34, 211, 238, 0.2);
+  }
+
+  /* Privacy */
+  .privacy-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .privacy-text h2 { font-size: 2.5rem; line-height: 1.2; margin-bottom: 1.5rem; letter-spacing: -0.02em; }
+  .privacy-text p { color: var(--text-secondary); font-size: 1.05rem; margin-bottom: 1.25rem; line-height: 1.7; }
+
+  .privacy-list { margin-top: 2rem; }
+  .privacy-item {
+    display: flex; align-items: flex-start; gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .privacy-check {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    background: var(--emerald);
+    color: var(--navy-900);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 0.875rem;
+  }
+
+  .privacy-item div { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5; }
+
+  .privacy-visual {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+
+  .phone-frame {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    background: #000;
+    border-radius: 30px;
+    padding: 16px;
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.6);
+  }
+
+  .phone-screen {
+    background: #111827;
+    border-radius: 24px;
+    overflow: hidden;
+    height: 560px;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .chat-bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .chat-bubble.received { background: var(--navy-700); border-bottom-left-radius: 4px; color: var(--text-secondary); }
+  .chat-bubble.sent { background: var(--emerald); color: var(--navy-900); align-self: flex-end; margin-left: auto; border-bottom-right-radius: 4px; }
+
+  .analysis-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(2, 6, 23, 0.85);
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .phone-frame:hover .analysis-overlay { opacity: 1; }
+
+  .scan-result {
+    text-align: center;
+    max-width: 200px;
+  }
+
+  .scan-result h3 { font-size: 1.25rem; margin-bottom: 0.5rem; color: #fca5a5; }
+  .scan-result p { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; }
+  .score { font-size: 2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem; }
+
+  /* Final CTA */
+  .final-cta {
+    background: linear-gradient(135deg, var(--emerald-dark) 0%, var(--emerald) 100%);
+    border-radius: var(--radius-lg);
+    padding: 4rem 2rem;
+    text-align: center;
+    margin-top: 2rem;
+  }
+
+  .final-cta h2 { font-size: 2.5rem; margin-bottom: 1rem; line-height: 1.2; color: var(--white); }
+  .final-cta p { color: rgba(255,255,255,0.9); font-size: 1.125rem; margin-bottom: 2rem; max-width: 600px; margin-left: auto; margin-right: auto; }
+
+  /* Footer */
+  footer { border-top: 1px solid var(--navy-600); margin-top: 4rem; padding: 3rem 0; }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+    gap: 2rem;
+  }
+
+  .footer-brand { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-bottom: 1rem; }
+  .footer-brand .logo-mark { width: 28px; height: 28px; font-size: 0.875rem; }
+
+  .footer-desc { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; max-width: 300px; margin-top: 0.5rem; }
+
+  .footer-col h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 1.25rem; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.8rem; }
+  .footer-col ul { display: flex; flex-direction: column; gap: 0.75rem; }
+  .footer-col a { color: var(--text-secondary); font-size: 0.9rem; transition: color 0.3s; }
+  .footer-col a:hover { color: var(--emerald); }
+
+  .footer-bottom {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--navy-600);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+
+  /* Hidden section for nav */
+  section { scroll-margin-top: 80px; }
+
+  /* Mobile menu */
+  .mobile-menu {
+    position: fixed;
+    top: 0; right: -100%;
+    width: 280px;
+    height: 100vh;
+    background: var(--navy-900);
+    z-index: 1100;
+    transition: right 0.3s ease;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--navy-600);
+  }
+
+  .mobile-menu.open { right: 0; }
+
+  .mobile-menu-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;
+  }
+
+  .mobile-close {
+    background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.5rem;
+  }
+
+  .mobile-nav { display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 2rem; }
+
+  .mobile-nav a {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .mobile-nav a:hover { color: var(--text-primary); }
+
+  /* Utilities */
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+  .reveal { opacity: 0; transform: translateY(40px); transition: all 0.8s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .nav-links, .nav-actions { display: none; }
+    .mobile-menu-btn { display: block; }
+
+    .hero h1 { font-size: 2.5rem; }
+    .section-header h2 { font-size: 2rem; }
+
+    .privacy-content { grid-template-columns: 1fr; gap: 2rem; }
+
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+
+    .hero-ctas { flex-direction: column; width: 100%; }
+    .hero-ctas .btn { width: 100%; }
+
+    .message-card { max-width: 100%; }
+  }
+
+  @media (max-width: 480px) {
+    .hero h1 { font-size: 2rem; }
+    .footer-grid { grid-template-columns: 1fr; }
+    .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar" id="navbar">
+  <div class="container navbar-inner">
+    <div class="logo">
+      <div class="logo-mark">LS</div>
+      <span>LoanShield AI</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#languages">Supported Languages</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="login.html" class="btn btn-outline btn-sm">Sign In</a>
+      <a href="login.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-header">
+    <div class="logo" style="font-size: 1.25rem;">
+      <div class="logo-mark" style="width: 28px; height: 28px; font-size: 0.875rem;">LS</div>
+      <span>LoanShield AI</span>
+    </div>
+    <button class="mobile-close" id="mobileCloseBtn">✕</button>
+  </div>
+  <div class="mobile-nav">
+    <a href="#home">Home</a>
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#languages">Supported Languages</a>
+    <a href="#signin">Sign In</a>
+    <a href="#get-started" class="btn btn-primary" style="margin-top: 1rem;">Get Started</a>
+  </div>
+</div>
+
+<!-- Hero -->
+<section class="hero" id="home">
+  <div class="container">
+    <div class="flex flex-col lg:flex-row lg:items-center gap-12 py-24 relative z-10">
+      <div class="hero-content lg:w-1/2">
+        <div class="hero-badge">
+          <div class="hero-dot"></div>
+          <span>100% On-Device Analysis</span>
+        </div>
+        <h1>Don't Trust Every Loan Message.<br><span class="highlight">Verify Before You Act.</span></h1>
+        <p>Identify suspicious loan offers, misleading payment requests and dangerous links using privacy-first AI analysis. Regional language support. Works offline.</p>
+        <div class="hero-ctas">
+          <a href="scanner.html" class="btn btn-primary">Scan a Message</a>
+          <a href="#features" class="btn btn-outline">Explore Features</a>
+        </div>
+      </div>
+      <div class="hero-visual lg:w-1/2">
+        <div class="message-card">
+          <div class="scan-line"></div>
+          <div class="message-header">
+            <div class="message-avatar">S</div>
+            <div class="message-meta">
+              <div class="bold">Unknown Sender</div>
+              <div>2m ago • SMS</div>
+            </div>
+          </div>
+          <div class="message-body">
+            Congratulations! Get an instant ₹5,00,000 loan. Pay ₹999 processing fees now. Limited offer! Click here.
+          </div>
+          <div class="message-actions">
+            <button class="msg-btn">Analyze</button>
+            <button class="msg-btn">Delete</button>
+          </div>
+          <div class="risk-badge">
+            <div class="risk-dot"></div>
+            <span>High Risk — 89/100</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Trust -->
+<section class="py-16" id="trust">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Trust by Design</div>
+      <h2>Built for your safety, not your data.</h2>
+      <p>No certifications invented. No statistics fabricated. Just transparent, on-device protection.</p>
+    </div>
+    <div class="trust-grid">
+      <div class="trust-card">
+        <div class="trust-icon">📱</div>
+        <h3>On-device analysis</h3>
+        <p>Messages are scanned locally on your phone. Nothing leaves your device.</p>
+      </div>
+      <div class="trust-card">
+        <div class="trust-icon">📴</div>
+        <h3>Offline-ready detection</h3>
+        <p>Pattern matching works without an internet connection.</p>
+      </div>
+      <div class="trust-card">
+        <div class="trust-icon">🌐</div>
+        <h3>Regional-language support</h3>
+        <p>Warnings in Tamil, English and more regional languages.</p>
+      </div>
+      <div class="trust-card">
+        <div class="trust-icon">🔗</div>
+        <h3>No automatic link opening</h3>
+        <p>Suspicious links are flagged, never opened for you.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-16 bg-navy-800" id="how-it-works">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Simple three-step flow</div>
+      <h2>How it works</h2>
+      <p>Paste, analyze, act — in under a minute.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-number">01</div>
+        <h3>Paste a loan message</h3>
+        <p>Copy any suspicious SMS or WhatsApp loan offer and paste it into LoanShield AI.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">02</div>
+        <h3>Analyze suspicious patterns</h3>
+        <p>The engine checks for upfront fees, urgency language, unrealistic rates and dangerous links.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">03</div>
+        <h3>Understand risks and safe actions</h3>
+        <p>Get a Low, Medium or High risk score with plain-language reasons and recommended next steps.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="py-20" id="features">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Feature Showcase</div>
+      <h2>Everything you need to stay safe</h2>
+      <p>Purpose-built detection for loan scams, explained in your language.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🤖</div>
+        <h3>AI-assisted message analysis</h3>
+        <p>Detects suspicious phrases, unrealistic interest rates and upfront fee requests automatically.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔤</div>
+        <h3>Tamil and Tanglish detection</h3>
+        <p>Understands mixed Tamil-English messages, including Tamil written in English characters.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔗</div>
+        <h3>Suspicious link identification</h3>
+        <p>Flags dangerous URLs without ever opening them.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Explainable risk assessment</h3>
+        <p>Shows exactly which words and patterns triggered each warning.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📴</div>
+        <h3>Offline operation</h3>
+        <p>Full detection works without internet, anywhere, anytime.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3>Privacy-first architecture</h3>
+        <p>All analysis stays on your smartphone. Your messages are never uploaded.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Regional Languages -->
+<section class="py-20 bg-navy-800" id="languages">
+  <div class="container">
+    <div class="section-header">
+      <div class="eyebrow">Regional Language Support</div>
+      <h2>Warnings you can actually understand</h>
+      <p>Explanations in English, Tamil and more — so no one is left vulnerable because of language.</p>
+    </div>
+    <div class="lang-grid">
+      <div class="lang-card">
+        <div class="lang-name">English</div>
+        <div class="lang-script">English</div>
+        <p>Plain-language fraud indicators and safe next steps.</p>
+        <span class="badge-small">Supported</span>
+      </div>
+      <div class="lang-card">
+        <div class="lang-name">Tamil</div>
+        <div class="lang-script">தமிழ்</div>
+        <p>உங்கள் மொழியில் எச்சரிக்கைகள் மற்றும் பாதுகாப்பான நடவடிக்கைகள்.</p>
+        <span class="badge-small">Supported</span>
+      </div>
+      <div class="lang-card">
+        <div class="lang-name">Tanglish</div>
+        <div class="lang-script">Tamil in English script</div>
+        <p>Detects mixed Tamil-English messages written in Latin characters.</p>
+        <span class="badge-small">Supported</span>
+      </div>
+      <div class="lang-card">
+        <div class="lang-name">Coming Soon</div>
+        <div class="lang-script">हिन्दी • తెలుగు • বাংলা</div>
+        <p>More Indian regional languages planned for rollout.</p>
+        <span class="badge-small" style="background:rgba(148,163,184,0.1); color:var(--slate); border-color:rgba(148,163,184,0.2);">Planned</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Privacy -->
+<section class="py-20" id="privacy">
+  <div class="container">
+    <div class="privacy-content">
+      <div class="privacy-text">
+        <h2>Your messages stay on your phone.</h2>
+        <p>LoanShield AI does not upload your message content to any server. All scanning happens locally on your device, so your private conversations remain private.</p>
+        <p>There is no cloud processing, no data selling, and no account required to use the scanner.</p>
+        <div class="privacy-list">
+          <div class="privacy-item">
+            <div class="privacy-check">✓</div>
+            <div>Message text never leaves your smartphone</div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-check">✓</div>
+            <div>No registration, no personal data collected</div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-check">✓</div>
+            <div>Works fully offline after installation</div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-check">✓</div>
+            <div>Suspicious links are never opened automatically</div>
+          </div>
+        </div>
+      </div>
+      <div class="privacy-visual">
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <div class="chat-bubble received">
+              Congratulations! Get an instant ₹5,00,000 loan. Pay ₹999 processing fees now. Limited offer! Click here.
+            </div>
+            <div class="chat-bubble sent">
+              Analyze this message
+            </div>
+            <div class="analysis-overlay">
+              <div class="scan-result">
+                <div class="score">89/100</div>
+                <h3>High Risk</h3>
+                <p>Upfront fee requested · Urgent language · Suspicious link</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Final CTA -->
+<section class="py-24" id="get-started">
+  <div class="container">
+    <div class="final-cta">
+      <h2>Your Financial Safety Starts With One Check.</h2>
+      <p>Scan your first loan message in seconds. No uploads. No risk. Just clarity.</p>
+      <a href="scanner.html" class="btn btn-outline" style="background:var(--white); color:var(--navy-900);">Scan a Message Now</a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <div class="logo-mark">LS</div>
+          <span>LoanShield AI</span>
+        </div>
+        <p class="footer-desc">Privacy-first loan message scanner. Regional language support. Offline-ready detection for safer financial decisions.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#languages">Supported Languages</a></li>
+          <li><a href="onboarding.html">Onboarding</a></li>
+          <li><a href="scanner.html">Message Scanner</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Trust</h4>
+        <ul>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="#trust">Security</a></li>
+          <li><a href="#">On-device Analysis</a></li>
+          <li><a href="#">Offline Detection</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="#">Documentation</a></li>
+          <li><a href="#">Safety Guide</a></li>
+          <li><a href="#">RBI Alerts</a></li>
+          <li><a href="#">Cybercrime Portal</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#signin">Sign In</a></li>
+          <li><a href="#get-started">Get Started</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>© 2026 LoanShield AI. All rights reserved.</div>
+      <div>Built for financial safety.</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Navbar scroll effect
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 20) {
+      navbar.classList.add('scrolled');
+    } else {
+      navbar.classList.remove('scrolled');
+    }
+  });
+
+  // Mobile menu toggle
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+  const mobileCloseBtn = document.getElementById('mobileCloseBtn');
+  const mobileMenu = document.getElementById('mobileMenu');
+
+  mobileMenuBtn.addEventListener('click', () => {
+    mobileMenu.classList.add('open');
+  });
+
+  mobileCloseBtn.addEventListener('click', () => {
+    mobileMenu.classList.remove('open');
+  });
+
+  // Close mobile menu when clicking a link
+  document.querySelectorAll('.mobile-nav a').forEach(link => {
+    link.addEventListener('click', () => {
+      mobileMenu.classList.remove('open');
+    });
+  });
+
+  // Smooth scroll for nav links
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      const target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Intersection Observer for reveal animations
+  const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, observerOptions);
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // CTA button simple feedback
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const href = btn.getAttribute('href');
+      if (href && href.startsWith('#') && !document.querySelector(href)) {
+        e.preventDefault();
+      }
+    });
+  });
+</script>
+</body>
+</html>

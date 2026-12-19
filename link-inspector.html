@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Link Inspector — LoanShield AI</title>
+<meta name="description" content="Inspect a URL locally without opening it. Privacy-first URL characteristic analysis.">
+<style>
+  :root {
+    --navy-900: #020617;
+    --navy-800: #0f172a;
+    --navy-700: #1e293b;
+    --navy-600: #334155;
+    --emerald: #10b981;
+    --cyan: #22d3ee;
+    --slate: #94a3b8;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --danger: #ef4444;
+    --amber: #f59e0b;
+    --radius: 14px;
+    --shadow: 0 20px 40px -15px rgba(0,0,0,0.6);
+    --transition: 0.3s ease;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--navy-900);
+    color: var(--text-primary);
+    line-height: 1.6;
+    background-image: radial-gradient(ellipse at 10% 0%, rgba(16,185,129,0.07) 0%, transparent 40%),
+                      radial-gradient(ellipse at 90% 100%, rgba(34,211,238,0.05) 0%, transparent 40%);
+  }
+  a { text-decoration: none; color: inherit; }
+  .container { max-width: 920px; margin: 0 auto; padding: 0 1.25rem; }
+
+  .navbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(2,6,23,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--navy-600);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 0; gap: 1rem; }
+  .brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.2rem; font-weight: 700; }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--navy-900); font-weight: 800; font-size: 1rem;
+  }
+  .nav-links { display: flex; align-items: center; gap: 1.25rem; }
+  .nav-links a { color: var(--text-secondary); font-size: 0.9rem; font-weight: 500; }
+  .nav-links a:hover, .nav-links a.active { color: var(--emerald); }
+  .nav-cta { padding: 0.5rem 1rem; border-radius: 9px; font-size: 0.85rem; font-weight: 600; background: var(--emerald); color: var(--navy-900); }
+
+  .header { text-align: center; padding: 2rem 0 1.5rem; }
+  .header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; }
+  .header h1 .highlight { color: var(--cyan); }
+  .header p { color: var(--text-secondary); margin-top: 0.5rem; }
+
+  .card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.75rem; }
+  .muted { color: var(--slate); font-size: 0.88rem; }
+
+  input#urlInput {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color var(--transition);
+    word-break: break-all;
+  }
+  input#urlInput:focus { border-color: var(--cyan); }
+  .input-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+  .btn {
+    padding: 0.8rem 1.4rem;
+    border-radius: 10px;
+    border: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-family: inherit;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+  }
+  .btn-primary { background: var(--emerald); color: var(--navy-900); }
+  .btn-primary:hover:not(:disabled) { background: #34d399; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-loading { position: relative; color: transparent !important; }
+  .btn-loading::after {
+    content: ''; position: absolute;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(2,6,23,0.3);
+    border-top-color: var(--navy-900);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-outline { background: transparent; color: var(--text-primary); border: 1px solid var(--navy-600); }
+  .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn-sm { padding: 0.6rem 1rem; font-size: 0.85rem; }
+
+  .error-text { color: #fca5a5; font-size: 0.9rem; margin-top: 0.75rem; display: none; }
+  .error-text.show { display: block; }
+
+  .hint { margin-top: 1rem; font-size: 0.85rem; color: var(--slate); }
+  .hint button { background: none; border: none; color: var(--cyan); cursor: pointer; font-size: 0.85rem; text-decoration: underline; font-family: inherit; }
+
+  /* Result */
+  .result-card { display: none; }
+  .result-card.visible { display: block; }
+
+  .risk-banner {
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    padding: 1rem 1.1rem; border-radius: 11px; margin-bottom: 1rem;
+  }
+  .risk-high { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); }
+  .risk-medium { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); }
+  .risk-low { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); }
+  .risk-label { font-weight: 800; font-size: 1.15rem; }
+  .risk-high .risk-label { color: #fca5a5; }
+  .risk-medium .risk-label { color: #fcd34d; }
+  .risk-low .risk-label { color: #6ee7b7; }
+  .risk-score { margin-left: auto; font-size: 1.6rem; font-weight: 800; }
+  .risk-sub { font-size: 0.8rem; color: var(--slate); width: 100%; }
+
+  .url-structure {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem 1.5rem;
+    margin-top: 0.5rem;
+  }
+  .struct-item .k { color: var(--slate); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .struct-item .v { font-weight: 600; word-break: break-all; }
+
+  .warning-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .warning-item {
+    display: flex; gap: 0.75rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+  }
+  .warning-item .w-icon { flex-shrink: 0; font-size: 1.1rem; }
+  .warning-item .w-body strong { display: block; font-size: 0.95rem; }
+  .warning-item .w-body p { font-size: 0.88rem; color: var(--text-secondary); }
+  .sev { padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; margin-left: 0.5rem; }
+  .sev-high { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .sev-medium { background: rgba(245,158,11,0.15); color: #fcd34d; }
+  .sev-low { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+
+  .explanation { color: var(--text-secondary); font-size: 0.95rem; }
+  .next-steps { display: flex; flex-direction: column; gap: 0.5rem; }
+  .next-steps li { font-size: 0.92rem; color: var(--text-secondary); margin-left: 1.1rem; }
+  .next-steps li::marker { color: var(--emerald); }
+
+  .disclaimer-box {
+    margin-top: 1rem;
+    padding: 1rem 1.1rem;
+    background: rgba(34,211,238,0.06);
+    border: 1px solid rgba(34,211,238,0.25);
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+  .disclaimer-box strong { color: var(--cyan); }
+
+  .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: var(--navy-800); border: 1px solid var(--navy-600);
+    padding: 0.85rem 1.3rem; border-radius: 10px; font-size: 0.9rem;
+    box-shadow: var(--shadow); z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .toast.show { opacity: 1; }
+
+  .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--slate); }
+  .empty-state .icon { font-size: 2.75rem; margin-bottom: 1rem; }
+
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .url-structure { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.9rem; }
+    .risk-score { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="container nav-inner">
+    <div class="brand">
+      <div class="logo-mark">LS</div>
+      <span>LoanShield AI</span>
+    </div>
+    <nav class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="scanner.html">Scanner</a>
+      <a href="link-inspector.html" class="active">Link Inspector</a>
+      <a href="results.html">Report</a>
+    </nav>
+    <a href="dashboard.html" class="nav-cta">Dashboard</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <h1>Inspect Before You <span class="highlight">Visit.</span></h1>
+    <p>Check URL characteristics locally. The link is never opened, and no external resources are loaded.</p>
+  </div>
+
+  <!-- Input -->
+  <section class="card">
+    <h2>Paste a URL</h2>
+    <input type="text" id="urlInput" placeholder="https://example.com/loan-offer" autocomplete="off" spellcheck="false">
+    <div class="input-row">
+      <button class="btn btn-primary" id="inspectBtn">Inspect URL</button>
+      <button class="btn btn-outline" id="clearBtn">Clear URL</button>
+      <button class="btn btn-outline" id="extractBtn">Extract from last analysis</button>
+    </div>
+    <div class="error-text" id="errorText"></div>
+    <div class="hint" id="extractHint">
+      Tip: after analyzing a message, you can pull its link here without re-reading the message.
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section class="card result-card" id="resultCard">
+    <div class="risk-banner" id="riskBanner">
+      <div class="risk-label" id="riskLabel">Risk</div>
+      <div class="risk-score" id="riskScore">0</div>
+      <div class="risk-sub" id="riskSub"></div>
+    </div>
+
+    <h2>URL Structure</h2>
+    <div class="url-structure" id="urlStructure"></div>
+
+    <h2 style="margin-top:1.25rem;">Warning Signs</h2>
+    <div id="warningList"></div>
+
+    <h2 style="margin-top:1.25rem;">Explanation</h2>
+    <p class="explanation" id="explanation"></p>
+
+    <h2 style="margin-top:1.25rem;">Recommended Next Steps</h2>
+    <ul class="next-steps" id="nextSteps"></ul>
+
+    <div class="disclaimer-box">
+      <strong>Privacy &amp; accuracy:</strong> This inspection is based on URL characteristics. It is not a guarantee of website safety.
+      A link being HTTPS only means the connection is encrypted — it does not mean the website is legitimate.
+      We do not label a domain as malicious without sufficient evidence, and we never load the URL or any of its resources.
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="copyReport">Copy Report</button>
+      <button class="btn btn-outline" id="scanAnother">Scan Another Message</button>
+      <a class="btn btn-outline" href="dashboard.html">Return to Dashboard</a>
+    </div>
+  </section>
+
+  <!-- Empty state -->
+  <section class="card" id="emptyState">
+    <div class="empty-state">
+      <div class="icon">🔗</div>
+      <p>No URL inspected yet. Paste a URL above to begin a local, non-opening inspection.</p>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const urlInput = document.getElementById('urlInput');
+  const inspectBtn = document.getElementById('inspectBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const extractBtn = document.getElementById('extractBtn');
+  const errorText = document.getElementById('errorText');
+  const resultCard = document.getElementById('resultCard');
+  const emptyState = document.getElementById('emptyState');
+  const toast = document.getElementById('toast');
+
+  const SHORTENERS = new Set([
+    'bit.ly','tinyurl.com','t.co','goo.gl','is.gd','buff.ly','ow.ly','rebrand.ly','short.link',
+    'cutt.ly','tiny.cc','rb.gy','shorturl.at','v.gd','qr.ae','s.id','lnkd.in'
+  ]);
+
+  const SUSPICIOUS_TLDS = new Set([
+    'tk','ml','ga','cf','gq','zip','mov','top','xyz','work','cam','ftp','loan','click','link',
+    'country','kim','host','cyou','sbs','cfd','buzz','rest'
+  ]);
+
+  const BRANDS = [
+    'paypal','bank of america','wellsfargo','wells fargo','rbi','reserve bank of india',
+    'google','microsoft','apple','amazon','netflix','whatsapp','instagram','facebook',
+    'sbi','hdfc','icici','axis bank','kotak','idbi','bank','government','govt','official'
+  ];
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+  function normalize(s) {
+    return String(s).toLowerCase().replace(/0/g,'o').replace(/1/g,'l').replace(/rn/g,'m').replace(/vv/g,'w');
+  }
+
+  function extractFirstUrl(text) {
+    if (!text) return '';
+    const m = text.match(/(https?:\/\/[^\s]+|www\.[^\s]+|[a-z0-9-]+\.(?:com|net|org|in|co\.in|io|ly|me|tk|ml|ga|cf)\/[^\s]*)/i);
+    return m ? m[0] : '';
+  }
+
+  function effectiveDomain(host) {
+    let labels = host.split('.');
+    if (labels.length <= 2) return host;
+    const secondLevel = new Set(['co','com','org','net','gov','ac','edu','firm','gen','res','in']);
+    if (secondLevel.has(labels[labels.length - 2]) && labels.length >= 3) {
+      return labels.slice(-3).join('.');
+    }
+    return labels.slice(-2).join('.');
+  }
+
+  function inspect(rawUrl) {
+    let input = rawUrl.trim();
+    if (!input) return { error: 'Please enter a URL.' };
+
+    // Normalize for parsing without navigating
+    let candidate = input;
+    if (!/^https?:\/\//i.test(candidate) && !/^[\w-]+(\.[^\s/:]+)+/.test(candidate)) {
+      return { error: 'Enter a valid URL (include http:// or https://, or a valid domain).' };
+    }
+    if (!/^https?:\/\//i.test(candidate)) candidate = 'http://' + candidate;
+
+    let parsed;
+    try {
+      parsed = new URL(candidate);
+    } catch (e) {
+      return { error: 'The entered URL could not be parsed. Please check it.' };
+    }
+
+    const protocol = parsed.protocol.replace(':','');
+    const host = parsed.hostname.toLowerCase();
+    const port = parsed.port ? ':' + parsed.port : '';
+    const path = parsed.pathname || '/';
+    const query = parsed.search || '';
+    const hasCredentials = parsed.username !== '' || parsed.password !== '';
+
+    const warnings = [];
+    const add = (label, detail, severity, weight) => warnings.push({ label, detail, severity, weight });
+
+    // 1. IP-based
+    const isIPv4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(host);
+    const isIPv6 = host.startsWith('[') || host.includes(':');
+    if (isIPv4 || isIPv6) {
+      add('IP-address-based URL', 'The address uses a raw IP instead of a domain name, which can obscure the real origin.', 'medium', 40);
+    }
+
+    // 2. URL shorteners
+    const hostNoTld = host.replace(/^www\./,'');
+    const isShortener = SHORTENERS.has(hostNoTld) ||
+      [...SHORTENERS].some(s => host === s || host.endsWith('.' + s));
+    if (isShortener) {
+      add('URL shortener', 'The link uses a shortening service, which can hide the final destination.', 'medium', 30);
+    }
+
+    // 3. Suspicious TLD
+    const tld = host.split('.').pop();
+    if (SUSPICIOUS_TLDS.has(tld)) {
+      add('Unusual or high-risk TLD', `The domain uses the ".${tld}" TLD, which is sometimes associated with abusive sites.`, 'medium', 20);
+    }
+
+    // 4. Lookalike / brand impersonation
+    const eff = effectiveDomain(host);
+    BRANDS.forEach(brand => {
+      const brandLower = brand.toLowerCase();
+      if (host.includes(brandLower)) {
+        const effNoWww = eff.replace(/^www\./,'');
+        if (!effNoWww.startsWith(brandLower)) {
+          add('Lookalike domain pattern', `The name "${brand}" appears, but the registered domain "${eff}" is not the official domain. This may be an attempt to mimic a trusted brand.`, 'high', 35);
+        }
+      } else if (normalize(host).includes(normalize(brandLower)) && !host.includes(brandLower)) {
+        add('Lookalike / misleading characters', `The domain resembles "${brand}" using similar-looking characters.`, 'medium', 35);
+      }
+    });
+
+    // 5. Unusual subdomains
+    const labels = host.split('.');
+    const subdomainCount = Math.max(0, labels.length - 2);
+    if (subdomainCount > 3) {
+      add('Unusual subdomains', `The hostname has ${subdomainCount} subdomain labels, which can hide the real destination.`, 'low', 15);
+    }
+    const suspiciousSubs = ['login','secure','verify','account','update','signin','auth','wallet','banking'];
+    if (labels.slice(0, -2).some(l => suspiciousSubs.includes(l))) {
+      add('Unusual subdomains', 'A subdomain contains common phishing keywords (e.g., login, secure, verify).', 'medium', 20);
+    }
+
+    // 6. Misleading characters / structure
+    if (host.includes('xn--')) {
+      add('Punycode / encoded domain', 'The domain uses punycode encoding, which can disguise the real hostname.', 'medium', 30);
+    }
+    if (/[^\x00-\x7F]/.test(host)) {
+      add('Non-ASCII / mixed-script characters', 'The domain contains non-ASCII characters, which can be used for homoglyph attacks.', 'medium', 30);
+    }
+    if (hasCredentials) {
+      add('Credentials in URL', 'The URL contains a userinfo component (before @), which can mislead viewers about the real host.', 'high', 40);
+    }
+    const hyphenCount = (eff.match(/-/g) || []).length;
+    if (hyphenCount > 2) {
+      add('Suspicious domain structure', 'The registered domain contains many hyphens, sometimes used to mimic official domains.', 'low', 15);
+    }
+
+    // 7. HTTP vs HTTPS
+    if (protocol !== 'https') {
+      add('Not HTTPS', 'The URL uses HTTP rather than HTTPS. This means the connection is not encrypted; it does not by itself prove the site is malicious.', 'medium', 25);
+    }
+
+    // 8. Encoded URL patterns
+    const pct = (candidate.match(/%/g) || []).length;
+    if (pct > 5 || /%2f|%2e|%00|%3c|%2525/i.test(candidate)) {
+      add('Suspicious encoded URL pattern', 'The URL contains heavy or double encoding, which can hide its true destination or content.', 'medium', 25);
+    }
+
+    // Score & classification (evidence-based)
+    const score = Math.min(100, warnings.reduce((s, w) => s + w.weight, 0));
+    let category = 'low';
+    if (score >= 60) category = 'high';
+    else if (score >= 25) category = 'medium';
+
+    let explanation;
+    if (warnings.length === 0) {
+      explanation = 'No URL characteristics in this entry indicated elevated risk based on the checks performed. This is not a guarantee that the site is safe or legitimate.';
+    } else if (category === 'high') {
+      explanation = 'Several strong URL characteristics suggest this link should not be trusted without independent verification. Treat it as potentially dangerous until confirmed otherwise.';
+    } else {
+      explanation = 'Some URL characteristics warrant caution. Review the warning signs and verify the destination independently before visiting or entering any information.';
+    }
+
+    const nextSteps = [
+      'Do not open or click the URL.',
+      'Do not enter credentials, payment details, or personal information.',
+      'Verify the organization through its official website or app typed directly.',
+      'If the link came from an unexpected message, report it and delete the message.'
+    ];
+
+    return {
+      input,
+      protocol,
+      host,
+      port,
+      path,
+      query,
+      hasCredentials,
+      tld,
+      effectiveDomain: eff,
+      subdomainCount,
+      warnings,
+      score,
+      category,
+      explanation,
+      nextSteps
+    };
+  }
+
+  function render(result) {
+    const banner = document.getElementById('riskBanner');
+    banner.className = `risk-banner risk-${result.category}`;
+    document.getElementById('riskLabel').textContent =
+      result.category === 'high' ? 'High Risk' : result.category === 'medium' ? 'Medium Risk' : 'Low Risk';
+    document.getElementById('riskScore').textContent = result.score + '/100';
+    document.getElementById('riskSub').textContent =
+      result.warnings.length === 0
+        ? 'No elevated indicators detected. This is not a guarantee of safety.'
+        : `Based on ${result.warnings.length} characteristic check(s). Evidence-based classification.`;
+
+    const structure = [
+      { k: 'Protocol', v: result.protocol },
+      { k: 'Host (hostname)', v: result.host },
+      { k: 'Port', v: result.port || 'default' },
+      { k: 'Path', v: result.path || '/' },
+      { k: 'Query', v: result.query || 'none' },
+      { k: 'Registered domain', v: result.effectiveDomain },
+      { k: 'TLD', v: '.' + result.tld },
+      { k: 'Subdomain labels', v: String(result.subdomainCount) },
+      { k: 'Credentials in URL', v: result.hasCredentials ? 'yes (before @)' : 'no' }
+    ];
+    document.getElementById('urlStructure').innerHTML = structure.map(s => `
+      <div class="struct-item"><div class="k">${escapeHtml(s.k)}</div><div class="v">${escapeHtml(s.v)}</div></div>
+    `).join('');
+
+    const list = document.getElementById('warningList');
+    if (result.warnings.length === 0) {
+      list.innerHTML = '<div class="empty-state" style="padding:1rem 0.5rem;"><div class="icon">✅</div><p>No specific warning signs were detected.</p></div>';
+    } else {
+      list.innerHTML = result.warnings.map(w => `
+        <div class="warning-item">
+          <div class="w-icon">${w.severity === 'high' ? '⚠️' : w.severity === 'medium' ? '⚡' : 'ℹ️'}</div>
+          <div class="w-body">
+            <strong>${escapeHtml(w.label)}<span class="sev sev-${w.severity}">${w.severity}</span></strong>
+            <p>${escapeHtml(w.detail)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('explanation').textContent = result.explanation;
+    document.getElementById('nextSteps').innerHTML = result.nextSteps.map(s => `<li>${escapeHtml(s)}</li>`).join('');
+
+    resultCard.classList.add('visible');
+    emptyState.style.display = 'none';
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function buildReport(result) {
+    const lines = [];
+    lines.push('LoanShield AI — Link Inspection Report');
+    lines.push('URL: ' + result.input);
+    lines.push('Protocol: ' + result.protocol);
+    lines.push('Host: ' + result.host);
+    lines.push('Registered domain: ' + result.effectiveDomain);
+    lines.push('Risk: ' + result.category.toUpperCase() + ' (' + result.score + '/100)');
+    lines.push('');
+    if (result.warnings.length === 0) lines.push('Warning signs: none detected.');
+    else result.warnings.forEach(w => lines.push(`- [${w.severity}] ${w.label}: ${w.detail}`));
+    lines.push('');
+    lines.push('Explanation: ' + result.explanation);
+    lines.push('');
+    lines.push('Recommended next steps:');
+    result.nextSteps.forEach(s => lines.push('• ' + s));
+    lines.push('');
+    lines.push('This inspection is based on URL characteristics. It is not a guarantee of website safety.');
+    return lines.join('\n');
+  }
+
+  function doInspect() {
+    const raw = urlInput.value.trim();
+    if (!raw) {
+      errorText.textContent = 'Please enter a URL to inspect.';
+      errorText.classList.add('show');
+      return;
+    }
+    const result = inspect(raw);
+    if (result.error) {
+      errorText.textContent = result.error;
+      errorText.classList.add('show');
+      return;
+    }
+    errorText.classList.remove('show');
+    inspectBtn.classList.add('btn-loading');
+    inspectBtn.disabled = true;
+    inspectBtn.textContent = '';
+    setTimeout(() => {
+      inspectBtn.classList.remove('btn-loading');
+      inspectBtn.disabled = false;
+      inspectBtn.textContent = 'Inspect URL';
+      render(result);
+      window.__lastInspection = result;
+    }, 500);
+  }
+
+  inspectBtn.addEventListener('click', doInspect);
+  urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doInspect(); });
+
+  clearBtn.addEventListener('click', () => {
+    urlInput.value = '';
+    errorText.classList.remove('show');
+    resultCard.classList.remove('visible');
+    emptyState.style.display = 'block';
+    urlInput.focus();
+  });
+
+  extractBtn.addEventListener('click', () => {
+    let message = '';
+    try {
+      const stored = JSON.parse(sessionStorage.getItem('loanshield_result') || 'null');
+      if (stored && stored.message) message = stored.message;
+    } catch (e) {}
+    const url = extractFirstUrl(message);
+    if (url) {
+      urlInput.value = url;
+      errorText.classList.remove('show');
+      showToast('URL extracted from the last analysis.');
+      doInspect();
+    } else {
+      errorText.textContent = 'No URL was found in the last analyzed message. Paste a URL manually.';
+      errorText.classList.add('show');
+    }
+  });
+
+  document.getElementById('copyReport').addEventListener('click', () => {
+    if (!window.__lastInspection) { showToast('Nothing to copy yet.'); return; }
+    const text = buildReport(window.__lastInspection);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('Inspection report copied.')).catch(() => showToast('Copy failed.'));
+    } else {
+      showToast('Clipboard not available.');
+    }
+  });
+
+  document.getElementById('scanAnother').addEventListener('click', () => {
+    window.location.href = 'scanner.html';
+  });
+</script>
+</body>
+</html>

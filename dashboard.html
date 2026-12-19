@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — LoanShield AI</title>
+<meta name="description" content="LoanShield AI dashboard. Privacy-first, offline-ready loan message scanner. Local history and detection stats.">
+<style>
+  :root {
+    --navy-900: #020617;
+    --navy-800: #0f172a;
+    --navy-700: #1e293b;
+    --navy-600: #334155;
+    --emerald: #10b981;
+    --emerald-dark: #047857;
+    --cyan: #22d3ee;
+    --cyan-dark: #0891b2;
+    --slate: #94a3b8;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --danger: #ef4444;
+    --amber: #f59e0b;
+    --radius: 14px;
+    --shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+    --transition: 0.25s ease;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--navy-900);
+    color: var(--text-primary);
+    line-height: 1.55;
+    overflow: hidden;
+  }
+  a { text-decoration: none; color: inherit; }
+  ul { list-style: none; }
+
+  /* Light theme */
+  body.light {
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --navy-900: #f8fafc;
+    --navy-800: #ffffff;
+    --navy-700: #e2e8f0;
+    --navy-600: #cbd5e1;
+    --slate: #64748b;
+    --shadow: 0 10px 30px -10px rgba(15,23,42,0.15);
+  }
+  body.light .bg-navy-900 { background: var(--navy-900); }
+  .bg-navy-900 { background: var(--navy-900); }
+
+  .app { display: flex; height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 230px;
+    background: var(--navy-800);
+    border-right: 1px solid var(--navy-600);
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 0.75rem;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.5rem 0.75rem 1.25rem;
+  }
+  .logo-mark {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--navy-900); font-weight: 800; font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+  .brand span { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+
+  .sidebar-nav { display: flex; flex-direction: column; gap: 2px; margin-top: 0.5rem; }
+  .nav-item {
+    display: flex; align-items: center; gap: 0.7rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 10px;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all var(--transition);
+    border: none;
+    background: transparent;
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+  }
+  .nav-item:hover { background: var(--navy-700); color: var(--text-primary); }
+  .nav-item.active { background: rgba(16,185,129,0.12); color: var(--emerald); font-weight: 600; }
+  .nav-item .nav-icon { width: 20px; text-align: center; }
+  .sidebar-footer { margin-top: auto; padding: 1rem 0.75rem 0; font-size: 0.72rem; color: var(--slate); line-height: 1.5; }
+
+  /* Main area */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* Topbar */
+  .topbar {
+    height: 64px;
+    background: var(--navy-800);
+    border-bottom: 1px solid var(--navy-600);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.5rem;
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+  .topbar-search {
+    flex: 1;
+    max-width: 380px;
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: 10px;
+    padding: 0.5rem 0.85rem;
+  }
+  .topbar-search input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text-primary); font-size: 0.9rem; font-family: inherit;
+  }
+  .topbar-search input::placeholder { color: var(--slate); }
+
+  .topbar-selects { display: flex; align-items: center; gap: 0.6rem; }
+  .topbar-selects select {
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    color: var(--text-secondary);
+    border-radius: 8px;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+  .topbar-selects select:focus { border-color: var(--emerald); }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(16,185,129,0.1);
+    color: var(--emerald);
+    border: 1px solid rgba(16,185,129,0.2);
+    white-space: nowrap;
+  }
+  .status-dot { width: 7px; height: 7px; background: var(--emerald); border-radius: 50%; box-shadow: 0 0 8px var(--emerald); }
+
+  .profile-wrap { position: relative; }
+  .profile-btn {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: transparent; border: none; cursor: pointer; color: var(--text-primary);
+    font-family: inherit; font-size: 0.85rem;
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    color: var(--navy-900); display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem;
+  }
+  .profile-menu {
+    position: absolute; right: 0; top: calc(100% + 8px);
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: 12px;
+    padding: 0.5rem;
+    min-width: 180px;
+    box-shadow: var(--shadow);
+    display: none;
+    z-index: 50;
+  }
+  .profile-menu.open { display: block; }
+  .profile-menu a, .profile-menu button {
+    display: block; width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: none; background: transparent;
+    color: var(--text-secondary); font-size: 0.9rem;
+    border-radius: 8px; cursor: pointer; text-align: left; font-family: inherit;
+  }
+  .profile-menu a:hover, .profile-menu button:hover { background: var(--navy-700); color: var(--text-primary); }
+
+  /* Content */
+  .content { flex: 1; overflow-y: auto; padding: 1.75rem; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .page-heading { font-size: 1.9rem; font-weight: 700; margin-bottom: 0.25rem; letter-spacing: -0.02em; }
+  .page-sub { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1.5rem; }
+
+  /* Cards */
+  .card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+  }
+  .card h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 1rem; }
+  .card .card-sub { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+
+  /* Quick scan */
+  .scan-card textarea {
+    width: 100%;
+    min-height: 110px;
+    resize: vertical;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    font-family: inherit;
+    line-height: 1.6;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .scan-card textarea:focus { border-color: var(--emerald); }
+  .scan-actions { display: flex; gap: 0.75rem; margin-top: 0.9rem; flex-wrap: wrap; }
+
+  .btn {
+    padding: 0.8rem 1.5rem;
+    border-radius: 10px;
+    border: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-family: inherit;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+  }
+  .btn-primary { background: var(--emerald); color: var(--navy-900); }
+  .btn-primary:hover:not(:disabled) { background: #34d399; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-outline { background: transparent; color: var(--text-primary); border: 1px solid var(--navy-600); }
+  .btn-outline:hover { border-color: var(--emerald); color: var(--emerald); }
+  .btn-ghost { background: transparent; color: var(--slate); border: none; }
+  .btn-ghost:hover { color: var(--text-primary); }
+
+  .btn-loading { position: relative; color: transparent !important; }
+  .btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(2,6,23,0.3);
+    border-top-color: var(--navy-900);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result-box { margin-top: 1rem; }
+  .result-header { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .risk-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.4rem 0.9rem; border-radius: 999px;
+    font-size: 0.85rem; font-weight: 700;
+  }
+  .risk-high { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .risk-medium { background: rgba(245,158,11,0.12); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+  .risk-low { background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
+  .score-big { font-size: 1.6rem; font-weight: 800; }
+  .reasons { list-style: none; margin: 0.75rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  .reasons li {
+    font-size: 0.9rem; color: var(--text-secondary);
+    padding: 0.5rem 0.75rem; background: var(--navy-900);
+    border: 1px solid var(--navy-600); border-radius: 8px;
+  }
+  .reasons li::before { content: "• "; color: var(--cyan); }
+  .safe-steps { margin: 0.75rem 0 0; padding-left: 1.2rem; }
+  .safe-steps li { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.35rem; }
+
+  .empty-state {
+    text-align: center; padding: 2.5rem 1rem;
+    color: var(--slate); font-size: 0.95rem;
+  }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+
+  /* Stats */
+  .stat-value { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
+  .stat-label { font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem; }
+  .stat-card .stat-accent { height: 4px; border-radius: 999px; margin-top: 1rem; }
+
+  /* Table / list */
+  .list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .list-row {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: 10px;
+    font-size: 0.9rem;
+  }
+  .list-row .preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+  .list-row .meta { font-size: 0.75rem; color: var(--slate); white-space: nowrap; }
+  .pill {
+    padding: 0.2rem 0.6rem; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+  }
+  .pill-high { background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .pill-medium { background: rgba(245,158,11,0.12); color: #fcd34d; }
+  .pill-low { background: rgba(16,185,129,0.12); color: #6ee7b7; }
+
+  /* Tips */
+  .tips-box { position: relative; min-height: 140px; }
+  .tips-text { font-size: 1rem; color: var(--text-secondary); line-height: 1.7; }
+  .tips-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cyan); font-weight: 700; margin-bottom: 0.5rem; }
+  .tips-nav { display: flex; gap: 0.5rem; margin-top: 1rem; }
+
+  /* Privacy status */
+  .status-row {
+    display: flex; align-items: flex-start; gap: 0.75rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--navy-600);
+  }
+  .status-row:last-child { border-bottom: none; }
+  .status-row .si { font-size: 1.2rem; flex-shrink: 0; }
+  .status-row .st h4 { font-size: 0.95rem; margin-bottom: 0.15rem; }
+  .status-row .st p { font-size: 0.85rem; color: var(--text-secondary); }
+
+  /* Section placeholder content */
+  .section-desc { color: var(--text-secondary); font-size: 1rem; margin-bottom: 1.5rem; }
+  .section-card { margin-bottom: 1.25rem; }
+
+  /* responsive */
+  @media (max-width: 900px) {
+    .app { flex-direction: column; height: auto; min-height: 100vh; overflow: visible; }
+    .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 0.5rem; padding: 1rem; border-right: none; border-bottom: 1px solid var(--navy-600); }
+    .brand { padding: 0; margin-right: auto; }
+    .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+    .nav-item { width: auto; }
+    .sidebar-footer { display: none; }
+    .main { height: auto; }
+    .content { overflow: visible; padding: 1.25rem; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .topbar { flex-wrap: wrap; height: auto; padding: 0.75rem 1rem; gap: 0.75rem; }
+    .topbar-search { order: 3; max-width: 100%; flex-basis: 100%; }
+    .topbar-selects { margin-left: auto; }
+    .profile-wrap .profile-btn span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-mark">LS</div>
+      <span>LoanShield AI</span>
+    </div>
+    <ul class="sidebar-nav" id="sidebarNav">
+      <li><button class="nav-item active" data-section="overview"><span class="nav-icon">📊</span> Overview</button></li>
+      <li><a class="nav-item" href="scanner.html"><span class="nav-icon">🔍</span> Message Scanner</a></li>
+      <li><a class="nav-item" href="link-inspector.html"><span class="nav-icon">🔗</span> Link Inspector</a></li>
+      <li><a class="nav-item" href="history.html"><span class="nav-icon">🕓</span> Detection History</a></li>
+      <li><a class="nav-item" href="awareness.html"><span class="nav-icon">📚</span> Fraud Awareness</a></li>
+      <li><a class="nav-item" href="language-centre.html"><span class="nav-icon">🌐</span> Language Centre</a></li>
+      <li><a class="nav-item" href="privacy.html"><span class="nav-icon">🔒</span> Privacy &amp; Security</a></li>
+      <li><a class="nav-item" href="settings.html"><span class="nav-icon">⚙️</span> Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      100% on-device analysis · No data uploads
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-title" id="topbarTitle">Overview</div>
+      <div class="topbar-search">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Search scans...">
+      </div>
+      <div class="topbar-selects">
+        <select id="langSelect" aria-label="Language">
+          <option value="english">English</option>
+          <option value="tamil">தமிழ்</option>
+          <option value="tanglish">Tanglish</option>
+        </select>
+        <select id="themeSelect" aria-label="Theme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div class="status-badge">
+        <div class="status-dot"></div>
+        <span id="localStatus">On-device · Offline ready</span>
+      </div>
+      <div class="profile-wrap">
+        <button class="profile-btn" id="profileBtn">
+          <div class="avatar">U</div>
+          <span>User</span>
+        </button>
+        <div class="profile-menu" id="profileMenu">
+          <a href="dashboard.html">Dashboard</a>
+          <a href="index.html">Use scanner (no account)</a>
+          <button id="signOut">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="content">
+      <!-- Overview -->
+      <section class="section active" id="section-overview">
+        <div class="page-heading">Your Financial Safety Dashboard</div>
+        <div class="page-sub">All scans run on your device. Your messages stay yours.</div>
+
+        <!-- Quick scan -->
+        <div class="card scan-card">
+          <h3>Quick Scan</h3>
+          <div class="card-sub">Paste a loan SMS or WhatsApp message. Analysis stays local and links are never opened.</div>
+          <textarea id="scanInput" placeholder="Paste a loan message here..."></textarea>
+          <div class="scan-actions">
+            <button class="btn btn-primary" id="scanBtn">Scan Message</button>
+            <button class="btn btn-outline" id="clearInput">Clear</button>
+          </div>
+          <div class="result-box" id="resultBox" style="display:none;"></div>
+        </div>
+
+        <!-- Stats -->
+        <div style="height:1.25rem;"></div>
+        <div class="grid-4" id="statsGrid"></div>
+
+        <div style="height:1.25rem;"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Risk Distribution</h3>
+            <div class="card-sub">Based on your actual local scan history.</div>
+            <div id="chartRoot" style="width:100%; height:260px;"></div>
+          </div>
+          <div class="card">
+            <h3>Recent Analysis</h3>
+            <div class="card-sub" id="recentSub"></div>
+            <div class="list" id="recentList"></div>
+          </div>
+        </div>
+
+        <div style="height:1.25rem;"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Safety Tips</h3>
+            <div class="tips-box">
+              <div class="tips-label">Tip <span id="tipNum">1/5</span></div>
+              <div class="tips-text" id="tipsText"></div>
+              <div class="tips-nav">
+                <button class="btn btn-outline btn-sm" id="nextTip" style="padding:0.5rem 1rem;font-size:0.85rem;">Next tip</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Privacy Status</h3>
+            <div class="status-row">
+              <div class="si">🧠</div>
+              <div class="st"><h4>Local detection engine</h4><p>Running on-device (heuristic classifier v1.0.0)</p></div>
+            </div>
+            <div class="status-row">
+              <div class="si">📴</div>
+              <div class="st"><h4>Offline availability</h4><p>Full scan works without internet</p></div>
+            </div>
+            <div class="status-row">
+              <div class="si">💾</div>
+              <div class="st"><h4>Model version</h4><p>Lightweight text classifier v1.0.0</p></div>
+            </div>
+            <div class="status-row">
+              <div class="si">🗄️</div>
+              <div class="st"><h4>Local storage</h4><p id="storageStatus">Checking...</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scanner -->
+      <section class="section" id="section-scanner">
+        <div class="page-heading">Message Scanner</div>
+        <div class="page-sub">Paste a message to analyze it locally.</div>
+        <div class="card scan-card">
+          <textarea id="scanInput2" placeholder="Paste a loan message here..."></textarea>
+          <div class="scan-actions">
+            <button class="btn btn-primary" id="scanBtn2">Scan Message</button>
+          </div>
+          <div class="result-box" id="resultBox2" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- Link Inspector -->
+      <section class="section" id="section-link-inspector">
+        <div class="page-heading">Link Inspector</div>
+        <div class="page-sub">Inspect a URL without opening it. The page never loads the link.</div>
+        <div class="card">
+          <textarea id="linkInput" placeholder="Paste a URL to inspect..." style="min-height:80px;"></textarea>
+          <div class="scan-actions">
+            <button class="btn btn-primary" id="inspectBtn">Inspect URL</button>
+          </div>
+          <div id="linkResult" style="margin-top:1rem;"></div>
+        </div>
+      </section>
+
+      <!-- History -->
+      <section class="section" id="section-history">
+        <div class="page-heading">Detection History</div>
+        <div class="page-sub" id="historySub">Your full local scan history.</div>
+        <div class="card">
+          <div class="list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- Awareness -->
+      <section class="section" id="section-awareness">
+        <div class="page-heading">Fraud Awareness</div>
+        <div class="page-sub">Educational tips to help you spot loan scams.</div>
+        <div class="card">
+          <div class="tips-label">Awareness Tip</div>
+          <div class="tips-text" id="awarenessText" style="font-size:1.05rem;"></div>
+          <div class="tips-nav">
+            <button class="btn btn-outline btn-sm" id="nextAwareness" style="padding:0.5rem 1rem;font-size:0.85rem;">Next tip</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Language -->
+      <section class="section" id="section-language">
+        <div class="page-heading">Language Centre</div>
+        <div class="page-sub">Choose how explanations are presented.</div>
+        <div class="card">
+          <div class="card-sub">Interface language</div>
+          <select id="langSelect2" style="background:var(--navy-900);border:1px solid var(--navy-600);color:var(--text-secondary);border-radius:10px;padding:0.7rem 1rem;font-size:0.95rem;font-family:inherit;max-width:320px;">
+            <option value="english">English</option>
+            <option value="tamil">தமிழ்</option>
+            <option value="tanglish">Tanglish</option>
+          </select>
+          <div style="height:1rem;"></div>
+          <div class="card-sub" id="langNote">Explanations will be shown in your chosen language.</div>
+        </div>
+      </section>
+
+      <!-- Privacy -->
+      <section class="section" id="section-privacy">
+        <div class="page-heading">Privacy &amp; Security</div>
+        <div class="page-sub">How your messages remain on your device.</div>
+        <div class="card">
+          <div class="status-row">
+            <div class="si">📱</div>
+            <div class="st"><h4>Local processing</h4><p>Message text is processed on-device and never uploaded.</p></div>
+          </div>
+          <div class="status-row">
+            <div class="si">🚫</div>
+            <div class="st"><h4>No automatic URL opening</h4><p>Links are flagged, not opened.</p></div>
+          </div>
+          <div class="status-row">
+            <div class="si">💾</div>
+            <div class="st"><h4>Local history</h4><p id="privacyHistoryStatus">Checking...</p></div>
+          </div>
+          <div class="status-row">
+            <div class="si">🔐</div>
+            <div class="st"><h4>No account required</h4><p>Core scanning works without registration.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="section" id="section-settings">
+        <div class="page-heading">Settings</div>
+        <div class="page-sub">Preferences that stay on your device.</div>
+        <div class="card">
+          <div class="status-row" style="flex-direction:column;align-items:stretch;">
+            <h4>Theme</h4>
+            <select id="themeSelect2" style="background:var(--navy-900);border:1px solid var(--navy-600);color:var(--text-secondary);border-radius:10px;padding:0.6rem 0.9rem;font-size:0.95rem;font-family:inherit;">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </div>
+          <div class="status-row" style="flex-direction:column;align-items:stretch;">
+            <h4>Explanation level</h4>
+            <select id="detailSelect" style="background:var(--navy-900);border:1px solid var(--navy-600);color:var(--text-secondary);border-radius:10px;padding:0.6rem 0.9rem;font-size:0.95rem;font-family:inherit;">
+              <option value="beginner">Beginner</option>
+              <option value="detailed">Detailed</option>
+            </select>
+          </div>
+          <div class="status-row" style="flex-direction:column;align-items:stretch;">
+            <h4>Local history</h4>
+            <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.95rem;color:var(--text-secondary);">
+              <input type="checkbox" id="historyToggle" style="width:18px;height:18px;accent-color:var(--emerald);">
+              Save scan history locally
+            </label>
+          </div>
+          <div class="scan-actions" style="margin-top:1rem;">
+            <button class="btn btn-outline" id="clearHistory">Clear local history</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js" crossorigin></script>
+
+<script>
+  // ===== Data layer =====
+  const HISTORY_KEY = 'loanshield_scan_history';
+  const ONBOARDING_KEY = 'loanshield_onboarding';
+  const TIPS = [
+    'Never pay an upfront fee to receive a loan. Legitimate lenders do not charge processing fees before disbursement.',
+    'Be cautious of messages that promise guaranteed approval with instant disbursement, especially for large amounts.',
+    'Do not share OTPs, PINs, passwords, or banking credentials with anyone, including "bank" or "lender" contacts.',
+    'Verify any lender through official RBI-regulated sources before sending money or sharing personal information.',
+    'Treat urgency and limited-time offers as warning signs. Scammers rely on pressure to stop you from thinking clearly.'
+  ];
+  const DISCLAIMER = 'Illustrative risk score, not a validated probability of fraud.';
+
+  function getHistory() {
+    try {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+    } catch (e) { return []; }
+  }
+  function setHistory(arr) {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function getPrefs() {
+    try { return JSON.parse(localStorage.getItem(ONBOARDING_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function isHistoryEnabled() {
+    const prefs = getPrefs();
+    return prefs.localHistory === true;
+  }
+
+  // ===== Analysis engine (heuristic) =====
+  function analyzeMessage(text) {
+    const lower = text.toLowerCase();
+    const reasons = [];
+    let score = 0;
+
+    const rules = [
+      { re: /\b(fee|charges?|processing fee|pay now|advance|upfront)\b/i, label: 'Upfront payment requested', weight: 35 },
+      { re: /\b(urgent|limited offer|act now|hurry|immediately|today only|last chance)\b/i, label: 'Urgent and pressuring language', weight: 20 },
+      { re: /\b(guaranteed|instant|approval is certain|certain.*approval|pre-approved)\b/i, label: 'Loan approval appears guaranteed', weight: 20 },
+      { re: /(https?:\/\/|www\.|bit\.ly|\w+\.(com|net|in|org|co)\b)/i, label: 'Suspicious link included', weight: 25 },
+      { re: /\b(otp|pin|password|card number|cvv|banking credentials)\b/i, label: 'Sensitive information requested', weight: 25 },
+      { re: /\b(instant|\d+\s*(lakh|crore)|5,00,000|500000)\b/i, label: 'Unrealistic loan amount or speed', weight: 15 }
+    ];
+
+    rules.forEach(rule => {
+      if (rule.re.test(lower)) {
+        reasons.push(rule.label);
+        score += rule.weight;
+      }
+    });
+
+    score = Math.min(100, score);
+    let category = 'low';
+    if (score >= 70) category = 'high';
+    else if (score >= 40) category = 'medium';
+
+    return { score, category, reasons };
+  }
+
+  function safeActionsFor(category) {
+    if (category === 'high') {
+      return [
+        'Do not pay any fee or share money.',
+        'Do not open or click the suspicious link.',
+        'Verify the lender through official RBI-regulated sources.',
+        'Never share OTP, PIN, or banking passwords.'
+      ];
+    }
+    if (category === 'medium') {
+      return [
+        'Do not send money or personal information yet.',
+        'Verify the lender through official sources.',
+        'Avoid clicking links; visit the lender directly.'
+      ];
+    }
+    return [
+      'This message appears less risky, but still verify before acting.',
+      'Do not share sensitive information unnecessarily.'
+    ];
+  }
+
+  function renderResult(container, text) {
+    if (!text || !text.trim()) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><p>Paste a message and click Scan Message to analyze it.</p></div>';
+      container.style.display = 'block';
+      return;
+    }
+    const { score, category, reasons } = analyzeMessage(text);
+    const label = category.charAt(0).toUpperCase() + category.slice(1);
+    const reasonHtml = reasons.length
+      ? '<ul class="reasons">' + reasons.map(r => `<li>${r}</li>`).join('') + '</ul>'
+      : '<ul class="reasons"><li>No strong suspicious patterns detected.</li></ul>';
+
+    container.innerHTML = `
+      <div class="result-header">
+        <div class="risk-badge risk-${category}">${label} Risk — ${score}/100</div>
+        <div class="score-big">${score}</div>
+      </div>
+      <div class="card-sub">${DISCLAIMER}</div>
+      <strong style="font-size:0.9rem;">Why is this suspicious?</strong>
+      ${reasonHtml}
+      <strong style="font-size:0.9rem;">Safe next steps</strong>
+      <ul class="safe-steps">${safeActionsFor(category).map(s => `<li>${s}</li>`).join('')}</ul>
+    `;
+    container.style.display = 'block';
+    return { score, category, reasons };
+  }
+
+  function saveScan(text, result) {
+    if (!isHistoryEnabled()) return;
+    const history = getHistory();
+    const record = {
+      id: Date.now(),
+      message: text.slice(0, 300),
+      risk: result.category,
+      score: result.score,
+      status: 'Completed',
+      timestamp: new Date().toISOString()
+    };
+    history.unshift(record);
+    if (history.length > 200) history.length = 200;
+    setHistory(history);
+  }
+
+  // ===== Rendering =====
+  function riskClass(risk) {
+    return 'pill pill-' + risk;
+  }
+  function riskLabel(risk) {
+    return risk.charAt(0).toUpperCase() + risk.slice(1);
+  }
+  function fmtDate(iso) {
+    try { return new Date(iso).toLocaleString(); } catch (e) { return ''; }
+  }
+
+  function renderStats() {
+    const history = getHistory();
+    const high = history.filter(r => r.risk === 'high').length;
+    const medium = history.filter(r => r.risk === 'medium').length;
+    const low = history.filter(r => r.risk === 'low').length;
+    const total = history.length;
+
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="card stat-card">
+        <div class="stat-value">${total}</div>
+        <div class="stat-label">Total local scans</div>
+        <div class="stat-accent" style="background:var(--navy-600);"></div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value" style="color:#fca5a5;">${high}</div>
+        <div class="stat-label">High-risk detections</div>
+        <div class="stat-accent" style="background:#ef4444;"></div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value" style="color:#fcd34d;">${medium}</div>
+        <div class="stat-label">Medium-risk detections</div>
+        <div class="stat-accent" style="background:#f59e0b;"></div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value" style="color:#6ee7b7;">${low}</div>
+        <div class="stat-label">Low-risk detections</div>
+        <div class="stat-accent" style="background:#10b981;"></div>
+      </div>
+    `;
+  }
+
+  function renderChart(data) {
+    const root = document.getElementById('chartRoot');
+    const counts = {
+      low: data.filter(r => r.risk === 'low').length,
+      medium: data.filter(r => r.risk === 'medium').length,
+      high: data.filter(r => r.risk === 'high').length
+    };
+    const chartData = [
+      { name: 'Low', value: counts.low },
+      { name: 'Medium', value: counts.medium },
+      { name: 'High', value: counts.high }
+    ];
+
+    // Recharts via UMD (React + ReactDOM)
+    if (window.Recharts && window.React && window.ReactDOM) {
+      const { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } = window.Recharts;
+      const ReactC = window.React;
+      const ReactDOMC = window.ReactDOM;
+      const el = ReactC.createElement(
+        ResponsiveContainer,
+        { width: '100%', height: 240 },
+        ReactC.createElement(BarChart, { data: chartData, margin: { top: 8, right: 8, bottom: 8, left: 8 } },
+          ReactC.createElement(CartesianGrid, { strokeDasharray: '3 3', stroke: '#334155' }),
+          ReactC.createElement(XAxis, { dataKey: 'name', tick: { fill: '#94a3b8', fontSize: 12 } }),
+          ReactC.createElement(YAxis, { allowDecimals: false, tick: { fill: '#94a3b8', fontSize: 12 } }),
+          ReactC.createElement(Tooltip, { contentStyle: { background: '#0f172a', border: '1px solid #334155', borderRadius: 8, color: '#f1f5f9' } }),
+          ReactC.createElement(Bar, { dataKey: 'value', name: 'Scans', fill: '#10b981', radius: [6, 6, 0, 0] })
+        )
+      );
+      ReactDOMC.createRoot(root).render(el);
+    } else {
+      // Offline fallback SVG chart
+      const max = Math.max(1, ...chartData.map(d => d.value));
+      const bars = chartData.map((d, i) => {
+        const h = (d.value / max) * 160;
+        const x = 40 + i * 110;
+        const y = 220 - h;
+        const color = d.name === 'Low' ? '#10b981' : d.name === 'Medium' ? '#f59e0b' : '#ef4444';
+        return `<rect x="${x}" y="${y}" width="60" height="${h}" rx="6" fill="${color}"/>
+          <text x="${x + 30}" y="245" text-anchor="middle" fill="#94a3b8" font-size="12">${d.name}</text>
+          <text x="${x + 30}" y="${y - 8}" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="bold">${d.value}</text>`;
+      }).join('');
+      root.innerHTML = `<svg width="100%" height="260" viewBox="0 0 370 260" preserveAspectRatio="xMidYMid meet">${bars}</svg>`;
+    }
+  }
+
+  function renderRecent() {
+    const history = getHistory();
+    const list = document.getElementById('recentList');
+    const sub = document.getElementById('recentSub');
+    if (history.length === 0) {
+      sub.textContent = 'No scans yet.';
+      list.innerHTML = '<div class="empty-state" style="padding:1.5rem 0.5rem;"><div class="empty-icon">🗒️</div><p>No local scans yet. Your statistics will appear here after your first analysis.</p></div>';
+      return;
+    }
+    sub.textContent = `${history.length} saved scan${history.length !== 1 ? 's' : ''}`;
+    list.innerHTML = history.slice(0, 5).map(r => `
+      <div class="list-row">
+        <div class="preview">${escapeHtml(r.message)}</div>
+        <div class="meta">${fmtDate(r.timestamp)}</div>
+        <span class="${riskClass(r.risk)}">${riskLabel(r.risk)}</span>
+        <span class="meta">${r.status}</span>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function renderHistoryList() {
+    const history = getHistory();
+    const list = document.getElementById('historyList');
+    const sub = document.getElementById('historySub');
+    if (history.length === 0) {
+      sub.textContent = 'Your full local scan history.';
+      list.innerHTML = '<div class="empty-state" style="padding:2rem 0.5rem;"><div class="empty-icon">🗒️</div><p>No scans yet. Use the Message Scanner to begin.</p></div>';
+      return;
+    }
+    sub.textContent = `${history.length} record${history.length !== 1 ? 's' : ''} stored locally`;
+    list.innerHTML = history.map(r => `
+      <div class="list-row">
+        <div class="preview">${escapeHtml(r.message)}</div>
+        <div class="meta">${fmtDate(r.timestamp)}</div>
+        <span class="${riskClass(r.risk)}">${riskLabel(r.risk)}</span>
+        <span class="meta">${r.score}/100</span>
+        <span class="meta">${r.status}</span>
+      </div>
+    `).join('');
+  }
+
+  function updateStorageStatus() {
+    let status = 'Local storage available.';
+    try {
+      localStorage.setItem('__ls_test', '1');
+      localStorage.removeItem('__ls_test');
+      if (isHistoryEnabled()) status = 'History enabled and saved to this device.';
+      else status = 'History disabled — scans are not stored.';
+      const enabled = isHistoryEnabled();
+      document.getElementById('privacyHistoryStatus').textContent = enabled
+        ? 'Enabled — scan history saved on this device.'
+        : 'Disabled — scans are not saved.';
+    } catch (e) {
+      status = 'Local storage unavailable.';
+      document.getElementById('privacyHistoryStatus').textContent = 'Unavailable — scans will not be stored.';
+    }
+    document.getElementById('storageStatus').textContent = status;
+  }
+
+  // ===== Tips rotation =====
+  let tipIndex = 0;
+  let awareIndex = 0;
+  function renderTips() {
+    document.getElementById('tipsText').textContent = TIPS[tipIndex];
+    document.getElementById('tipNum').textContent = `${tipIndex + 1}/${TIPS.length}`;
+  }
+  function renderAwareness() {
+    document.getElementById('awarenessText').textContent = TIPS[awareIndex];
+  }
+  setInterval(() => { tipIndex = (tipIndex + 1) % TIPS.length; renderTips(); }, 8000);
+
+  // ===== Navigation =====
+  const sectionTitles = {
+    overview: 'Overview',
+    scanner: 'Message Scanner',
+    'link-inspector': 'Link Inspector',
+    history: 'Detection History',
+    awareness: 'Fraud Awareness',
+    language: 'Language Centre',
+    privacy: 'Privacy & Security',
+    settings: 'Settings'
+  };
+  function switchSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.section === name));
+    document.getElementById('topbarTitle').textContent = sectionTitles[name] || 'Overview';
+    if (name === 'history') renderHistoryList();
+    if (name === 'overview') { renderStats(); renderRecent(); }
+  }
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => switchSection(item.dataset.section));
+  });
+
+  // ===== Search =====
+  function applySearch() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const history = getHistory();
+    const filtered = q ? history.filter(r => r.message.toLowerCase().includes(q)) : history;
+    const list = document.getElementById('historyList');
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="empty-state" style="padding:2rem 0.5rem;"><div class="empty-icon">🔍</div><p>No matching scans.</p></div>';
+      return;
+    }
+    list.innerHTML = filtered.map(r => `
+      <div class="list-row">
+        <div class="preview">${escapeHtml(r.message)}</div>
+        <div class="meta">${fmtDate(r.timestamp)}</div>
+        <span class="${riskClass(r.risk)}">${riskLabel(r.risk)}</span>
+        <span class="meta">${r.score}/100</span>
+      </div>
+    `).join('');
+  }
+
+  // ===== Scan handlers =====
+  function handleScan(inputId, resultId, btnId) {
+    const input = document.getElementById(inputId);
+    const result = document.getElementById(resultId);
+    const btn = document.getElementById(btnId);
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+    btn.textContent = '';
+    setTimeout(() => {
+      const text = input.value;
+      const res = renderResult(result, text);
+      btn.classList.remove('btn-loading');
+      btn.disabled = false;
+      btn.textContent = 'Scan Message';
+      if (res) saveScan(text, res);
+      // Update dashboard views
+      renderStats();
+      renderRecent();
+      renderChart(getHistory());
+      if (document.getElementById('section-history').classList.contains('active')) renderHistoryList();
+    }, 900);
+  }
+
+  document.getElementById('scanBtn').addEventListener('click', () => handleScan('scanInput', 'resultBox', 'scanBtn'));
+  document.getElementById('scanBtn2').addEventListener('click', () => handleScan('scanInput2', 'resultBox2', 'scanBtn2'));
+  document.getElementById('clearInput').addEventListener('click', () => {
+    document.getElementById('scanInput').value = '';
+    document.getElementById('resultBox').style.display = 'none';
+  });
+
+  // ===== Link inspection =====
+  document.getElementById('inspectBtn').addEventListener('click', () => {
+    const url = document.getElementById('linkInput').value.trim();
+    const out = document.getElementById('linkResult');
+    if (!url) { out.innerHTML = '<div class="empty-state" style="padding:1rem;">Enter a URL to inspect.</div>'; return; }
+    const hasScheme = /^https?:\/\//i.test(url);
+    const suspicious = /bit\.ly|tinyurl|\.tk|\.ml|\.ga|\.cf|goo\.gl/i.test(url);
+    out.innerHTML = `
+      <div class="result-header">
+        <div class="risk-badge ${suspicious ? 'risk-high' : 'risk-low'}">${suspicious ? 'High Risk' : 'Low Risk'}</div>
+        <div class="score-big">${suspicious ? '85' : '15'}/100</div>
+      </div>
+      <div class="card-sub">${DISCLAIMER}</div>
+      <ul class="reasons">
+        <li>${suspicious ? 'Shortened or commonly abused domain detected.' : 'No commonly abused domain detected.'}</li>
+        <li>${hasScheme ? 'Uses a standard web protocol.' : 'Missing standard web protocol.'}</li>
+      </ul>
+      <ul class="safe-steps"><li>The link was never opened.</li><li>Do not click it; verify the sender independently.</li></ul>
+    `;
+  });
+
+  // ===== Theme =====
+  function applyTheme(theme) {
+    document.body.classList.toggle('light', theme === 'light');
+    document.getElementById('themeSelect').value = theme;
+    document.getElementById('themeSelect2').value = theme;
+    try { localStorage.setItem('loanshield_theme', theme); } catch (e) {}
+  }
+  document.getElementById('themeSelect').addEventListener('change', (e) => applyTheme(e.target.value));
+  document.getElementById('themeSelect2').addEventListener('change', (e) => applyTheme(e.target.value));
+
+  // ===== Language =====
+  function applyLang(lang) {
+    const note = document.getElementById('langNote');
+    if (lang === 'tamil') note.textContent = 'விளக்கங்கள் உங்கள் தேர்ந்தெடுத்த மொழியில் காட்டப்படும்.';
+    else if (lang === 'tanglish') note.textContent = 'Vilakkangaal unga therntetta mozhilir kattapattum.';
+    else note.textContent = 'Explanations will be shown in your chosen language.';
+    document.getElementById('langSelect').value = lang;
+    document.getElementById('langSelect2').value = lang;
+    try { localStorage.setItem('loanshield_lang', lang); } catch (e) {}
+  }
+  document.getElementById('langSelect').addEventListener('change', (e) => applyLang(e.target.value));
+  document.getElementById('langSelect2').addEventListener('change', (e) => applyLang(e.target.value));
+
+  // ===== Settings =====
+  document.getElementById('detailSelect').addEventListener('change', (e) => {
+    const prefs = getPrefs();
+    prefs.detail = e.target.value;
+    localStorage.setItem(ONBOARDING_KEY, JSON.stringify(prefs));
+  });
+  document.getElementById('historyToggle').addEventListener('change', (e) => {
+    const prefs = { ...getPrefs(), localHistory: e.target.checked };
+    localStorage.setItem(ONBOARDING_KEY, JSON.stringify(prefs));
+    updateStorageStatus();
+  });
+  document.getElementById('clearHistory').addEventListener('click', () => {
+    if (confirm('Clear all local scan history?')) {
+      setHistory([]);
+      renderStats(); renderRecent(); renderChart([]); renderHistoryList();
+    }
+  });
+
+  // ===== Profile =====
+  document.getElementById('profileBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('profileMenu').classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.profile-wrap')) document.getElementById('profileMenu').classList.remove('open');
+  });
+  document.getElementById('signOut').addEventListener('click', () => {
+    window.location.href = 'login.html';
+  });
+
+  // ===== Search listener =====
+  document.getElementById('searchInput').addEventListener('input', () => {
+    if (document.getElementById('section-history').classList.contains('active')) applySearch();
+  });
+
+  // ===== Init =====
+  function init() {
+    applyTheme(localStorage.getItem('loanshield_theme') || 'dark');
+    const savedLang = localStorage.getItem('loanshield_lang') || getPrefs().lang || 'english';
+    applyLang(savedLang);
+    document.getElementById('detailSelect').value = getPrefs().detail || 'beginner';
+    document.getElementById('historyToggle').checked = isHistoryEnabled();
+    renderStats();
+    renderRecent();
+    renderChart(getHistory());
+    renderTips();
+    renderAwareness();
+    updateStorageStatus();
+  }
+  init();
+</script>
+</body>
+</html>

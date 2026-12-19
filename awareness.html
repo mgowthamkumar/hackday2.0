@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Awareness Centre — LoanShield AI</title>
+<meta name="description" content="Learn to recognise loan scams with beginner-friendly English and Tamil lessons, examples, and quizzes.">
+<style>
+  :root {
+    --navy-900: #020617;
+    --navy-800: #0f172a;
+    --navy-700: #1e293b;
+    --navy-600: #334155;
+    --emerald: #10b981;
+    --cyan: #22d3ee;
+    --slate: #94a3b8;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --danger: #ef4444;
+    --amber: #f59e0b;
+    --radius: 14px;
+    --shadow: 0 20px 40px -15px rgba(0,0,0,0.6);
+    --transition: 0.25s ease;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--navy-900);
+    color: var(--text-primary);
+    line-height: 1.6;
+    background-image: radial-gradient(ellipse at 10% 0%, rgba(16,185,129,0.07) 0%, transparent 40%),
+                      radial-gradient(ellipse at 90% 100%, rgba(34,211,238,0.05) 0%, transparent 40%);
+  }
+  a { text-decoration: none; color: inherit; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 0 1.25rem; }
+
+  .navbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(2,6,23,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--navy-600);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 0; gap: 1rem; }
+  .brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.2rem; font-weight: 700; }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--navy-900); font-weight: 800; font-size: 1rem;
+  }
+  .nav-links { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .nav-links a { color: var(--text-secondary); font-size: 0.88rem; font-weight: 500; }
+  .nav-links a:hover, .nav-links a.active { color: var(--emerald); }
+  .nav-cta { padding: 0.5rem 1rem; border-radius: 9px; font-size: 0.85rem; font-weight: 600; background: var(--emerald); color: var(--navy-900); }
+
+  .header { text-align: center; padding: 2rem 0 1.25rem; }
+  .header h1 { font-size: 2.3rem; font-weight: 800; letter-spacing: -0.03em; }
+  .header p { color: var(--text-secondary); margin-top: 0.5rem; max-width: 640px; margin-left: auto; margin-right: auto; }
+
+  .card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.75rem; }
+  .muted { color: var(--slate); font-size: 0.9rem; }
+
+  /* Progress */
+  .progress-wrap { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .progress-bar-flex { flex: 1; min-width: 200px; height: 10px; background: var(--navy-700); border-radius: 999px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald), var(--cyan)); transition: width 0.4s ease; }
+  .progress-text { font-size: 0.9rem; color: var(--text-secondary); white-space: nowrap; }
+
+  /* Language toggle */
+  .lang-toggle { display: inline-flex; gap: 0.4rem; background: var(--navy-900); border: 1px solid var(--navy-600); border-radius: 9px; padding: 0.3rem; }
+  .lang-toggle button {
+    background: transparent; border: none; color: var(--text-secondary);
+    padding: 0.4rem 0.8rem; border-radius: 7px; cursor: pointer; font-size: 0.85rem; font-weight: 600; font-family: inherit;
+  }
+  .lang-toggle button.active { background: var(--emerald); color: var(--navy-900); }
+
+  /* Topics */
+  .topic { border: 1px solid var(--navy-600); border-radius: 12px; background: var(--navy-900); margin-bottom: 1rem; overflow: hidden; }
+  .topic-head { padding: 1.1rem 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .topic-head h3 { font-size: 1.1rem; }
+  .topic-head .plus { color: var(--slate); font-size: 1.2rem; transition: transform 0.2s; }
+  .topic.open .plus { transform: rotate(45deg); }
+  .topic-body { padding: 0 1.2rem 1.2rem; display: none; }
+  .topic.open .topic-body { display: block; }
+
+  .lang-block { margin-bottom: 1rem; }
+  .lang-block h4 { font-size: 0.95rem; margin-bottom: 0.4rem; color: var(--cyan); }
+  .lang-block p { font-size: 0.92rem; color: var(--text-secondary); }
+
+  .example-box {
+    background: #000;
+    border: 1px solid var(--navy-600);
+    border-left: 3px solid var(--amber);
+    border-radius: 9px;
+    padding: 0.9rem 1rem;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    margin: 0.5rem 0 1rem;
+  }
+  .example-box .tag { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--amber); margin-bottom: 0.35rem; }
+
+  .list-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .list-2 h4 { font-size: 0.95rem; margin-bottom: 0.5rem; }
+  .list-2 ul { display: flex; flex-direction: column; gap: 0.4rem; }
+  .list-2 li { font-size: 0.88rem; color: var(--text-secondary); padding-left: 1.1rem; position: relative; }
+  .list-2 li::before { content: "•"; position: absolute; left: 0.3rem; color: var(--emerald); }
+  .list-2 li.warn::before { content: "⚠"; color: var(--amber); }
+  .list-2 li.safe::before { content: "✓"; color: var(--emerald); }
+
+  /* Quiz / interaction */
+  .question { padding: 1rem 0; border-bottom: 1px solid var(--navy-600); }
+  .question:last-child { border-bottom: none; }
+  .question .q-text { font-weight: 600; margin-bottom: 0.6rem; }
+  .options { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .option {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    color: var(--text-secondary);
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-family: inherit;
+    transition: all var(--transition);
+  }
+  .option:hover { border-color: var(--emerald); color: var(--text-primary); }
+  .option.correct { background: rgba(16,185,129,0.15); border-color: var(--emerald); color: #6ee7b7; }
+  .option.wrong { background: rgba(239,68,68,0.12); border-color: #ef4444; color: #fca5a5; }
+  .feedback { font-size: 0.85rem; margin-top: 0.6rem; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { color: #6ee7b7; }
+  .feedback.bad { color: #fca5a5; }
+
+  .reset-btn { margin-top: 1rem; }
+
+  @media (max-width: 768px) {
+    .nav-links a:nth-child(n+4) { display: none; }
+    .list-2 { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.9rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="container nav-inner">
+    <div class="brand">
+      <div class="logo-mark">LS</div>
+      <span>LoanShield AI</span>
+    </div>
+    <nav class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="scanner.html">Scanner</a>
+      <a href="link-inspector.html">Link Inspector</a>
+      <a href="awareness.html" class="active">Awareness</a>
+      <a href="history.html">History</a>
+    </nav>
+    <a href="dashboard.html" class="nav-cta">Dashboard</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <h1>Learn to Recognise Financial Scams</h1>
+    <p>Beginner-friendly lessons in English and Tamil. All examples are fictional and created for education.</p>
+  </div>
+
+  <!-- Progress + language -->
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+      <h2 style="margin:0;">Your Knowledge Progress</h2>
+      <div class="lang-toggle" id="langToggle">
+        <button data-lang="both" class="active">EN + தமிழ்</button>
+        <button data-lang="en">English</button>
+        <button data-lang="ta">தமிழ்</button>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar-flex"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">0% · 0/0 answered</div>
+      <button class="btn btn-outline btn-sm reset-btn" id="resetProgress">Reset progress</button>
+    </div>
+    <div class="muted" style="margin-top:0.75rem;">Answers are stored locally in your browser to track your progress.</div>
+  </section>
+
+  <!-- Topics -->
+  <section id="topics"></section>
+
+  <!-- Quiz -->
+  <section class="card">
+    <h2>Scam Identification Quiz</h2>
+    <div class="muted" style="margin-bottom:1rem;">Choose Scam, Legitimate, or Not sure for each message.</div>
+    <div id="quiz"></div>
+  </section>
+
+  <!-- True / False -->
+  <section class="card">
+    <h2>True or False</h2>
+    <div class="muted" style="margin-bottom:1rem;">Mark whether each statement is true or false.</div>
+    <div id="tf"></div>
+  </section>
+
+  <!-- Challenges -->
+  <section class="card">
+    <h2>Example Message Challenges</h2>
+    <div class="muted" style="margin-bottom:1rem;">Classify each example message. These are synthetic, fictional examples.</div>
+    <div id="challenges"></div>
+  </section>
+</div>
+
+<script>
+  // ===== Topic content (English + Tamil, beginner-friendly) =====
+  const TOPICS = [
+    {
+      id: 'common',
+      title: '1. Common Loan Scams',
+      explanationEn: 'Loan scams promise money quickly and pressure you to act. They often ask for fees, personal data, or clicks before any real loan exists.',
+      explanationTa: 'கடன் மோசடிகள் வேகமாகப் பணம் கொடுக்கும் என்று வாக்குறுதி கொடுத்து, உங்களை வேகமாகச் செயல்பட வறுத்துக் கொள்ளும். நிஜமான கடன் இல்லாதபோதும் கட்டணம், தனிப்பட்ட தகவல் அல்லது கிளிக் கேட்பதற்கு முன் பலம் கொடுப்பதுண்டு.',
+      exampleEn: 'Congratulations! You are pre-approved for ₹3,00,000. Pay a small verification fee to receive your funds now.',
+      exampleTa: 'வாழ்த்துக்கள்! நீங்கள் ₹3,00,000 கடனுக்கு முன் அனுமதிக்கப்பட்டுள்ளீர்கள். உங்கள் தொகையைப் பெற சிறிய சரிபார்ப்புக் கட்டணம் கொடுக்கவும்.',
+      warnings: [
+        { en: 'Asks for money before any loan is released.', ta: 'கடன் வழங்கப்படும் முன் பணம் கேட்கிறது.' },
+        { en: 'Uses urgent or "limited offer" language.', ta: 'அவசரம் அல்லது "சிறந்த நேரம்" வார்த்தைகளைப் பயன்படுத்துகிறது.' },
+        { en: 'Promises instant approval with no real process.', ta: 'நிஜமான செயல்முறை இல்லாமல் உடனடி அனுமதியை வாக்குறுதி கொடுக்கிறது.' }
+      ],
+      prevention: [
+        { en: 'Verify the lender through official, regulated sources.', ta: 'அதிகாரப்பூர்வமான, வழக்கம் படித்த ஆதாரங்கள் மூலம் வழங்குநரைச் சரிபார்க்கவும்.' },
+        { en: 'Never pay an advance fee to receive a loan.', ta: 'கடன் பெற முன் கட்டணம் கொடுக்க வேண்டாம்.' },
+        { en: 'Slow down when a message creates urgency.', ta: 'செய்தி அவசரம் உருவாக்கும்போது மெதுவாகவே பாருங்கள்.' }
+      ]
+    },
+    {
+      id: 'advance',
+      title: '2. Advance Fee Fraud',
+      explanationEn: 'Advance fee fraud asks you to pay an upfront cost (processing, "insurance", or "release" fee) before a loan or refund is supposedly provided. The payment is the scam.',
+      explanationTa: 'முன்-கட்டண மோசடி என்பது கடன் அல்லது திரும்பப் பெறல் வழங்கப்படும் என்று கூறும் முன் செயல்பாட்டுக் கட்டணம், "பொதி" அல்லது "வெளியேற்ற" கட்டணம் போன்ற பணம் கொடுக்க வேண்டும் என்று கேட்பது. அந்தப் பணம் தான் மோசடி.',
+      exampleEn: 'Your loan is approved. To release the funds, pay a "verification charge" of ₹1,500 to this account.',
+      exampleTa: 'உங்கள் கடன் அனுமதிக்கப்பட்டுள்ளது. தொகையை வெளியேற்ற "சரிபார்ப்புக் கட்டணம்" ₹1,500 இந்த கணக்குக்குக் கொடுக்கவும்.',
+      warnings: [
+        { en: 'Requests payment before disbursement or refund.', ta: 'வழங்கல் அல்லது திருப்பணத்திற்கு முன் பணம் கேட்கிறது.' },
+        { en: 'Names vague fees like "verification" or "release".', ta: '"சரிபார்ப்பு" அல்லது "வெளியேற்று" போன்ற தெளிவற்ற கட்டணங்களைக் குறிக்கிறது.' },
+        { en: 'Provides a new account or payment details last minute.', ta: 'கடைசியில் புதிய கணக்கு அல்லது கட்டண விவரங்களைக் கொடுக்கிறது.' }
+      ],
+      prevention: [
+        { en: 'Do not pay any fee before official disbursement.', ta: 'அதிகாரப்பூர்வ வழங்கலுக்கு முன் எந்தக் கட்டணத்தையும் கொடுக்க வேண்டாம்.' },
+        { en: 'Confirm the lender and fee schedule in writing via official channels.', ta: 'அதிகாரப்பூர்வ வழிகள் மூலம் எழுத்துப்பூர்வமாக வழங்குநரையும் கட்டண அட்டவணையையும் உறுதிப்படுத்தவும்.' },
+        { en: 'Report suspicious fee requests to the relevant authority.', ta: 'சந்தேகக்கூடிய கட்டண கோரிக்கைகளை பொருத்தமான அதிகாரத்தின் கிடைக்கும்.' }
+      ]
+    },
+    {
+      id: 'approval',
+      title: '3. Fake Loan Approval',
+      explanationEn: 'Fake approvals promise guaranteed or instant sanction, often for large amounts, to lure you into fees or data sharing. Real underwriting usually involves checks and time.',
+      explanationTa: 'மோசடியான அனுமதிகள் உறுதியான அல்லது உடனடி அனுமதியை, பெரிய தொகைகளுக்கு, பணம் அல்லது தகவல் பகிர்வுக்கு ஈர்க்கப் பயன்படுத்தும். நிஜமான மதிப்பீட்டில் சரிபார்ப்புகளும் நேரமும் இருக்கும்.',
+      exampleEn: 'Guaranteed approval for ₹10,00,000 within 5 minutes. Just confirm your details and pay the "guarantee fee".',
+      exampleTa: '₹10,00,000 க்கு 5 நிமிடங்களில் உறுதியான அனுமதி. உங்கள் விவரங்களை உறுதிப்படுத்தி "உறுதிப்படுத்தும் கட்டணம்" கொடுக்கவும்.',
+      warnings: [
+        { en: 'Guarantees approval or promises unrealistic speed.', ta: 'அனுமதியை உறுதிப்படுத்தும் அல்லது யதார்த்தமற்ற வேகத்தை வாக்குறுதி கொடுக்கிறது.' },
+        { en: 'Large amounts with minimal checks.', ta: 'குறைவான சரிபார்ப்புகளுடன் பெரிய தொகைகள்.' },
+        { en: 'Asks for a "guarantee" or "processing" payment.', ta: '"உறுதிப்படுத்தும்" அல்லது "செயல்பாட்டு" பணம் கேட்கிறது.' }
+      ],
+      prevention: [
+        { en: 'Treat guaranteed instant approval as a warning sign.', ta: 'உறுதியான உடனடி அனுமதியை எச்சரிக்கை அடையாளமாகக் கருதுங்கள்.' },
+        { en: 'Verify the lender and the loan terms independently.', ta: 'வழங்குநரையும் கடன் விதிகளையும் செயலில் சரிபார்க்கவும்.' },
+        { en: 'Avoid sharing sensitive data until verification is complete.', ta: 'சரிபார்ப்பு முடியும் வரை உணர்திறன் தகவல்களைப் பகிர வேண்டாம்.' }
+      ]
+    },
+    {
+      id: 'otp',
+      title: '4. OTP Theft',
+      explanationEn: 'OTP theft tricks you into sharing a one-time code or PIN. That code can let a scammer access your account or complete a transaction.',
+      explanationTa: 'OTP கொள்ளையானது ஒரு நேரடித் தரவு குறியீடு அல்லது PIN ஐப் பகிர உங்களைத் தூண்டும். அந்தக் குறியீடு ஸ்கேமர் உங்கள் கணக்குக்குப் பாதுகாப்பாக அணுகவோ பரிவர்த்தனை முடிக்கவோ உதவலாம்.',
+      exampleEn: 'Your account will be blocked in 10 minutes. Reply with the OTP we just sent to secure it.',
+      exampleTa: '10 நிமிடங்களில் உங்கள் கணக்கு தடை செய்யப்படும். பாதுகாக்க நாங்கள் அனுப்பிய OTP-ஐப் பதிலாக அனுப்பவும்.',
+      warnings: [
+        { en: 'Requests an OTP, PIN, or password.', ta: 'OTP, PIN அல்லது கடவுச்சொல்லைக் கேட்கிறது.' },
+        { en: 'Creates fear of account closure or urgent action.', ta: 'கணக்கு முடிவு அல்லது அவசர செயல்பாடு பற்றிய பயத்தை உருவாக்குகிறது.' },
+        { en: 'Comes from an unexpected sender or channel.', ta: 'எதிர்பாராத அனுப்பியிடம் அல்லது சான்றில் வருகிறது.' }
+      ],
+      prevention: [
+        { en: 'Never share OTPs or PINs with anyone.', ta: 'OTP அல்லது PIN-ஐ யாரிடமிருந்தும் பகிர வேண்டாம்.' },
+        { en: 'Banks and legitimate lenders do not ask for OTPs.', ta: 'வங்கிகள் மற்றும் நிஜமான வழங்குநர்கள் OTP-ஐக் கேட்டதில்லை.' },
+        { en: 'Contact your bank through official channels if compromised.', ta: 'ஆபத்து ஏற்பட்டால் அதிகாரப்பூர்வ வழிகள் மூலம் வங்கியிடம் தொடர்பு கொள்ளவும்.' }
+      ]
+    },
+    {
+      id: 'identity',
+      title: '5. Identity Theft',
+      explanationEn: 'Identity theft involves collecting your personal details (Aadhaar, PAN, bank data, photos) to impersonate you or open accounts.',
+      explanationTa: 'அடையாள ஒப்படைப்பு உங்கள் தனிப்பட்ட விவரங்களை (ஆடா, PAN, வங்கி தகவல், புகைப்படம்) சேகரித்து உங்களை நகலெடுத்து கணக்குகளைத் திறக்க பயன்படுத்தும்.',
+      exampleEn: 'Send a photo of your ID and bank statement to this number so we can "verify your loan application".',
+      exampleTa: 'உங்கள் கடன் வேண்டுகோளை "சரிபார்க்க" உங்கள் ID புகைப்படம் மற்றும் வங்கி அறிக்கையை இந்த எண்ணுக்குச் அனுப்பவும்.',
+      warnings: [
+        { en: 'Requests sensitive ID or financial documents.', ta: 'உணர்திறன் ID அல்லது வங்கி ஆவணங்களைக் கேட்கிறது.' },
+        { en: 'Uses an unofficial channel (random number, chat app).', ta: 'அதிகாரப்பூர்வமில்லாத சான்றில் (எண்ணிக்கை, ஆஃப் செய்தித்தாள்) வருகிறது.' },
+        { en: 'Asks for documents before any verified application.', ta: 'சரிபார்க்கப்பட்ட வேண்டுகோளுக்கு முன் ஆவணங்களைக் கேட்கிறது.' }
+      ],
+      prevention: [
+        { en: 'Share sensitive documents only through verified official processes.', ta: 'உணர்திறன் ஆவணங்களை மட்டும் சரிபார்க்கப்பட்ட அதிகாரப்பூர்வ செயல்முறைகள் மூலம் பகிரவும்.' },
+        { en: 'Do not send ID or bank details to unexpected contacts.', ta: 'எதிர்பாராத தொடர்பு வேந்தர்களிடம் ID அல்லது வங்கி விவரங்களை அனுப்ப வேண்டாம்.' },
+        { en: 'Monitor accounts and report suspected misuse promptly.', ta: 'கணக்குகளைக் கண்காணித்து, சந்தேகமான தவறை விரைவில் தெரிவிக்கவும்.' }
+      ]
+    },
+    {
+      id: 'applications',
+      title: '6. Fake Loan Applications',
+      explanationEn: 'Fake application forms collect personal data or direct you to install an app or pay a "processing" step before any real application exists.',
+      explanationTa: 'மோசடியான வேண்டுகோள் படிவங்கள் தனிப்பட்ட தகவல்களைச் சேகரிக்கவோ ஆப்பைப் பதிவு செய்யவோ அல்லது நிஜமான வேண்டுகோள் இருக்கும் முன் "செயல்பாட்டு" படியாகப் பணம் கொடுக்கவோ கேட்கும்.',
+      exampleEn: 'Fill this form and install our loan app. A small registration fee is required to submit your application.',
+      exampleTa: 'இந்தப் படிவத்தைப் பெரிவு செய்து எங்கள் கடன் ஆப்பை நிறுவவும். உங்கள் வேண்டுகோளை சமர்ப்பிக்க சிறிய பதிவுக் கட்டணம் தேவை.',
+      warnings: [
+        { en: 'Asks to install an app or enable permissions before verification.', ta: 'சரிபார்ப்புக்கு முன் ஆப்பைப் பதிவு செய்யவோ அனுமதிகளை இயக்கவோ கேட்கிறது.' },
+        { en: 'Charges a "registration" or "submission" fee.', ta: '"பதிவு" அல்லது "சமர்ப்பிப்பு" கட்டணம் கொடுக்க கேட்கிறது.' },
+        { en: 'Collects sensitive data on an unverified site or form.', ta: 'சரிபார்க்கப்படாத தளத்திலோ படிவத்திலோ உணர்திறன் தகவல்களைச் சேகரிக்கிறது.' }
+      ],
+      prevention: [
+        { en: 'Use only the lender official app or verified website.', ta: 'வழங்குநரின் அதிகாரப்பூர்வ ஆப்பை அல்லது சரிபார்க்கப்பட்ட வெப்ஸைட்டை மட்டும் பயன்படுத்தவும்.' },
+        { en: 'Do not pay fees to "submit" an application.', ta: '"சமர்ப்பிக்க" வேண்டிய கட்டணம் கொடுக்க வேண்டாம்.' },
+        { en: 'Check app source, permissions, and reviews before installing.', ta: 'நிறுவும் முன் ஆப்பின் ஆதாரம், அனுமதிகள், விவரங்களைப் பாருங்கள்.' }
+      ]
+    },
+    {
+      id: 'links',
+      title: '7. Suspicious Links',
+      explanationEn: 'Suspicious links can lead to fake login pages, malware, or payment harvesting. They often hide the real destination behind shorteners or odd domains.',
+      explanationTa: 'சந்தேகக்கூடிய இணைப்புகள் போல்ட்-கைப்பிடி லாஜின் பக்கங்கள், மென்வெர் அல்லது கட்டண சேகரிப்புகளுக்குச் செல்லலாம். அவை உண்மையான இடத்தைக் குறுக்கிய இணைப்புகள் அல்லது பிரிக்கும் டொமைன்கள் மூலம் மறைக்கலாம்.',
+      exampleEn: 'Click here to claim your loan refund: http://loan-refund-secure.tk/login',
+      exampleTa: 'உங்கள் கடன் திரும்பப் பெற்றலைப் பெற இங்கே கிளிக் செய்யவும்: http://loan-refund-secure.tk/login',
+      warnings: [
+        { en: 'Uses a shortener or odd/high-risk domain.', ta: 'குறுக்கிய இணைப்பு அல்லது பிரிக்கும்/அபாயக்கூடிய டொமைனைப் பயன்படுத்துகிறது.' },
+        { en: 'Mimics a brand with lookalike characters.', ta: 'ஒத்த எழுத்துகளுடன் ஒரு முகவரியை நகலெடுக்கிறது.' },
+        { en: 'Uses HTTP or heavy encoding to hide the destination.', ta: 'இடத்தைமறைக்க HTTP அல்லது தீவிர ஏற்கனவே பயன்படுத்துகிறது.' }
+      ],
+      prevention: [
+        { en: 'Do not click links in unexpected messages.', ta: 'எதிர்பாராத செய்திகளில் உள்ள இணைப்புகளைக் கிளிக் செய்ய வேண்டாம்.' },
+        { en: 'Navigate to official sites or apps by typing the address yourself.', ta: 'முகவரியைத் திரும்பத் திரும்ப தட்டச்சு செய்து அதிகாரப்பூர்வ தளங்கள்/ஆப்புகளுக்குச் செல்லவும்.' },
+        { en: 'Inspect a URL without opening it before visiting.', ta: 'பார்க்கும் முன் இணைப்பைத் திறக்காமல் ஆய்வு செய்யவும்.' }
+      ]
+    },
+    {
+      id: 'impersonation',
+      title: '8. Impersonation of Financial Institutions',
+      explanationEn: 'Impersonation pretends to be a bank, RBI, or government body to build trust and prompt compliance. Contact details in the message may be fake.',
+      explanationTa: 'வங்கி, RBI அல்லது அரசு அமைப்பு என்று நகலெடுத்து, நம்பிக்கையை உருவாக்கவும் கட்டுப்பாட்டை ஊக்குவிக்கவும் பயன்படுத்தும். செய்தியில் உள்ள தொடர்பு விவரங்கள் மோசடியாகக் கூட இருக்கலாம்.',
+      exampleEn: 'This is your bank. Your account is suspended. Call this number immediately to restore it.',
+      exampleTa: 'இது உங்கள் வங்கி. உங்கள் கணக்கு நிற்கிறது. அதை மீட்டெடுக்க இந்த எண்ணுக்குவிரைவில் அழைக்கவும்.',
+      warnings: [
+        { en: 'Claims to be a known institution with threats.', ta: 'அறியப்பட்ட நிறுவனம் என்று கூற்று மற்றும் அச்சுகளுடன்.' },
+        { en: 'Provides contact details that may not be official.', ta: 'அதிகாரப்பூர்வமற்றதாகக் கூட இருக்கக்கூடிய தொடர்பு விவரங்கள்.' },
+        { en: 'Uses urgency and fear to prompt immediate action.', ta: 'விரைவில் செயல்பட அவசரம் மற்றும் பயத்தைப் பயன்படுத்துகிறது.' }
+      ],
+      prevention: [
+        { en: 'Verify the institution through official channels independently.', ta: 'நிறுவனத்தை அதிகாரப்பூர்வ வழிகள் மூலம் செயலில் சரிபார்க்கவும்.' },
+        { en: 'Do not trust phone numbers or links supplied in the message.', ta: 'செய்தியில் வழங்கப்பட்ட எண்ணிக்கைகளையும் இணைப்புகளையும் நம்ப வேண்டாம்.' },
+        { en: 'Contact the institution using a known official number or app.', ta: 'அறியப்பட்ட அதிகாரப்பூர்வ எண்ணிக்கை அல்லது ஆப்பு மூலம் நிறுவனத்திடம் தொடர்பு கொள்ளவும்.' }
+      ]
+    }
+  ];
+
+  // ===== Quiz / TF / Challenge data =====
+  const QUIZ = [
+    { message: 'Congratulations! You won a ₹1,00,000 loan. Pay a ₹500 fee to release it.', answer: 'scam', explain: 'Advance-fee lure: pay first, loan supposedly later.' },
+    { message: 'Your bank will block your account unless you share your OTP now.', answer: 'scam', explain: 'OTP request with urgency — never share OTPs.' },
+    { message: 'Apply through our official app on our verified website. No upfront fee.', answer: 'legit', explain: 'Official channel and no upfront fee are positive signs.' },
+    { message: 'Instant ₹5,00,000 loan, guaranteed approval. Click here.', answer: 'scam', explain: 'Guaranteed instant large loan with a link is a common scam pattern.' },
+    { message: 'We received your application and will review it within 3 business days. No fee now.', answer: 'legit', explain: 'Realistic review timeline and no upfront fee.' },
+    { message: 'Share your card CVV and OTP so we can process your refund.', answer: 'scam', explain: 'Requests full card and OTP — never share these.' }
+  ];
+
+  const TF = [
+    { statement: 'A legitimate lender always asks for an upfront fee before approving a loan.', answer: false, explain: 'Legitimate lenders generally do not require advance fees.' },
+    { statement: 'You should share your OTP with someone who claims to be from your bank.', answer: false, explain: 'Never share OTPs, even with someone claiming to be your bank.' },
+    { statement: 'HTTPS means a website is definitely safe and legitimate.', answer: false, explain: 'HTTPS means encryption, not legitimacy or safety.' },
+    { statement: 'Checking a lender through official RBI-regulated sources is a good verification step.', answer: true, explain: 'Independent verification through official sources is recommended.' },
+    { statement: 'Urgency and limited-time offers are common tactics in loan scams.', answer: true, explain: 'Pressure and deadlines are common scam tactics.' },
+    { statement: 'You should click links in unexpected messages to see what they are.', answer: false, explain: 'Never click unexpected links; inspect or avoid them.' }
+  ];
+
+  const CHALLENGES = [
+    { message: 'Instant loan approved! Pay registration charge to receive funds.', answer: 'scam', explain: 'Pay-first pattern is a red flag.' },
+    { message: 'Official notice: your application is under review. No action or payment needed.', answer: 'safe', explain: 'No fee and no pressure; official-style notice.' },
+    { message: 'Your account will be blocked. Verify now by sending your PIN.', answer: 'scam', explain: 'PIN request with threat is a scam pattern.' },
+    { message: 'Apply via our official app. No fee before disbursement.', answer: 'safe', explain: 'Official channel and no upfront fee.' }
+  ];
+
+  // ===== State =====
+  const LANG_KEY = 'loanshield_awareness_lang';
+  const PROGRESS_KEY = 'loanshield_awareness_progress';
+  let lang = localStorage.getItem(LANG_KEY) || 'both';
+  let progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"answered":0,"correct":0}');
+
+  function saveProgress() { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); }
+  function updateProgress() {
+    const pct = progress.answered ? Math.round((progress.correct / progress.answered) * 100) : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = pct + '% · ' + progress.correct + '/' + progress.answered + ' correct';
+  }
+  function record(correct) {
+    progress.answered++;
+    if (correct) progress.correct++;
+    saveProgress();
+    updateProgress();
+  }
+
+  function show(el, visible) { if (el) el.classList.toggle('show', visible); }
+
+  // ===== Render topics =====
+  function renderTopics() {
+    const container = document.getElementById('topics');
+    container.innerHTML = TOPICS.map((t, idx) => {
+      const block = (en, ta) => {
+        if (lang === 'en') return `<div class="lang-block"><h4>English</h4><p>${en}</p></div>`;
+        if (lang === 'ta') return `<div class="lang-block"><h4>தமிழ்</h4><p>${ta}</p></div>`;
+        return `<div class="lang-block"><h4>English</h4><p>${en}</p></div><div class="lang-block"><h4>தமிழ்</h4><p>${ta}</p></div>`;
+      };
+      const list = (items, iconClass) => {
+        const html = items.map(i => `<li class="${iconClass}">${lang === 'ta' ? i.ta : i.en}</li>`).join('');
+        return `<ul>${html}</ul>`;
+      };
+      return `
+        <div class="topic" data-topic="${t.id}">
+          <div class="topic-head"><h3>${t.title}</h3><span class="plus">+</span></div>
+          <div class="topic-body">
+            ${block(t.explanationEn, t.explanationTa)}
+            <div class="example-box"><span class="tag">Synthetic example (fictional)</span>${lang === 'ta' ? t.exampleTa : t.exampleEn}</div>
+            <div class="list-2">
+              <div><h4 style="color:var(--amber);">Warning signs</h4>${list(t.warnings, 'warn')}</div>
+              <div><h4 style="color:var(--emerald);">Prevention steps</h4>${list(t.prevention, 'safe')}</div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    container.querySelectorAll('.topic').forEach(topic => {
+      topic.addEventListener('click', (e) => {
+        if (e.target.closest('.option')) return;
+        topic.classList.toggle('open');
+      });
+    });
+  }
+
+  // ===== Quiz / TF / Challenges =====
+  function makeQuestion(container, items, type) {
+    container.innerHTML = items.map((item, i) => {
+      const qId = type + '-' + i;
+      const text = type === 'tf' ? item.statement : item.message;
+      const opts = type === 'tf'
+        ? [['True', true], ['False', false]]
+        : [['Scam', 'scam'], ['Legitimate', 'legit'], ['Not sure', 'unsure']];
+      return `<div class="question" data-qid="${qId}" data-answer="${JSON.stringify(item.answer)}" data-explain="${item.explain.replace(/"/g, '&quot;')}">
+        <div class="q-text">${i + 1}. ${text}</div>
+        <div class="options">
+          ${opts.map(([label, val]) => `<button class="option" data-val="${JSON.stringify(val)}">${label}</button>`).join('')}
+        </div>
+        <div class="feedback"></div>
+      </div>`;
+    }).join('');
+
+    container.querySelectorAll('.question').forEach(q => {
+      q.querySelectorAll('.option').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (q.dataset.answered) return;
+          q.dataset.answered = 'true';
+          const chosen = JSON.parse(btn.dataset.val);
+          const answer = JSON.parse(q.dataset.answer);
+          const correct = chosen === answer;
+          q.querySelectorAll('.option').forEach(b => {
+            b.classList.remove('correct', 'wrong');
+            if (JSON.parse(b.dataset.val) === answer) b.classList.add('correct');
+          });
+          if (!correct) btn.classList.add('wrong');
+          const fb = q.querySelector('.feedback');
+          fb.textContent = (correct ? 'Correct. ' : 'Not quite. ') + q.dataset.explain;
+          fb.classList.add('show', correct ? 'good' : 'bad');
+          record(correct);
+        });
+      });
+    });
+  }
+
+  function initInteractions() {
+    makeQuestion(document.getElementById('quiz'), QUIZ, 'quiz');
+    makeQuestion(document.getElementById('tf'), TF, 'tf');
+    makeQuestion(document.getElementById('challenges'), CHALLENGES, 'challenge');
+  }
+
+  // ===== Language toggle =====
+  function applyLang() {
+    document.querySelectorAll('#langToggle button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+    localStorage.setItem(LANG_KEY, lang);
+    renderTopics();
+  }
+
+  document.querySelectorAll('#langToggle button').forEach(b => {
+    b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); });
+  });
+
+  document.getElementById('resetProgress').addEventListener('click', () => {
+    if (confirm('Reset your awareness progress?')) {
+      progress = { answered: 0, correct: 0 };
+      saveProgress();
+      updateProgress();
+      // Clear answered states
+      document.querySelectorAll('.question[data-answered]').forEach(q => { delete q.dataset.answered; });
+      document.querySelectorAll('.feedback').forEach(f => { f.className = 'feedback'; });
+      document.querySelectorAll('.option').forEach(o => o.classList.remove('correct', 'wrong'));
+    }
+  });
+
+  // ===== Init =====
+  updateProgress();
+  renderTopics();
+  initInteractions();
+  applyLang();
+</script>
+</body>
+</html>

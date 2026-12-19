@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regional Language Centre — LoanShield AI</title>
+<meta name="description" content="Language management for Tamil, English, and Tanglish detection with local preferences.">
+<style>
+  :root {
+    --navy-900: #020617;
+    --navy-800: #0f172a;
+    --navy-700: #1e293b;
+    --navy-600: #334155;
+    --emerald: #10b981;
+    --cyan: #22d3ee;
+    --slate: #94a3b8;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --danger: #ef4444;
+    --amber: #f59e0b;
+    --radius: 14px;
+    --shadow: 0 20px 40px -15px rgba(0,0,0,0.6);
+    --transition: 0.25s ease;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--navy-900);
+    color: var(--text-primary);
+    line-height: 1.6;
+    background-image: radial-gradient(ellipse at 10% 0%, rgba(16,185,129,0.07) 0%, transparent 40%),
+                      radial-gradient(ellipse at 90% 100%, rgba(34,211,238,0.05) 0%, transparent 40%);
+  }
+  a { text-decoration: none; color: inherit; }
+  .container { max-width: 980px; margin: 0 auto; padding: 0 1.25rem; }
+
+  .navbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(2,6,23,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--navy-600);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 0; gap: 1rem; }
+  .brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.2rem; font-weight: 700; }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--navy-900); font-weight: 800; font-size: 1rem;
+  }
+  .nav-links { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .nav-links a { color: var(--text-secondary); font-size: 0.88rem; font-weight: 500; }
+  .nav-links a:hover, .nav-links a.active { color: var(--emerald); }
+  .nav-cta { padding: 0.5rem 1rem; border-radius: 9px; font-size: 0.85rem; font-weight: 600; background: var(--emerald); color: var(--navy-900); }
+
+  .header { text-align: center; padding: 2rem 0 1.25rem; }
+  .header h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; }
+  .header p { color: var(--text-secondary); margin-top: 0.5rem; }
+
+  .card {
+    background: var(--navy-800);
+    border: 1px solid var(--navy-600);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.75rem; }
+  .muted { color: var(--slate); font-size: 0.9rem; }
+
+  select, input[type="text"], textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: 9px;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--cyan); }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+
+  .btn {
+    padding: 0.75rem 1.3rem;
+    border-radius: 9px;
+    border: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-family: inherit;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+  }
+  .btn-primary { background: var(--emerald); color: var(--navy-900); }
+  .btn-primary:hover { background: #34d399; }
+  .btn-outline { background: transparent; color: var(--text-primary); border: 1px solid var(--navy-600); }
+  .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; margin-top: 0.75rem; }
+  .row > div { flex: 1; min-width: 180px; }
+  .label { display: block; font-size: 0.78rem; color: var(--slate); margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .result-box {
+    margin-top: 1rem;
+    padding: 1rem 1.1rem;
+    background: var(--navy-900);
+    border: 1px solid var(--navy-600);
+    border-radius: 10px;
+    font-size: 0.92rem;
+  }
+  .result-box .pill {
+    display: inline-block; padding: 0.2rem 0.7rem; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 700; margin-bottom: 0.5rem;
+  }
+  .pill-cyan { background: rgba(34,211,238,0.12); color: var(--cyan); border: 1px solid rgba(34,211,238,0.25); }
+  .pill-emerald { background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.25); }
+  .pill-amber { background: rgba(245,158,11,0.12); color: #fcd34d; border: 1px solid rgba(245,158,11,0.25); }
+  .result-box .original { color: var(--slate); font-size: 0.85rem; margin-top: 0.5rem; word-break: break-word; }
+  .result-box .normalized { color: var(--text-primary); margin-top: 0.35rem; word-break: break-word; }
+
+  .transform-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .transform-card { background: var(--navy-900); border: 1px solid var(--navy-600); border-radius: 11px; padding: 1.1rem; }
+  .transform-card .lang { font-weight: 700; margin-bottom: 0.4rem; }
+  .transform-card .script { color: var(--emerald); font-size: 1.1rem; }
+  .transform-card p { font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.4rem; }
+
+  .lang-example-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  .lang-example { background: var(--navy-900); border: 1px solid var(--navy-600); border-radius: 11px; padding: 1.1rem; }
+  .lang-example .lang { font-weight: 700; margin-bottom: 0.4rem; }
+  .lang-example .msg { font-size: 0.9rem; color: var(--text-secondary); font-style: italic; }
+  .lang-example .note { font-size: 0.78rem; color: var(--slate); margin-top: 0.6rem; }
+
+  .roadmap { width: 100%; border-collapse: collapse; min-width: 520px; }
+  .roadmap th, .roadmap td { text-align: left; padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--navy-600); font-size: 0.9rem; }
+  .roadmap th { color: var(--slate); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .status-planned { color: var(--amber); font-weight: 600; }
+
+  .note-box {
+    margin-top: 1rem;
+    padding: 1rem 1.1rem;
+    background: rgba(34,211,238,0.06);
+    border: 1px solid rgba(34,211,238,0.25);
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+  .note-box strong { color: var(--cyan); }
+
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: var(--navy-800); border: 1px solid var(--navy-600);
+    padding: 0.85rem 1.3rem; border-radius: 10px; font-size: 0.9rem;
+    box-shadow: var(--shadow); z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 768px) {
+    .nav-links a:nth-child(n+4) { display: none; }
+    .transform-grid, .lang-example-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="container nav-inner">
+    <div class="brand">
+      <div class="logo-mark">LS</div>
+      <span>LoanShield AI</span>
+    </div>
+    <nav class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="scanner.html">Scanner</a>
+      <a href="language-centre.html" class="active">Language Centre</a>
+      <a href="awareness.html">Awareness</a>
+      <a href="history.html">History</a>
+    </nav>
+    <a href="dashboard.html" class="nav-cta">Dashboard</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <h1>Regional Language Centre</h1>
+    <p>Manage interface and explanation languages, and see how Tamil script, Tanglish, and mixed messages are handled locally.</p>
+  </div>
+
+  <!-- Preferences -->
+  <section class="card">
+    <h2>Language Preferences</h2>
+    <div class="row">
+      <div>
+        <label class="label" for="interfaceLang">Interface language</label>
+        <select id="interfaceLang">
+          <option value="english">English</option>
+          <option value="tamil">தமிழ் (Tamil)</option>
+          <option value="tanglish">Tanglish</option>
+        </select>
+      </div>
+      <div>
+        <label class="label" for="explanationLang">Analysis explanation language</label>
+        <select id="explanationLang">
+          <option value="english">English</option>
+          <option value="tamil">தமிழ் (Tamil)</option>
+          <option value="tanglish">Tanglish</option>
+        </select>
+      </div>
+      <div>
+        <button class="btn btn-primary" id="savePrefs">Save preferences</button>
+      </div>
+    </div>
+    <div class="note-box">
+      <strong>Local only:</strong> These preferences are stored in your browser (localStorage). They are not uploaded and do not require an account.
+    </div>
+    <div class="muted" id="prefsStatus" style="margin-top:0.75rem;"></div>
+  </section>
+
+  <!-- Example transformations -->
+  <section class="card">
+    <h2>Example Transformations</h2>
+    <div class="muted" style="margin-bottom:1rem;">The same warning expressed in English, Tamil, and Tanglish.</div>
+    <div class="transform-grid">
+      <div class="transform-card">
+        <div class="lang">English</div>
+        <div class="script">English</div>
+        <p>Pay processing fee to receive loan.</p>
+      </div>
+      <div class="transform-card">
+        <div class="lang">Tamil</div>
+        <div class="script">தமிழ்</div>
+        <p>கடன் பெறுவதற்கு முன்பணம் செலுத்துங்கள்.</p>
+      </div>
+      <div class="transform-card">
+        <div class="lang">Tanglish</div>
+        <div class="script">Tamil in English script</div>
+        <p>Loan venumna first processing fee pay pannunga.</p>
+      </div>
+    </div>
+    <div class="note-box">
+      <strong>Normalization note:</strong> Tanglish/normalization is used for detection to recognize patterns across scripts. It does not change or replace your original message.
+    </div>
+  </section>
+
+  <!-- Tamil script detection -->
+  <section class="card">
+    <h2>Tamil Script Detection</h2>
+    <div class="muted">Paste text to detect Tamil script, Latin text, and whether the message is mixed.</div>
+    <textarea id="detectInput" placeholder="Paste a message in Tamil, English, Tanglish, or a mix..."></textarea>
+    <div class="row">
+      <div><button class="btn btn-primary" id="detectBtn">Detect language</button></div>
+    </div>
+    <div class="result-box" id="detectResult" style="display:none;"></div>
+  </section>
+
+  <!-- Tanglish normalization -->
+  <section class="card">
+    <h2>Tanglish Normalization (for detection)</h2>
+    <div class="muted">See how Tanglish tokens can be mapped to English for pattern detection. Your original message is never modified.</div>
+    <textarea id="normInput" placeholder="Enter a Tanglish or mixed message..."></textarea>
+    <div class="row">
+      <div><button class="btn btn-primary" id="normBtn">Normalize for detection</button></div>
+    </div>
+    <div class="result-box" id="normResult" style="display:none;"></div>
+  </section>
+
+  <!-- Mixed-language handling -->
+  <section class="card">
+    <h2>Mixed-Language Message Handling</h2>
+    <div class="muted">A quick breakdown of scripts found in a message.</div>
+    <textarea id="mixedInput" placeholder="Paste a mixed Tamil-English message..."></textarea>
+    <div class="row">
+      <div><button class="btn btn-primary" id="mixedBtn">Analyze scripts</button></div>
+    </div>
+    <div class="result-box" id="mixedResult" style="display:none;"></div>
+  </section>
+
+  <!-- Language-specific fraud examples -->
+  <section class="card">
+    <h2>Language-Specific Fraud Examples</h2>
+    <div class="muted">Synthetic examples for each supported input style.</div>
+    <div class="lang-example-grid">
+      <div class="lang-example">
+        <div class="lang">English</div>
+        <div class="msg">"Get an instant ₹5,00,000 loan. Pay ₹999 processing fee now."</div>
+        <div class="note">Detected as English. Signals: urgency, upfront fee, guaranteed promise.</div>
+      </div>
+      <div class="lang-example">
+        <div class="lang">Tamil</div>
+        <div class="script" style="color:var(--emerald);">தமிழ்</div>
+        <div class="msg">"உடனடி கடன் பெறுங்கள். வழங்கலுக்கு முன் கட்டணம் கொடுக்கவும்."</div>
+        <div class="note">Detected as Tamil. Signals: instant loan + upfront fee.</div>
+      </div>
+      <div class="lang-example">
+        <div class="lang">Tanglish</div>
+        <div class="script" style="color:var(--cyan);">Tanglish</div>
+        <div class="msg">"Instant loan samdiyom. Dis pay pannunga."</div>
+        <div class="note">Detected as Tanglish. Normalization maps "samdiyom/pannunga" for detection.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Regional awareness + roadmap -->
+  <section class="card">
+    <h2>Regional-Language Awareness</h2>
+    <div class="muted" style="margin-bottom:0.75rem;">Beginner-friendly awareness (English and Tamil).</div>
+    <div class="list-2" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div>
+        <h4 style="margin-bottom:0.4rem;color:var(--cyan);">English</h4>
+        <p style="font-size:0.9rem;color:var(--text-secondary);">Never pay an advance fee or share an OTP to "release" a loan. Verify the lender through official, regulated sources before acting.</p>
+      </div>
+      <div>
+        <h4 style="margin-bottom:0.4rem;color:var(--emerald);">தமிழ்</h4>
+        <p style="font-size:0.9rem;color:var(--text-secondary);">கடன் வழங்கும் முன் பணம் அல்லது OTP பகிர வேண்டாம். வழங்குநரை அதிகாரப்பூர்வ ஆதாரங்கள் மூலம் சரிபார்க்கவும்.</p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:1.5rem;">Future Language Roadmap</h2>
+    <div class="muted" style="margin-bottom:0.75rem;">The architecture is prepared to add more languages with the same detection and explanation pipeline.</div>
+    <div class="table-wrap" style="overflow-x:auto;">
+      <table class="roadmap">
+        <thead><tr><th>Language</th><th>Script / Input</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>English</td><td>Latin</td><td>Supported</td></tr>
+          <tr><td>Tamil</td><td>Tamil script + Tanglish</td><td>Supported</td></tr>
+          <tr><td>Hindi</td><td>Devanagari</td><td><span class="status-planned">Planned</span></td></tr>
+          <tr><td>Telugu</td><td>Telugu script</td><td><span class="status-planned">Planned</span></td></tr>
+          <tr><td>Malayalam</td><td>Malayalam script</td><td><span class="status-planned">Planned</span></td></tr>
+          <tr><td>Kannada</td><td>Kannada script</td><td><span class="status-planned">Planned</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="analysis-engine.js"></script>
+<script>
+  const PREFS_KEY = 'loanshield_lang_prefs';
+  const engine = window.LoanShieldEngine;
+
+  const interfaceLang = document.getElementById('interfaceLang');
+  const explanationLang = document.getElementById('explanationLang');
+  const prefsStatus = document.getElementById('prefsStatus');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000); }
+
+  function loadPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+      interfaceLang.value = p.interface || 'english';
+      explanationLang.value = p.explanation || 'english';
+    } catch (e) {}
+  }
+  function savePrefs() {
+    const prefs = { interface: interfaceLang.value, explanation: explanationLang.value };
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    prefsStatus.textContent = 'Saved locally: interface=' + prefs.interface + ', explanation=' + prefs.explanation;
+    showToast('Preferences saved locally.');
+  }
+
+  function tamilScriptCount(text) {
+    const m = text.match(/[\u0B80-\u0BFF]/g);
+    return m ? m.length : 0;
+  }
+  function latinCount(text) {
+    const m = text.match(/[A-Za-z]/g);
+    return m ? m.length : 0;
+  }
+
+  function renderDetect(text) {
+    const box = document.getElementById('detectResult');
+    box.style.display = 'block';
+    const ta = tamilScriptCount(text);
+    const la = latinCount(text);
+    const lang = engine.detectLanguage(text);
+    let pillClass = 'pill-cyan', pillText = lang.label;
+    if (lang.code === 'tamil') { pillClass = 'pill-emerald'; }
+    else if (lang.code === 'mixed') { pillClass = 'pill-amber'; }
+    box.innerHTML = `
+      <span class="pill ${pillClass}">${pillText}</span>
+      <div class="muted">Tamil script characters: ${ta} · Latin characters: ${la}</div>
+      <div class="muted">Confidence: ${Math.round(lang.confidence * 100)}%</div>
+      <div class="original"><strong>Handling:</strong> ${lang.code === 'mixed' ? 'Mixed Tamil-English: analyze both scripts and normalize Tanglish tokens for pattern detection.' : lang.code === 'tamil' ? 'Tamil script detected. Use Tamil explanations if preferred.' : lang.code === 'tanglish' ? 'Tanglish detected: normalize to English tokens for detection.' : 'English detected.'}</div>
+    `;
+  }
+
+  const TANGLISH_MAP = {
+    'pannunga': 'please do', 'pannu': 'do', 'venumna': 'before', 'first': 'first',
+    'dis': 'the', 'samdiyom': 'approved', 'sammadi': 'approved', 'pay': 'pay',
+    'fee': 'fee', 'loan': 'loan', 'processing': 'processing', 'send': 'send',
+    'kurachu': 'send', 'ketu': 'give', 'solli': 'tell', 'innum': 'also',
+    'romba': 'very', 'ellarum': 'everyone', 'enna': 'what', 'yaar': 'who',
+    'pathaan': 'please', 'nalla': 'good', 'sappiru': 'confirm'
+  };
+
+  function normalizeTanglish(text) {
+    return text.replace(/\b[a-zA-Z]+\b/g, (word) => {
+      const lower = word.toLowerCase();
+      return TANGLISH_MAP[lower] || word;
+    });
+  }
+
+  function renderNorm(text) {
+    const box = document.getElementById('normResult');
+    box.style.display = 'block';
+    const lang = engine.detectLanguage(text);
+    const normalized = normalizeTanglish(text);
+    box.innerHTML = `
+      <span class="pill ${lang.code === 'tamil' ? 'pill-emerald' : lang.code === 'tanglish' || lang.code === 'mixed' ? 'pill-amber' : 'pill-cyan'}">${lang.label}</span>
+      <div><strong>Original message (unchanged):</strong></div>
+      <div class="original">${escapeHtml(text)}</div>
+      <div style="margin-top:0.5rem;"><strong>Normalized for detection (detection aid only):</strong></div>
+      <div class="normalized">${escapeHtml(normalized)}</div>
+      <div class="muted" style="margin-top:0.5rem;">Normalization maps common Tanglish tokens to English to help pattern detection. It does not alter the original message.</div>
+    `;
+  }
+
+  function renderMixed(text) {
+    const box = document.getElementById('mixedResult');
+    box.style.display = 'block';
+    const ta = tamilScriptCount(text);
+    const la = latinCount(text);
+    const lang = engine.detectLanguage(text);
+    const total = ta + la || 1;
+    const taPct = Math.round((ta / total) * 100);
+    const laPct = 100 - taPct;
+    box.innerHTML = `
+      <span class="pill ${lang.code === 'mixed' ? 'pill-amber' : lang.code === 'tamil' ? 'pill-emerald' : 'pill-cyan'}">${lang.label}</span>
+      <div class="muted">Tamil script: ${ta} chars (${taPct}%) · Latin: ${la} chars (${laPct}%)</div>
+      <div class="muted">Handling: ${lang.code === 'mixed' ? 'Mixed Tamil-English detected. Parse both scripts, normalize Tanglish, then apply fraud-pattern rules to the combined content.' : 'Single-script or dominant-language message detected.'}</div>
+    `;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  document.getElementById('detectBtn').addEventListener('click', () => {
+    const text = document.getElementById('detectInput').value.trim();
+    if (!text) { showToast('Please enter some text first.'); return; }
+    renderDetect(text);
+  });
+  document.getElementById('normBtn').addEventListener('click', () => {
+    const text = document.getElementById('normInput').value.trim();
+    if (!text) { showToast('Please enter some text first.'); return; }
+    renderNorm(text);
+  });
+  document.getElementById('mixedBtn').addEventListener('click', () => {
+    const text = document.getElementById('mixedInput').value.trim();
+    if (!text) { showToast('Please enter some text first.'); return; }
+    renderMixed(text);
+  });
+
+  document.getElementById('savePrefs').addEventListener('click', savePrefs);
+
+  loadPrefs();
+  prefsStatus.textContent = 'Current: interface=' + interfaceLang.value + ', explanation=' + explanationLang.value;
+</script>
+</body>
+</html>
