@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Eye,
   History,
-  Lock,
   LogOut,
   MessageSquareText,
   RefreshCw,
@@ -13,6 +12,7 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
 import { formatDateTime } from '../utils/formatters';
@@ -25,19 +25,7 @@ import {
   RealMessageDetailModal,
   RealMessagesAnalyticsPanel,
 } from '../components/realMessages/RealMessagesPanels';
-import {
-  ApiClientError,
-  getIntegrationConfig,
-  setCoreApiUrl,
-} from '../integrations/apiClient';
-import {
-  clearLocalAuthSession,
-  getActiveAccessToken,
-  logoutSession,
-  requestPhoneOtp,
-  verifyPhoneOtp,
-} from '../integrations/authIntegration';
-import { setSessionAuthToken } from '../services/backendRiskClient';
+import { ApiClientError } from '../integrations/apiClient';
 import {
   deleteRealMessage,
   getRealMessageDetail,
@@ -65,15 +53,8 @@ const PAGE_SIZE = 20;
 export const RealMessagesPage: React.FC = () => {
   const { t, uiLang } = useTranslation();
   const { pushToast } = useAppStore();
-
-  const [hasToken, setHasToken] = useState<boolean>(() => Boolean(getActiveAccessToken()));
-  const [apiUrlInput, setApiUrlInput] = useState<string>(() => getIntegrationConfig().coreApiUrl);
-  const [phoneInput, setPhoneInput] = useState('');
-  const [otpInput, setOtpInput] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [tokenInput, setTokenInput] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const { isAuthenticated: hasToken, signOut, handleAuthExpired, user } = useAuth();
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('messages');
   const [category, setCategory] = useState<RealMessageCategoryFilter>('ALL');
@@ -103,10 +84,6 @@ export const RealMessagesPage: React.FC = () => {
   const sideAbortRef = useRef<AbortController | null>(null);
   const detailAbortRef = useRef<AbortController | null>(null);
 
-  const supabaseConfigured = Boolean(
-    getIntegrationConfig().supabaseUrl && getIntegrationConfig().supabaseAnonKey
-  );
-
   // Debounce search input to prevent duplicate requests on rapid typing
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -125,25 +102,25 @@ export const RealMessagesPage: React.FC = () => {
   }, []);
 
   const handleApiError = useCallback(
-    (err: unknown, silentAuth = false): string => {
+    (err: unknown): string => {
       if (err instanceof ApiClientError) {
         if (err.code === 'auth_expired' || err.code === 'auth_required') {
-          clearLocalAuthSession();
-          setHasToken(false);
           setListData(null);
           setAnalytics(null);
           setDevices([]);
           setConsent(null);
           setSelectedDetail(null);
+          handleAuthExpired();
           const msg = t.realMessages.authExpiredMsg;
-          if (!silentAuth) setAuthError(msg);
+          pushToast(msg, 'error');
+          navigate('/login', { state: { from: '/real-messages' }, replace: true });
           return msg;
         }
         return err.message;
       }
       return t.realMessages.actionErrorToast;
     },
-    [t.realMessages.actionErrorToast, t.realMessages.authExpiredMsg]
+    [handleAuthExpired, navigate, pushToast, t.realMessages.actionErrorToast, t.realMessages.authExpiredMsg]
   );
 
   const fetchMessages = useCallback(async () => {
@@ -216,76 +193,15 @@ export const RealMessagesPage: React.FC = () => {
     fetchSidePanels();
   };
 
-  const handleSaveApiUrl = () => {
-    setAuthError(null);
-    try {
-      const saved = setCoreApiUrl(apiUrlInput);
-      setApiUrlInput(saved);
-      pushToast(t.realMessages.apiUrlSavedToast, 'success');
-    } catch {
-      setAuthError(t.realMessages.apiUrlInvalidErr);
-    }
-  };
-
-  const handleSendOtp = async () => {
-    setAuthError(null);
-    setAuthBusy(true);
-    try {
-      await requestPhoneOtp(phoneInput);
-      setOtpSent(true);
-      pushToast(t.realMessages.otpSentToast, 'success');
-    } catch (err) {
-      setAuthError(err instanceof ApiClientError ? err.message : t.realMessages.actionErrorToast);
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    setAuthError(null);
-    setAuthBusy(true);
-    try {
-      await verifyPhoneOtp(phoneInput, otpInput);
-      setOtpInput('');
-      setHasToken(true);
-      pushToast(t.realMessages.authConnectedToast, 'success');
-    } catch (err) {
-      setAuthError(err instanceof ApiClientError ? err.message : t.realMessages.actionErrorToast);
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleConnectToken = () => {
-    setAuthError(null);
-    const clean = tokenInput.trim();
-    if (!clean) return;
-    try {
-      if (apiUrlInput.trim()) {
-        setCoreApiUrl(apiUrlInput);
-      }
-      setSessionAuthToken(clean);
-      setTokenInput('');
-      setHasToken(true);
-      pushToast(t.realMessages.authConnectedToast, 'success');
-    } catch {
-      setAuthError(t.realMessages.apiUrlInvalidErr);
-    }
-  };
-
   const handleSignOut = async () => {
-    try {
-      await logoutSession('local');
-    } catch {
-      clearLocalAuthSession();
-    }
-    setHasToken(false);
     setListData(null);
     setAnalytics(null);
     setDevices([]);
     setConsent(null);
     setSelectedDetail(null);
+    await signOut();
     pushToast(t.realMessages.signedOutToast, 'info');
+    navigate('/login', { replace: true });
   };
 
   const handleOpenDetail = async (messageId: string) => {
@@ -428,6 +344,11 @@ export const RealMessagesPage: React.FC = () => {
             {t.realMessages.title}
           </h1>
           <p className="mt-1 text-base text-[var(--text-muted)]">{t.realMessages.subtitle}</p>
+          {user?.phone && (
+            <p className="mt-1 font-technical text-xs text-[var(--text-muted)]">
+              {t.auth.signedInAs} {user.phone}
+            </p>
+          )}
         </div>
 
         {hasToken && (
@@ -455,124 +376,7 @@ export const RealMessagesPage: React.FC = () => {
         )}
       </section>
 
-      {!hasToken ? (
-        <section className="app-card space-y-5 p-6">
-          <div className="space-y-1">
-            <h2 className="font-editorial text-2xl text-[#5A3E2B] dark:text-[#F8F6EF]">
-              {t.realMessages.authRequiredTitle}
-            </h2>
-            <p className="text-sm text-[var(--text-muted)]">{t.realMessages.authRequiredDesc}</p>
-            <p className="inline-flex items-center gap-1.5 pt-1 text-xs font-medium text-[#425831] dark:text-[#A8C48E]">
-              <Lock className="h-3.5 w-3.5" />
-              <span>{t.realMessages.sessionStorageNote}</span>
-            </p>
-          </div>
-
-          {authError && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#C7473B]/40 bg-[#C7473B]/10 p-3 text-xs text-[#B5372C] dark:text-[#F28D83]">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{authError}</span>
-            </div>
-          )}
-
-          {/* Core Backend API URL (HTTPS enforced) */}
-          <div className="space-y-2 rounded-2xl bg-[var(--bg-canvas)] p-4">
-            <label className="block text-xs font-semibold text-[var(--text-ink)]">
-              {t.realMessages.apiUrlLabel}
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="url"
-                value={apiUrlInput}
-                onChange={(e) => setApiUrlInput(e.target.value)}
-                placeholder={t.realMessages.apiUrlPlaceholder}
-                className="min-h-[42px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-technical text-xs focus:border-[#87A96B] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleSaveApiUrl}
-                className="min-h-[42px] rounded-xl bg-[#5A3E2B] px-4 py-2 text-xs font-semibold text-[#F8F6EF] hover:bg-[#473021]"
-              >
-                {t.realMessages.saveApiUrlBtn}
-              </button>
-            </div>
-          </div>
-
-          {/* Phone OTP Sign-In when Supabase public config exists */}
-          {supabaseConfigured ? (
-            <div className="space-y-3 rounded-2xl bg-[var(--bg-canvas)] p-4">
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="tel"
-                  value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value)}
-                  placeholder={t.realMessages.phonePlaceholder}
-                  aria-label={t.realMessages.phoneLabel}
-                  className="min-h-[42px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm focus:border-[#87A96B] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={authBusy}
-                  onClick={handleSendOtp}
-                  className="min-h-[42px] rounded-xl bg-[#87A96B] px-4 py-2 text-sm font-bold text-[#252A22] hover:bg-[#77995b] disabled:opacity-60"
-                >
-                  {t.realMessages.sendOtpBtn}
-                </button>
-              </div>
-              {otpSent && (
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={otpInput}
-                    onChange={(e) => setOtpInput(e.target.value)}
-                    placeholder={t.realMessages.otpPlaceholder}
-                    aria-label={t.realMessages.otpLabel}
-                    className="min-h-[42px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-technical text-sm focus:border-[#87A96B] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={authBusy}
-                    onClick={handleVerifyOtp}
-                    className="min-h-[42px] rounded-xl bg-[#5A3E2B] px-4 py-2 text-sm font-semibold text-[#F8F6EF] hover:bg-[#473021] disabled:opacity-60"
-                  >
-                    {t.realMessages.verifyOtpBtn}
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-[#D5851F]/35 bg-[#D5851F]/12 p-3 text-xs text-[#704006] dark:text-[#F7E7CE]">
-              {t.realMessages.supabaseUnconfiguredNote}
-            </div>
-          )}
-
-          {/* Active Session Bearer Token Fallback (volatile sessionStorage only) */}
-          <div className="space-y-2 rounded-2xl bg-[var(--bg-cream)]/55 p-4">
-            <label className="block text-xs font-semibold text-[var(--text-ink)]">
-              {t.realMessages.orPasteTokenLabel}
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="password"
-                value={tokenInput}
-                onChange={(e) => setTokenInput(e.target.value)}
-                placeholder={t.realMessages.sessionTokenPlaceholder}
-                aria-label={t.realMessages.sessionTokenLabel}
-                className="min-h-[42px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-technical text-xs focus:border-[#87A96B] focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={!tokenInput.trim()}
-                onClick={handleConnectToken}
-                className="min-h-[42px] rounded-xl bg-[#87A96B] px-4 py-2 text-xs font-bold text-[#252A22] hover:bg-[#77995b] disabled:opacity-60"
-              >
-                {t.realMessages.connectSessionBtn}
-              </button>
-            </div>
-          </div>
-        </section>
-      ) : (
+      {hasToken && (
         <>
           {/* Compact Page Tabs */}
           <div

@@ -22,6 +22,9 @@ import { HistoryPage } from './pages/HistoryPage';
 import { LearnPage } from './pages/LearnPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { RealMessagesPage } from './pages/RealMessagesPage';
+import { LoginPage } from './pages/LoginPage';
+import { AuthProvider } from './context/AuthContext';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 export { PENDING_IMPORT_STORAGE_KEY };
 
@@ -110,45 +113,56 @@ export const App: React.FC = () => {
   }, [uiLang]);
 
   return (
-    <HashRouter>
-      <ShareIntentListener />
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/index.html" element={<Navigate to="/" replace />} />
-          <Route path="/dashboard" element={<Navigate to="/" replace />} />
-          <Route path="/dashboard.html" element={<Navigate to="/" replace />} />
+    <AuthProvider>
+      <HashRouter>
+        <ShareIntentListener />
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/index.html" element={<Navigate to="/" replace />} />
+            <Route path="/dashboard" element={<Navigate to="/" replace />} />
+            <Route path="/dashboard.html" element={<Navigate to="/" replace />} />
 
-          <Route path="/scanner" element={<ScannerPage />} />
-          <Route path="/scanner.html" element={<Navigate to="/scanner" replace />} />
+            <Route path="/login" element={<LoginPage />} />
 
-          <Route path="/results" element={<ResultsPage />} />
-          <Route path="/results.html" element={<Navigate to="/results" replace />} />
+            <Route path="/scanner" element={<ScannerPage />} />
+            <Route path="/scanner.html" element={<Navigate to="/scanner" replace />} />
 
-          <Route path="/link-inspector" element={<LinkInspectorPage />} />
-          <Route path="/link-inspector.html" element={<Navigate to="/link-inspector" replace />} />
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/results.html" element={<Navigate to="/results" replace />} />
 
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="/history.html" element={<Navigate to="/history" replace />} />
+            <Route path="/link-inspector" element={<LinkInspectorPage />} />
+            <Route path="/link-inspector.html" element={<Navigate to="/link-inspector" replace />} />
 
-          <Route path="/real-messages" element={<RealMessagesPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/history.html" element={<Navigate to="/history" replace />} />
 
-          <Route path="/learn" element={<LearnPage />} />
-          <Route path="/awareness" element={<Navigate to="/learn" replace />} />
-          <Route path="/awareness.html" element={<Navigate to="/learn" replace />} />
+            <Route
+              path="/real-messages"
+              element={
+                <ProtectedRoute>
+                  <RealMessagesPage />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings.html" element={<Navigate to="/settings" replace />} />
-          <Route path="/privacy" element={<Navigate to="/settings" replace />} />
-          <Route path="/privacy.html" element={<Navigate to="/settings" replace />} />
-          <Route path="/language-centre" element={<Navigate to="/settings" replace />} />
-          <Route path="/language-centre.html" element={<Navigate to="/settings" replace />} />
+            <Route path="/learn" element={<LearnPage />} />
+            <Route path="/awareness" element={<Navigate to="/learn" replace />} />
+            <Route path="/awareness.html" element={<Navigate to="/learn" replace />} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AppShell>
-      <ToastContainer />
-    </HashRouter>
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings.html" element={<Navigate to="/settings" replace />} />
+            <Route path="/privacy" element={<Navigate to="/settings" replace />} />
+            <Route path="/privacy.html" element={<Navigate to="/settings" replace />} />
+            <Route path="/language-centre" element={<Navigate to="/settings" replace />} />
+            <Route path="/language-centre.html" element={<Navigate to="/settings" replace />} />
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AppShell>
+        <ToastContainer />
+      </HashRouter>
+    </AuthProvider>
   );
 };
 

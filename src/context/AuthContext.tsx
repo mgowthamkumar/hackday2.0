@@ -1,0 +1,314 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  ApiClientError,
+  getIntegrationConfig,
+} from '../integrations/apiClient';
+import {
+  AUTH_CHANGED_EVENT,
+  clearLocalAuthSession,
+  getActiveAccessToken,
+  getSupabaseUser,
+  isSessionExpired,
+  logoutSession,
+  readAuthSessionMeta,
+  refreshSupabaseSession,
+  requestPhoneOtp,
+  setManualSessionToken,
+  verifyCoreSession,
+  verifyPhoneOtp,
+} from '../integrations/authIntegration';
+
+export interface AuthenticatedSessionUser {
+  id: string;
+  phone: string | null;
+}
+
+interface SafeConfigState {
+  coreApiUrl: string;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  supabaseConfigured: boolean;
+  configError: string | null;
+}
+
+function readSafeConfig(): SafeConfigState {
+  try {
+    const cfg = getIntegrationConfig();
+    return {
+      coreApiUrl: cfg.coreApiUrl,
+      supabaseUrl: cfg.supabaseUrl,
+      supabaseAnonKey: cfg.supabaseAnonKey,
+      supabaseConfigured: Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey),
+      configError: null,
+    };
+  } catch (err) {
+    return {
+      coreApiUrl: '',
+      supabaseUrl: '',
+      supabaseAnonKey: '',
+      supabaseConfigured: false,
+      configError:
+        err instanceof ApiClientError
+          ? err.message
+          : 'Invalid Supabase client configuration.',
+    };
+  }
+}
+
+export interface AuthContextValue {
+  user: AuthenticatedSessionUser | null;
+  accessToken: string | null;
+  isAuthenticated: boolean;
+  isRestoring: boolean;
+  supabaseConfigured: boolean;
+  configError: string | null;
+  sendOtp: (phone: string) => Promise<{ otp_requested: true; phone: string }>;
+  verifyOtp: (phone: string, otp: string) => Promise<void>;
+  connectWithToken: (token: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  handleAuthExpired: () => void;
+  refreshAuthState: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const safeConfig = useMemo(() => readSafeConfig(), []);
+
+  const [accessToken, setAccessToken] = useState<string | null>(() => getActiveAccessToken());
+  const [user, setUser] = useState<AuthenticatedSessionUser | null>(
+    () => readAuthSessionMeta()?.user ?? null
+  );
+  const [isRestoring, setIsRestoring] = useState<boolean>(() => {
+    const tok = getActiveAccessToken();
+    const meta = readAuthSessionMeta();
+    return Boolean(tok || meta?.refresh_token);
+  });
+
+  const syncFromStorage = useCallback(() => {
+    const tok = getActiveAccessToken();
+    const meta = readAuthSessionMeta();
+    setAccessToken(tok);
+    setUser(tok ? (meta?.user ?? null) : null);
+  }, []);
+
+  useEffect(() => {
+    const onAuthChanged = () => syncFromStorage();
+    window.addEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
+  }, [syncFromStorage]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const restoreSession = async () => {
+      const storedToken = getActiveAccessToken();
+      const meta = readAuthSessionMeta();
+
+      if (!storedToken && !meta?.refresh_token) {
+        if (!cancelled) setIsRestoring(false);
+        return;
+      }
+
+      const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+      try {
+        let activeToken = storedToken;
+        let resolvedUser: AuthenticatedSessionUser | null = meta?.user ?? null;
+
+        // Refresh expired or missing access token if a Supabase refresh token exists in sessionStorage
+        if (
+          safeConfig.supabaseConfigured &&
+          !isOffline &&
+          meta?.refresh_token &&
+          (!activeToken || isSessionExpired(meta.expires_at))
+        ) {
+          const refreshed = await refreshSupabaseSession(meta.refresh_token);
+          activeToken = refreshed.access_token;
+          resolvedUser = refreshed.user?.id
+            ? {
+                id: refreshed.user.id,
+                phone: typeof refreshed.user.phone === 'string' ? refreshed.user.phone : null,
+              }
+            : resolvedUser;
+        }
+
+        if (!activeToken) {
+          clearLocalAuthSession();
+          if (!cancelled) {
+            setAccessToken(null);
+            setUser(null);
+            setIsRestoring(false);
+          }
+          return;
+        }
+
+        // Validate against Supabase Auth when online and configured
+        if (safeConfig.supabaseConfigured && !isOffline) {
+          try {
+            const supaUser = await getSupabaseUser({ accessToken: activeToken });
+            resolvedUser = {
+              id: supaUser.id,
+              phone: typeof supaUser.phone === 'string' ? supaUser.phone : null,
+            };
+          } catch (err) {
+            if (err instanceof ApiClientError && err.code === 'auth_expired') {
+              clearLocalAuthSession();
+              if (!cancelled) {
+                setAccessToken(null);
+                setUser(null);
+                setIsRestoring(false);
+              }
+              return;
+            }
+            // Network/temporary failure: preserve existing unexpired token until next online call
+          }
+        } else if (meta?.expires_at && isSessionExpired(meta.expires_at, 0)) {
+          clearLocalAuthSession();
+          if (!cancelled) {
+            setAccessToken(null);
+            setUser(null);
+            setIsRestoring(false);
+          }
+          return;
+        }
+
+        if (!cancelled) {
+          setAccessToken(activeToken);
+          setUser(resolvedUser);
+        }
+      } catch (err) {
+        if (
+          err instanceof ApiClientError &&
+          (err.code === 'auth_expired' || err.code === 'auth_required' || err.code === 'invalid_input')
+        ) {
+          clearLocalAuthSession();
+          if (!cancelled) {
+            setAccessToken(null);
+            setUser(null);
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setIsRestoring(false);
+        }
+      }
+    };
+
+    restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [safeConfig.supabaseConfigured]);
+
+  const sendOtp = useCallback(async (phone: string) => {
+    return requestPhoneOtp(phone, { createUser: true });
+  }, []);
+
+  const verifyOtp = useCallback(async (phone: string, otp: string) => {
+    const session = await verifyPhoneOtp(phone, otp);
+    setAccessToken(session.access_token);
+    setUser(
+      session.user?.id
+        ? {
+            id: session.user.id,
+            phone: typeof session.user.phone === 'string' ? session.user.phone : phone,
+          }
+        : { id: 'authenticated', phone }
+    );
+  }, []);
+
+  const connectWithToken = useCallback(async (rawToken: string) => {
+    const clean = rawToken.trim();
+    if (!clean) {
+      throw new ApiClientError({
+        code: 'invalid_input',
+        message: 'A valid session Bearer token is required.',
+      });
+    }
+
+    const cfg = readSafeConfig();
+    if (cfg.coreApiUrl) {
+      const verified = await verifyCoreSession({ authToken: clean });
+      if (!verified.authenticated) {
+        clearLocalAuthSession();
+        throw new ApiClientError({
+          code: 'auth_expired',
+          status: 401,
+          message: 'Session token could not be verified.',
+        });
+      }
+      setManualSessionToken(clean);
+      setAccessToken(clean);
+      setUser({
+        id: verified.user_id,
+        phone: verified.phone_number ?? null,
+      });
+      return;
+    }
+
+    setManualSessionToken(clean);
+    setAccessToken(clean);
+    setUser(null);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    try {
+      if (getActiveAccessToken() && readSafeConfig().coreApiUrl) {
+        await logoutSession('local');
+      } else {
+        clearLocalAuthSession();
+      }
+    } catch {
+      clearLocalAuthSession();
+    }
+    setAccessToken(null);
+    setUser(null);
+  }, []);
+
+  const handleAuthExpired = useCallback(() => {
+    clearLocalAuthSession();
+    setAccessToken(null);
+    setUser(null);
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      accessToken,
+      isAuthenticated: Boolean(accessToken),
+      isRestoring,
+      supabaseConfigured: safeConfig.supabaseConfigured,
+      configError: safeConfig.configError,
+      sendOtp,
+      verifyOtp,
+      connectWithToken,
+      signOut,
+      handleAuthExpired,
+      refreshAuthState: syncFromStorage,
+    }),
+    [
+      user,
+      accessToken,
+      isRestoring,
+      safeConfig.supabaseConfigured,
+      safeConfig.configError,
+      sendOtp,
+      verifyOtp,
+      connectWithToken,
+      signOut,
+      handleAuthExpired,
+      syncFromStorage,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside <AuthProvider>.');
+  }
+  return ctx;
+}

@@ -55,6 +55,96 @@ export interface CoreAuthOptions {
 const E164_PHONE_RE = /^\+[1-9]\d{7,14}$/;
 const OTP_RE = /^\d{4,10}$/;
 
+export const AUTH_SESSION_META_KEY = 'loanshield_auth_session_meta';
+export const AUTH_CHANGED_EVENT = 'loanshield:auth-changed';
+
+export interface StoredAuthSessionMeta {
+  refresh_token: string | null;
+  expires_at: number | null;
+  user: {
+    id: string;
+    phone: string | null;
+  } | null;
+}
+
+function emitAuthChanged(): void {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+    }
+  } catch {
+    // ignore non-DOM environments
+  }
+}
+
+export function persistAuthSessionMeta(session: SupabaseAuthSession): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    const expiresAt =
+      typeof session.expires_at === 'number'
+        ? session.expires_at
+        : typeof session.expires_in === 'number'
+          ? Math.floor(Date.now() / 1000) + session.expires_in
+          : null;
+    const meta: StoredAuthSessionMeta = {
+      refresh_token: typeof session.refresh_token === 'string' && session.refresh_token.trim()
+        ? session.refresh_token.trim()
+        : null,
+      expires_at: expiresAt,
+      user: session.user?.id
+        ? {
+            id: session.user.id,
+            phone: typeof session.user.phone === 'string' ? session.user.phone : null,
+          }
+        : null,
+    };
+    sessionStorage.setItem(AUTH_SESSION_META_KEY, JSON.stringify(meta));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function readAuthSessionMeta(): StoredAuthSessionMeta | null {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(AUTH_SESSION_META_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAuthSessionMeta>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      refresh_token:
+        typeof parsed.refresh_token === 'string' && parsed.refresh_token.trim()
+          ? parsed.refresh_token.trim()
+          : null,
+      expires_at: typeof parsed.expires_at === 'number' ? parsed.expires_at : null,
+      user:
+        parsed.user && typeof parsed.user.id === 'string'
+          ? {
+              id: parsed.user.id,
+              phone: typeof parsed.user.phone === 'string' ? parsed.user.phone : null,
+            }
+          : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearAuthSessionMeta(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(AUTH_SESSION_META_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function isSessionExpired(expiresAt: number | null | undefined, leewaySeconds = 60): boolean {
+  if (typeof expiresAt !== 'number' || !Number.isFinite(expiresAt)) return false;
+  return Math.floor(Date.now() / 1000) + leewaySeconds >= expiresAt;
+}
+
 function resolveSupabasePublicConfig(opts: SupabaseAuthOptions): {
   url: string;
   anonKey: string;
@@ -134,7 +224,7 @@ async function supabaseAuthRequest<T>(
       }
 
       if (res.status === 401 || res.status === 403) {
-        clearSessionAuthToken();
+        clearLocalAuthSession();
         throw new ApiClientError({
           code: 'auth_expired',
           status: res.status,
@@ -251,6 +341,8 @@ export async function verifyPhoneOtp(
   }
 
   setSessionAuthToken(session.access_token);
+  persistAuthSessionMeta(session);
+  emitAuthChanged();
   return session;
 }
 
@@ -278,6 +370,8 @@ export async function refreshSupabaseSession(
   );
   if (session?.access_token) {
     setSessionAuthToken(session.access_token);
+    persistAuthSessionMeta(session);
+    emitAuthChanged();
   }
   return session;
 }
@@ -336,7 +430,7 @@ export async function logoutSession(
       ...options,
     });
   } finally {
-    clearSessionAuthToken();
+    clearLocalAuthSession();
   }
 }
 
@@ -346,4 +440,12 @@ export function getActiveAccessToken(): string | null {
 
 export function clearLocalAuthSession(): void {
   clearSessionAuthToken();
+  clearAuthSessionMeta();
+  emitAuthChanged();
+}
+
+export function setManualSessionToken(token: string): void {
+  setSessionAuthToken(token);
+  clearAuthSessionMeta();
+  emitAuthChanged();
 }
