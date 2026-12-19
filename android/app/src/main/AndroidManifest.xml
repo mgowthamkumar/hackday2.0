@@ -1,10 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Minimal permissions only: network checks & optional HTTPS Risk API calls.
-         PRIVACY GUARANTEE: READ_SMS, RECEIVE_SMS, and READ_CONTACTS are intentionally omitted. -->
+    <!-- Minimal permissions only: network checks, optional HTTPS Risk API calls, reboot sync recovery,
+         and consent-gated RECEIVE_SMS for Default SMS_DELIVER infrastructure.
+         PRIVACY GUARANTEE: READ_SMS and READ_CONTACTS remain intentionally omitted. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.provider.Telephony.SMS_DELIVER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.provider.Telephony.WAP_PUSH_DELIVER" />
+            <data android:mimeType="application/vnd.wap.mms-message" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -38,6 +60,60 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Phase 4 SENDTO SMS draft/inspection handler (sms:, smsto: only; MMS intentionally omitted) -->
+        <activity
+            android:name=".sms.SmsSendToActivity"
+            android:exported="true"
+            android:theme="@style/AppTheme.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SENDTO" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+            </intent-filter>
+        </activity>
+
+        <!-- Phase 4 Default SMS Incoming BroadcastReceiver (SMS_DELIVER protected by BROADCAST_SMS) -->
+        <receiver
+            android:name=".sms.IncomingSmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_DELIVER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Phase 4 Boot & Upgrade Recovery Receiver for Pending Offline SMS Queue -->
+        <receiver
+            android:name=".sms.BootCompletedSyncReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Phase 4 RESPOND_VIA_MESSAGE Service Component (does not auto-send carrier SMS) -->
+        <service
+            android:name=".sms.HeadlessSmsSendService"
+            android:exported="true"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+            </intent-filter>
+        </service>
+
+        <!-- Phase 4 Offline Sync JobService (Android JobScheduler; zero extra Gradle dependencies) -->
+        <service
+            android:name=".sms.PendingSmsSyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

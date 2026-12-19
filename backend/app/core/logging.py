@@ -21,8 +21,27 @@ def configure_logging(*, level: str = "INFO", extra_secrets: tuple[str, ...] = (
             )
         )
         root.addHandler(handler)
-    if not any(isinstance(f, SecretRedactingFilter) for f in root.filters):
-        root.addFilter(SecretRedactingFilter(extra_secrets=extra_secrets))
+    for handler in root.handlers:
+        existing_filters = [f for f in handler.filters if isinstance(f, SecretRedactingFilter)]
+        if not existing_filters:
+            handler.addFilter(SecretRedactingFilter(extra_secrets=extra_secrets))
+            continue
+
+        merged: list[str] = []
+        for filt in existing_filters:
+            for secret in getattr(filt, "_extra_secrets", ()):
+                if secret and secret not in merged:
+                    merged.append(secret)
+        for secret in extra_secrets:
+            if secret and secret not in merged:
+                merged.append(secret)
+
+        if len(existing_filters) > 1 or tuple(merged) != tuple(
+            getattr(existing_filters[0], "_extra_secrets", ())
+        ):
+            for filt in existing_filters:
+                handler.removeFilter(filt)
+            handler.addFilter(SecretRedactingFilter(extra_secrets=tuple(merged)))
 
 
 def get_app_logger(name: str = "loanshield.api", *, level: str = "INFO") -> logging.Logger:

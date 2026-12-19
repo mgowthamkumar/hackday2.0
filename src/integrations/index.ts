@@ -13,3 +13,4 @@ export * from './privacyIntegration';
 export * from './messageIntegration';
 export * from './detectionIntegration';
 export * from './semanticSearchIntegration';
+export * from './realMessagesIntegration';

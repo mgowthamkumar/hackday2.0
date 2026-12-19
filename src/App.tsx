@@ -21,6 +21,7 @@ import { LinkInspectorPage } from './pages/LinkInspectorPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LearnPage } from './pages/LearnPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { RealMessagesPage } from './pages/RealMessagesPage';
 
 export { PENDING_IMPORT_STORAGE_KEY };
 
@@ -129,6 +130,8 @@ export const App: React.FC = () => {
 
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/history.html" element={<Navigate to="/history" replace />} />
+
+          <Route path="/real-messages" element={<RealMessagesPage />} />
 
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/awareness" element={<Navigate to="/learn" replace />} />

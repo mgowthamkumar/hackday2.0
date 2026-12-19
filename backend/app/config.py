@@ -77,6 +77,7 @@ class AppSettings(BaseSettings):
     ai_service_url: Optional[str] = Field(default=None)
     ai_service_timeout_seconds: float = Field(default=10.0, gt=0.0, le=60.0)
     ai_service_api_key: Optional[str] = Field(default=None, repr=False)
+    loanshield_message_encryption_key: Optional[str] = Field(default=None, repr=False)
 
     # PostgreSQL / SQLAlchemy pool settings (Implementation 04)
     db_pool_size: int = Field(default=10, ge=1, le=100)
@@ -223,6 +224,7 @@ class AppSettings(BaseSettings):
             self.supabase_jwt_secret,
             self.ai_service_api_key,
             self.redis_url,
+            self.loanshield_message_encryption_key,
         ):
             if candidate:
                 items.append(candidate)

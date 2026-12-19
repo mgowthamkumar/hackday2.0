@@ -1,6 +1,6 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, Eye, History, Lock, ScanSearch, Search, Trash2 } from 'lucide-react';
+import { Download, Eye, History, Lock, MessageSquareText, ScanSearch, Search, Trash2 } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useReports } from '../hooks/useReports';
 import { useAppStore } from '../stores/appStore';
@@ -72,16 +72,25 @@ export const HistoryPage: React.FC = () => {
           <p className="mt-1 text-base text-[var(--text-muted)]">{t.history.subtitle}</p>
         </div>
 
-        {reports.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setConfirmClearAll(true)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#C7473B]/40 bg-[#C7473B]/10 px-4 py-2 text-sm font-semibold text-[#B5372C] transition hover:bg-[#C7473B]/20 dark:text-[#F28D83]"
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/real-messages"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-ink)] transition hover:bg-[var(--bg-cream)]"
           >
-            <Trash2 className="h-4 w-4" />
-            <span>{t.history.clearAllBtn}</span>
-          </button>
-        )}
+            <MessageSquareText className="h-4 w-4 text-[#5A3E2B] dark:text-[#E2D4C0]" />
+            <span>{t.realMessages.title}</span>
+          </Link>
+          {reports.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setConfirmClearAll(true)}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#C7473B]/40 bg-[#C7473B]/10 px-4 py-2 text-sm font-semibold text-[#B5372C] transition hover:bg-[#C7473B]/20 dark:text-[#F28D83]"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>{t.history.clearAllBtn}</span>
+            </button>
+          )}
+        </div>
       </section>
 
       {reports.length > 0 && (

@@ -103,10 +103,12 @@ function testAndroidManifestAndSecurity() {
   assert(manifest.includes('android:launchMode="singleTask"'), 'MainActivity must use launchMode=singleTask');
   assert(manifest.includes('android:exported="true"'), 'MainActivity must be exported');
 
-  // 2) Privacy & minimal permissions (NO READ_SMS / RECEIVE_SMS / READ_CONTACTS)
+  // 2) Privacy & minimal permissions (Phase 4 allows RECEIVE_SMS + SMS_DELIVER; READ_SMS / READ_CONTACTS / SMS_RECEIVED remain forbidden)
   assert(!manifest.includes('android.permission.READ_SMS'), 'READ_SMS permission must NOT exist');
-  assert(!manifest.includes('android.permission.RECEIVE_SMS'), 'RECEIVE_SMS permission must NOT exist');
   assert(!manifest.includes('android.permission.READ_CONTACTS'), 'READ_CONTACTS permission must NOT exist');
+  assert(!manifest.includes('android.provider.Telephony.SMS_RECEIVED'), 'SMS_RECEIVED workaround must NOT exist');
+  assert(manifest.includes('android.permission.RECEIVE_SMS'), 'RECEIVE_SMS permission required for Phase 4 receiver');
+  assert(manifest.includes('android.provider.Telephony.SMS_DELIVER'), 'SMS_DELIVER receiver required');
   assert(manifest.includes('android:allowBackup="false"'), 'allowBackup must be false');
   assert(manifest.includes('android:usesCleartextTraffic="false"'), 'Release cleartext traffic must be false');
 

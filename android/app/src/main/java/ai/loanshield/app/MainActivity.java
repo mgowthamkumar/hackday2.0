@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(LoanShieldSharePlugin.class);
         registerPlugin(LoanShieldPdfPlugin.class);
+        registerPlugin(ai.loanshield.app.sms.LoanShieldSmsSyncPlugin.class);
         super.onCreate(savedInstanceState);
         hardenWebViewSettings();
         LoanShieldSharePlugin.handleIncomingIntent(getIntent());

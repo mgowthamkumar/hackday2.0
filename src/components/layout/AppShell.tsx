@@ -7,6 +7,7 @@ import {
   Home,
   Link2,
   Lock,
+  MessageSquareText,
   Moon,
   ScanSearch,
   Settings,
@@ -42,6 +43,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     '/results': t.results.title,
     '/link-inspector': t.linkInspector.title,
     '/history': t.history.title,
+    '/real-messages': t.realMessages.title,
     '/learn': t.learn.title,
     '/settings': t.settings.title,
   };
@@ -58,6 +60,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const desktopSideLinks = [
     ...primaryTabs,
     { to: '/link-inspector', label: t.nav.linkInspector, icon: Link2, end: false },
+    { to: '/real-messages', label: t.realMessages.title, icon: MessageSquareText, end: false },
   ];
 
   const toggleQuickTheme = () => {
