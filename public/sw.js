@@ -1,10 +1,20 @@
-const CACHE_NAME = 'loanshield-ai-v3';
+const CACHE_NAME = 'loanshield-ai-onnx-v4';
+
+const PRECACHE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg',
+  './models/loanshield_classifier.onnx',
+  './models/tokenizer_vocab.json',
+  './models/model_metadata.json',
+  './ort/ort-wasm-simd-threaded.mjs',
+  './ort/ort-wasm-simd-threaded.wasm',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(['./', './index.html', './manifest.json', './icon.svg']).catch(() => undefined);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS).catch(() => undefined))
   );
   self.skipWaiting();
 });

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -14,6 +14,7 @@ import {
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
 import { useSpeech } from '../hooks/useSpeech';
+import { useOnnxStatus } from '../hooks/useOnnxStatus';
 import {
   analyzeMessage,
   detectLanguage,
@@ -27,6 +28,8 @@ export const ScannerPage: React.FC = () => {
   const navigate = useNavigate();
   const { voiceInputEnabled, setCurrentResult, pushToast } = useAppStore();
   const { canListen, listening, startListening } = useSpeech(uiLang);
+  const onnx = useOnnxStatus(true);
+  const abortRef = useRef<AbortController | null>(null);
 
   const [message, setMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -73,9 +76,11 @@ export const ScannerPage: React.FC = () => {
   };
 
   const handleClear = () => {
+    abortRef.current?.abort();
     setMessage('');
     setErrorMsg(null);
     setActiveStage(-1);
+    setAnalyzing(false);
   };
 
   const validate = (text: string): string | null => {
@@ -98,28 +103,55 @@ export const ScannerPage: React.FC = () => {
 
     setErrorMsg(null);
     setAnalyzing(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      for (let i = 0; i < t.scanner.stages.length; i++) {
+      for (let i = 0; i < t.scanner.stages.length - 1; i++) {
+        if (controller.signal.aborted) return;
         setActiveStage(i);
-        await new Promise((r) => window.setTimeout(r, 200));
+        await new Promise((r) => window.setTimeout(r, 120));
       }
-      const result = await analyzeMessage(message);
+      setActiveStage(t.scanner.stages.length - 1);
+      const result = await analyzeMessage(message, { signal: controller.signal });
       setActiveStage(t.scanner.stages.length);
       setCurrentResult(result);
       navigate('/results');
-    } catch {
-      setErrorMsg(t.scanner.errFailed);
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setErrorMsg(err instanceof Error ? err.message : t.scanner.errFailed);
+      }
     } finally {
       setAnalyzing(false);
+      abortRef.current = null;
     }
   };
 
   return (
     <div className="space-y-6">
       <section>
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#DCE5D2] px-3.5 py-1.5 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
-          <Lock className="h-3.5 w-3.5" />
-          <span>{t.scanner.localProcessingLabel}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#DCE5D2] px-3.5 py-1.5 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
+            <Lock className="h-3.5 w-3.5" />
+            <span>{t.scanner.localProcessingLabel}</span>
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-technical text-[11px] font-semibold text-[var(--text-muted)]">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                onnx.status === 'ready'
+                  ? 'bg-[#87A96B]'
+                  : onnx.status === 'error'
+                    ? 'bg-[#C7473B]'
+                    : 'animate-pulse bg-[#D5851F]'
+              }`}
+            />
+            <span>
+              {onnx.status === 'ready'
+                ? `ONNX Ready · ${onnx.metadata?.model_version || 'v2.1.0-onnx'}`
+                : onnx.status === 'error'
+                  ? onnx.error || 'Model Error'
+                  : 'Loading ONNX Model...'}
+            </span>
+          </div>
         </div>
         <h1 className="mt-3 font-editorial text-3xl text-[#5A3E2B] dark:text-[#F8F6EF]">
           {t.scanner.title}

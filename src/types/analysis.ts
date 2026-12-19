@@ -79,7 +79,8 @@ export interface AnalysisResult {
   model_version: string;
   analyzed_at: string;
   saved_at?: string;
-  processing_mode: 'on-device' | 'backend-api' | 'synthetic-demo';
+  processing_mode: 'on-device' | 'onnx-runtime' | 'backend-api' | 'synthetic-demo';
+  inference_ms?: number;
   message?: string | null;
   message_retained?: boolean;
   transparency_note: string;

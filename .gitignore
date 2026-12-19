@@ -1,5 +1,9 @@
 node_modules
 dist
 *.tsbuildinfo
+**/__pycache__/
+*.py[cod]
+backend/evaluation_runs.db
+tests/python_parity_refs.json
 .DS_Store
 *.local

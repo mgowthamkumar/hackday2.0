@@ -15,6 +15,7 @@ import {
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
 import { useSpeech } from '../hooks/useSpeech';
+import { useOnnxStatus } from '../hooks/useOnnxStatus';
 import { analyzeMessage, detectLanguage, SYNTHETIC_SAMPLES } from '../services/analysisService';
 
 const TIPS_BY_LANG = {
@@ -40,6 +41,7 @@ export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const { voiceInputEnabled, setCurrentResult, pushToast } = useAppStore();
   const { canListen, listening, startListening } = useSpeech(uiLang);
+  const onnx = useOnnxStatus(true);
 
   const [message, setMessage] = useState('');
   const [checking, setChecking] = useState(false);
@@ -107,9 +109,29 @@ export const HomePage: React.FC = () => {
     <div className="space-y-6">
       {/* Main Accessible Check Card */}
       <section className="app-card p-5 sm:p-8">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#DCE5D2] px-3.5 py-1.5 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
-          <Lock className="h-3.5 w-3.5" />
-          <span>{t.home.privacyText}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#DCE5D2] px-3.5 py-1.5 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
+            <Lock className="h-3.5 w-3.5" />
+            <span>{t.home.privacyText}</span>
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-technical text-[11px] font-semibold text-[var(--text-muted)]">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                onnx.status === 'ready'
+                  ? 'bg-[#87A96B]'
+                  : onnx.status === 'error'
+                    ? 'bg-[#C7473B]'
+                    : 'animate-pulse bg-[#D5851F]'
+              }`}
+            />
+            <span>
+              {onnx.status === 'ready'
+                ? `AI Ready (${onnx.metadata?.model_version || 'ONNX'})`
+                : onnx.status === 'error'
+                  ? 'AI Model Error'
+                  : 'Loading AI Model...'}
+            </span>
+          </div>
         </div>
 
         <h1 className="mt-4 font-editorial text-3xl leading-tight text-[#5A3E2B] dark:text-[#F8F6EF] sm:text-4xl">

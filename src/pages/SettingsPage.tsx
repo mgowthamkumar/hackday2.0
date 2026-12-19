@@ -4,6 +4,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
 import { useReports } from '../hooks/useReports';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { useOnnxStatus } from '../hooks/useOnnxStatus';
 import { MODEL_VERSION } from '../services/analysisService';
 import { clearAllLocalPreferences } from '../services/storageService';
 import { TextSizeMode, ThemeMode, UILanguage } from '../types/analysis';
@@ -12,6 +13,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 export const SettingsPage: React.FC = () => {
   const { t, uiLang, setUiLang } = useTranslation();
   const isOnline = useOnlineStatus();
+  const onnx = useOnnxStatus(false);
   const { reports, clearAll, refresh } = useReports();
   const {
     theme,
@@ -311,6 +313,11 @@ export const SettingsPage: React.FC = () => {
         </summary>
         <div className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-3 text-xs leading-relaxed text-[var(--text-muted)]">
           <p>{t.settings.advancedBody}</p>
+          <p>
+            ONNX Runtime Web status: <strong>{onnx.status}</strong> ·{' '}
+            {onnx.metadata?.onnx_file || 'ml/models/loanshield_classifier.onnx'} (
+            {onnx.metadata?.onnx_size_kb ?? 195.9} KB)
+          </p>
           <p>
             {t.settings.storedReportsLabel}: <strong>{reports.length}</strong>
           </p>

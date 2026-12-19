@@ -16,7 +16,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
 import { useSpeech } from '../hooks/useSpeech';
 import { addReport } from '../services/storageService';
-import { extractUrlsFromText } from '../services/linkInspectorService';
+import { extractUrlsFromText, inspectUrl } from '../services/linkInspectorService';
 import { buildTextReport, downloadJson } from '../utils/formatters';
 import { RiskBadge } from '../components/ui/Badge';
 import { ScoreGauge } from '../components/ui/ScoreGauge';
@@ -58,6 +58,11 @@ export const ResultsPage: React.FC = () => {
     if (!currentResult?.message) return [];
     return extractUrlsFromText(currentResult.message);
   }, [currentResult]);
+
+  const inlineUrlCheck = useMemo(() => {
+    if (!extractedUrls.length) return null;
+    return inspectUrl(extractedUrls[0]).result ?? null;
+  }, [extractedUrls]);
 
   if (!currentResult) {
     return (
@@ -285,6 +290,19 @@ export const ResultsPage: React.FC = () => {
             </div>
             {currentResult.highlighted_phrases.length === 0 && (
               <p className="text-xs text-[var(--text-muted)]">{t.results.noPhrasesFound}</p>
+            )}
+            {inlineUrlCheck && (
+              <div className="rounded-xl border border-[#D5851F]/35 bg-[#D5851F]/10 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                  <span>{inlineUrlCheck.host}</span>
+                  <span>
+                    {t.risk[inlineUrlCheck.risk_level]} ({inlineUrlCheck.risk_score}/100)
+                  </span>
+                </div>
+                <p className="mt-1 text-[var(--text-muted)]">
+                  {t.linkInspector.neverOpenedNote}
+                </p>
+              </div>
             )}
           </div>
         )}
