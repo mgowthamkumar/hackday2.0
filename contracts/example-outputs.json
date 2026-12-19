@@ -1,0 +1,424 @@
+{
+  "note": "Measured outputs generated locally by ml/export/infer_onnx.py using ONNX Runtime.",
+  "model_version": "v2.1.0-onnx",
+  "examples": [
+    {
+      "analysis_id": "LS-65316E8B",
+      "detected_language": {
+        "code": "english",
+        "label": "English",
+        "supported": true,
+        "confidence": 0.92,
+        "tamil_chars": 0,
+        "devanagari_chars": 0,
+        "latin_chars": 68
+      },
+      "fraud_category_key": "advance_fee",
+      "fraud_category": "Advance Fee Loan Scam",
+      "risk_level": "high",
+      "risk_score": 78,
+      "confidence": 0.6532,
+      "detected_indicators": [
+        {
+          "key": "upfront",
+          "label": "Upfront payment request",
+          "label_ta": "முன்பணம் செலுத்தக் கோரிக்கை",
+          "label_hi": "पहले पैसे देने की माँग",
+          "severity": "high",
+          "matched_phrases": [
+            "Pay ₹999",
+            "charges"
+          ],
+          "what_en": "This message asks you to pay money before receiving a loan.",
+          "why_en": "Real banks do not ask you to pay a fee upfront to release a loan.",
+          "what_ta": "கடன் கொடுப்பதற்கு முன் பணம் அல்லது கட்டணம் செலுத்தக் கேட்கிறது.",
+          "why_ta": "உண்மையான வங்கிகள் கடன் வழங்கும் முன் கட்டணம் செலுத்தக் கேட்காது.",
+          "what_hi": "यह संदेश लोन देने से पहले आपसे पैसे या फ़ीस जमा करने को कहता है।",
+          "why_hi": "असली बैंक लोन देने से पहले अलग से कोई प्रोसेसिंग फ़ीस नहीं माँगते।"
+        },
+        {
+          "key": "unrealistic",
+          "label": "Guaranteed or instant big loan promise",
+          "label_ta": "உடனடி மற்றும் உறுதியான பெரிய கடன் வாக்குறுதி",
+          "label_hi": "तुरंत और पक्के बड़े लोन का लालच",
+          "severity": "medium",
+          "matched_phrases": [
+            "2 lakh"
+          ],
+          "what_en": "This message promises an instant, guaranteed loan with little or no checks.",
+          "why_en": "Genuine banks always verify your details before approving a loan.",
+          "what_ta": "சரிபார்ப்பு இல்லாமல் உடனடியாக பெரிய கடன் கிடைக்கும் என வாக்குறுதி தருகிறது.",
+          "why_ta": "உண்மையான கடன்களுக்கு வருமானம் மற்றும் அடையாளச் சரிபார்ப்பு கட்டாயம்.",
+          "what_hi": "यह संदेश बिना जाँच के तुरंत और पक्के लोन मिलने का वादा कर रहा है।",
+          "why_hi": "असली बैंक लोन पास करने से पहले हमेशा आपकी जानकारी और कागज़ात जाँचते हैं।"
+        },
+        {
+          "key": "urgency",
+          "label": "Pressure to act immediately",
+          "label_ta": "உடனே செயல்பட அழுத்தம்",
+          "label_hi": "जल्दबाज़ी करने का दबाव",
+          "severity": "medium",
+          "matched_phrases": [
+            "immediately"
+          ],
+          "what_en": "This message pushes you to act fast so you do not have time to verify.",
+          "why_en": "Urgency is a common trick to stop you from checking with your family or bank.",
+          "what_ta": "உங்களை சிந்திக்க விடாமல் உடனே செயல்பட அழுத்தம் கொடுக்கிறது.",
+          "why_ta": "நீங்கள் விசாரித்துத் தெரிந்து கொள்வதைத் தடுக்க நேர அழுத்தம் தருவார்கள்.",
+          "what_hi": "यह संदेश आपको सोचने का मौका दिए बिना तुरंत कदम उठाने का दबाव डालता है।",
+          "why_hi": "ठग जल्दबाज़ी का माहौल बनाते हैं ताकि आप बैंक से पूछ न सकें।"
+        }
+      ],
+      "highlighted_phrases": [
+        "Pay ₹999",
+        "immediately",
+        "charges",
+        "2 lakh"
+      ],
+      "explanation_en": "This message asks you to pay money before receiving a loan. This is a strong warning sign of an advance-fee scam.",
+      "explanation_ta": "கடன் பணம் கிடைக்கும் முன் கட்டணம் செலுத்தக் கேட்கிறது. இது முன்பணக் கடன் மோசடியின் முக்கிய எச்சரிக்கையாகும்.",
+      "explanation_hi": "यह संदेश लोन मिलने से पहले पैसे देने को कह रहा है। यह एडवांस फ़ीस ठगी का एक बड़ा संकेत है।",
+      "recommended_actions": [
+        "Do not pay any processing, GST, or release fee before receiving the loan.",
+        "Block and report the sender if they pressure you to pay via UPI.",
+        "Check official RBI-registered lenders before applying."
+      ],
+      "recommended_actions_ta": [
+        "கடன் பணம் வரும் முன் எந்தக் கட்டணமும் செலுத்தாதீர்கள்.",
+        "UPI மூலம் பணம் செலுத்த அழுத்தம் கொடுத்தால் அந்த எண்ணைத் தடுக்கவும்.",
+        "அதிகாரப்பூர்வ வங்கி அல்லது RBI பதிவு பெற்ற நிறுவனமா எனச் சரிபார்க்கவும்."
+      ],
+      "recommended_actions_hi": [
+        "लोन मिलने से पहले कोई भी प्रोसेसिंग फ़ीस या चार्ज न भरें।",
+        "अगर कोई UPI से पैसे भेजने का दबाव डाले, तो नंबर ब्लॉक करें।",
+        "आवेदन करने से पहले RBI द्वारा मान्यता प्राप्त बैंक की पुष्टि करें।"
+      ],
+      "model_version": "v2.1.0-onnx",
+      "analyzed_at": "2026-12-19T10:36:47.824121+00:00",
+      "processing_mode": "onnx-runtime",
+      "transparency_note": "On-device ONNX classification identifies warning signs and cannot guarantee legitimacy. Always verify lenders independently."
+    },
+    {
+      "analysis_id": "LS-F83A22D6",
+      "detected_language": {
+        "code": "tanglish",
+        "label": "Tanglish (Tamil in English script)",
+        "supported": true,
+        "confidence": 0.88,
+        "tamil_chars": 0,
+        "devanagari_chars": 0,
+        "latin_chars": 57
+      },
+      "fraud_category_key": "otp_harvesting",
+      "fraud_category": "OTP Harvesting",
+      "risk_level": "high",
+      "risk_score": 85,
+      "confidence": 0.5149,
+      "detected_indicators": [
+        {
+          "key": "otp",
+          "label": "OTP, PIN, or password request",
+          "label_ta": "OTP அல்லது PIN கோரிக்கை",
+          "label_hi": "OTP या PIN माँगने का संकेत",
+          "severity": "high",
+          "matched_phrases": [
+            "OTP",
+            "OTP share"
+          ],
+          "what_en": "This message asks you to share an OTP, PIN, or password.",
+          "why_en": "Sharing an OTP or PIN lets someone take money from your bank account.",
+          "what_ta": "உங்கள் OTP, PIN அல்லது கடவுச்சொல்லைப் பகிரக் கேட்கிறது.",
+          "why_ta": "OTP அல்லது PIN பகிர்ந்தால் உங்கள் வங்கி கணக்கிலிருந்து பணம் எடுக்கப்படலாம்.",
+          "what_hi": "यह संदेश आपसे आपका OTP, PIN या पासवर्ड माँग रहा है।",
+          "why_hi": "OTP या PIN बताने से कोई भी आपके बैंक खाते से पैसे निकाल सकता है।"
+        },
+        {
+          "key": "unrealistic",
+          "label": "Guaranteed or instant big loan promise",
+          "label_ta": "உடனடி மற்றும் உறுதியான பெரிய கடன் வாக்குறுதி",
+          "label_hi": "तुरंत और पक्के बड़े लोन का लालच",
+          "severity": "medium",
+          "matched_phrases": [
+            "loan approve aagiduchu"
+          ],
+          "what_en": "This message promises an instant, guaranteed loan with little or no checks.",
+          "why_en": "Genuine banks always verify your details before approving a loan.",
+          "what_ta": "சரிபார்ப்பு இல்லாமல் உடனடியாக பெரிய கடன் கிடைக்கும் என வாக்குறுதி தருகிறது.",
+          "why_ta": "உண்மையான கடன்களுக்கு வருமானம் மற்றும் அடையாளச் சரிபார்ப்பு கட்டாயம்.",
+          "what_hi": "यह संदेश बिना जाँच के तुरंत और पक्के लोन मिलने का वादा कर रहा है।",
+          "why_hi": "असली बैंक लोन पास करने से पहले हमेशा आपकी जानकारी और कागज़ात जाँचते हैं।"
+        },
+        {
+          "key": "urgency",
+          "label": "Pressure to act immediately",
+          "label_ta": "உடனே செயல்பட அழுத்தம்",
+          "label_hi": "जल्दबाज़ी करने का दबाव",
+          "severity": "medium",
+          "matched_phrases": [
+            "udane"
+          ],
+          "what_en": "This message pushes you to act fast so you do not have time to verify.",
+          "why_en": "Urgency is a common trick to stop you from checking with your family or bank.",
+          "what_ta": "உங்களை சிந்திக்க விடாமல் உடனே செயல்பட அழுத்தம் கொடுக்கிறது.",
+          "why_ta": "நீங்கள் விசாரித்துத் தெரிந்து கொள்வதைத் தடுக்க நேர அழுத்தம் தருவார்கள்.",
+          "what_hi": "यह संदेश आपको सोचने का मौका दिए बिना तुरंत कदम उठाने का दबाव डालता है।",
+          "why_hi": "ठग जल्दबाज़ी का माहौल बनाते हैं ताकि आप बैंक से पूछ न सकें।"
+        }
+      ],
+      "highlighted_phrases": [
+        "loan approve aagiduchu",
+        "OTP share",
+        "udane",
+        "OTP"
+      ],
+      "explanation_en": "This message asks for an OTP, PIN, or secret code. Real banks never ask you to share these codes.",
+      "explanation_ta": "உங்கள் OTP அல்லது PIN எண்ணைப் பகிரக் கேட்கிறது. உண்மையான வங்கிகள் இதை ஒருபோதும் கேட்காது.",
+      "explanation_hi": "यह संदेश आपसे OTP या PIN माँग रहा है। असली बैंक कभी भी आपका OTP या PIN नहीं पूछते।",
+      "recommended_actions": [
+        "Never share your OTP, UPI PIN, or ATM PIN with anyone.",
+        "If you already shared a code, call your bank immediately.",
+        "Verify any loan message on your bank's official app."
+      ],
+      "recommended_actions_ta": [
+        "OTP, UPI PIN அல்லது ATM PIN-ஐ யாரிடமும் பகிராதீர்கள்.",
+        "ஏற்கனவே பகிர்ந்திருந்தால் உடனே வங்கியைத் தொடர்பு கொள்ளுங்கள்.",
+        "வங்கியின் அதிகாரப்பூர்வ ஆப்பில் செய்தியைச் சரிபாருங்கள்."
+      ],
+      "recommended_actions_hi": [
+        "अपना OTP, UPI PIN या ATM PIN किसी के साथ साझा न करें।",
+        "यदि आपने कोड बता दिया है, तो तुरंत अपने बैंक को कॉल करें।",
+        "लोन की जानकारी बैंक की आधिकारिक ऐप पर जाँचें।"
+      ],
+      "model_version": "v2.1.0-onnx",
+      "analyzed_at": "2026-12-19T10:36:47.850677+00:00",
+      "processing_mode": "onnx-runtime",
+      "transparency_note": "On-device ONNX classification identifies warning signs and cannot guarantee legitimacy. Always verify lenders independently."
+    },
+    {
+      "analysis_id": "LS-A9724D51",
+      "detected_language": {
+        "code": "tamil",
+        "label": "Tamil (தமிழ்)",
+        "supported": true,
+        "confidence": 0.97,
+        "tamil_chars": 56,
+        "devanagari_chars": 0,
+        "latin_chars": 0
+      },
+      "fraud_category_key": "advance_fee",
+      "fraud_category": "Advance Fee Loan Scam",
+      "risk_level": "high",
+      "risk_score": 78,
+      "confidence": 0.5615,
+      "detected_indicators": [
+        {
+          "key": "upfront",
+          "label": "Upfront payment request",
+          "label_ta": "முன்பணம் செலுத்தக் கோரிக்கை",
+          "label_hi": "पहले पैसे देने की माँग",
+          "severity": "high",
+          "matched_phrases": [
+            "செயல்பாட்டு கட்டணம்"
+          ],
+          "what_en": "This message asks you to pay money before receiving a loan.",
+          "why_en": "Real banks do not ask you to pay a fee upfront to release a loan.",
+          "what_ta": "கடன் கொடுப்பதற்கு முன் பணம் அல்லது கட்டணம் செலுத்தக் கேட்கிறது.",
+          "why_ta": "உண்மையான வங்கிகள் கடன் வழங்கும் முன் கட்டணம் செலுத்தக் கேட்காது.",
+          "what_hi": "यह संदेश लोन देने से पहले आपसे पैसे या फ़ीस जमा करने को कहता है।",
+          "why_hi": "असली बैंक लोन देने से पहले अलग से कोई प्रोसेसिंग फ़ीस नहीं माँगते।"
+        },
+        {
+          "key": "unrealistic",
+          "label": "Guaranteed or instant big loan promise",
+          "label_ta": "உடனடி மற்றும் உறுதியான பெரிய கடன் வாக்குறுதி",
+          "label_hi": "तुरंत और पक्के बड़े लोन का लालच",
+          "severity": "medium",
+          "matched_phrases": [
+            "5,00,000"
+          ],
+          "what_en": "This message promises an instant, guaranteed loan with little or no checks.",
+          "why_en": "Genuine banks always verify your details before approving a loan.",
+          "what_ta": "சரிபார்ப்பு இல்லாமல் உடனடியாக பெரிய கடன் கிடைக்கும் என வாக்குறுதி தருகிறது.",
+          "why_ta": "உண்மையான கடன்களுக்கு வருமானம் மற்றும் அடையாளச் சரிபார்ப்பு கட்டாயம்.",
+          "what_hi": "यह संदेश बिना जाँच के तुरंत और पक्के लोन मिलने का वादा कर रहा है।",
+          "why_hi": "असली बैंक लोन पास करने से पहले हमेशा आपकी जानकारी और कागज़ात जाँचते हैं।"
+        },
+        {
+          "key": "urgency",
+          "label": "Pressure to act immediately",
+          "label_ta": "உடனே செயல்பட அழுத்தம்",
+          "label_hi": "जल्दबाज़ी करने का दबाव",
+          "severity": "medium",
+          "matched_phrases": [
+            "இன்று மட்டுமே"
+          ],
+          "what_en": "This message pushes you to act fast so you do not have time to verify.",
+          "why_en": "Urgency is a common trick to stop you from checking with your family or bank.",
+          "what_ta": "உங்களை சிந்திக்க விடாமல் உடனே செயல்பட அழுத்தம் கொடுக்கிறது.",
+          "why_ta": "நீங்கள் விசாரித்துத் தெரிந்து கொள்வதைத் தடுக்க நேர அழுத்தம் தருவார்கள்.",
+          "what_hi": "यह संदेश आपको सोचने का मौका दिए बिना तुरंत कदम उठाने का दबाव डालता है।",
+          "why_hi": "ठग जल्दबाज़ी का माहौल बनाते हैं ताकि आप बैंक से पूछ न सकें।"
+        }
+      ],
+      "highlighted_phrases": [
+        "செயல்பாட்டு கட்டணம்",
+        "5,00,000",
+        "இன்று மட்டுமே"
+      ],
+      "explanation_en": "This message asks you to pay money before receiving a loan. This is a strong warning sign of an advance-fee scam.",
+      "explanation_ta": "கடன் பணம் கிடைக்கும் முன் கட்டணம் செலுத்தக் கேட்கிறது. இது முன்பணக் கடன் மோசடியின் முக்கிய எச்சரிக்கையாகும்.",
+      "explanation_hi": "यह संदेश लोन मिलने से पहले पैसे देने को कह रहा है। यह एडवांस फ़ीस ठगी का एक बड़ा संकेत है।",
+      "recommended_actions": [
+        "Do not pay any processing, GST, or release fee before receiving the loan.",
+        "Block and report the sender if they pressure you to pay via UPI.",
+        "Check official RBI-registered lenders before applying."
+      ],
+      "recommended_actions_ta": [
+        "கடன் பணம் வரும் முன் எந்தக் கட்டணமும் செலுத்தாதீர்கள்.",
+        "UPI மூலம் பணம் செலுத்த அழுத்தம் கொடுத்தால் அந்த எண்ணைத் தடுக்கவும்.",
+        "அதிகாரப்பூர்வ வங்கி அல்லது RBI பதிவு பெற்ற நிறுவனமா எனச் சரிபார்க்கவும்."
+      ],
+      "recommended_actions_hi": [
+        "लोन मिलने से पहले कोई भी प्रोसेसिंग फ़ीस या चार्ज न भरें।",
+        "अगर कोई UPI से पैसे भेजने का दबाव डाले, तो नंबर ब्लॉक करें।",
+        "आवेदन करने से पहले RBI द्वारा मान्यता प्राप्त बैंक की पुष्टि करें।"
+      ],
+      "model_version": "v2.1.0-onnx",
+      "analyzed_at": "2026-12-19T10:36:47.862309+00:00",
+      "processing_mode": "onnx-runtime",
+      "transparency_note": "On-device ONNX classification identifies warning signs and cannot guarantee legitimacy. Always verify lenders independently."
+    },
+    {
+      "analysis_id": "LS-3B48E8FC",
+      "detected_language": {
+        "code": "hindi",
+        "label": "Hindi (हिन्दी)",
+        "supported": true,
+        "confidence": 0.97,
+        "tamil_chars": 0,
+        "devanagari_chars": 66,
+        "latin_chars": 0
+      },
+      "fraud_category_key": "otp_harvesting",
+      "fraud_category": "OTP Harvesting",
+      "risk_level": "high",
+      "risk_score": 91,
+      "confidence": 0.5266,
+      "detected_indicators": [
+        {
+          "key": "otp",
+          "label": "OTP, PIN, or password request",
+          "label_ta": "OTP அல்லது PIN கோரிக்கை",
+          "label_hi": "OTP या PIN माँगने का संकेत",
+          "severity": "high",
+          "matched_phrases": [
+            "ओटीपी"
+          ],
+          "what_en": "This message asks you to share an OTP, PIN, or password.",
+          "why_en": "Sharing an OTP or PIN lets someone take money from your bank account.",
+          "what_ta": "உங்கள் OTP, PIN அல்லது கடவுச்சொல்லைப் பகிரக் கேட்கிறது.",
+          "why_ta": "OTP அல்லது PIN பகிர்ந்தால் உங்கள் வங்கி கணக்கிலிருந்து பணம் எடுக்கப்படலாம்.",
+          "what_hi": "यह संदेश आपसे आपका OTP, PIN या पासवर्ड माँग रहा है।",
+          "why_hi": "OTP या PIN बताने से कोई भी आपके बैंक खाते से पैसे निकाल सकता है।"
+        },
+        {
+          "key": "impersonation",
+          "label": "Pretends to be a bank or government body",
+          "label_ta": "வங்கி அல்லது அரசு போல நடித்தல்",
+          "label_hi": "बैंक या सरकारी संस्था बनने का दिखावा",
+          "severity": "high",
+          "matched_phrases": [
+            "खाता बंद"
+          ],
+          "what_en": "This message claims to be from a bank, RBI, or government office.",
+          "why_en": "Scammers often use trusted names and account-block threats to scare people.",
+          "what_ta": "வங்கி, RBI அல்லது அரசு அமைப்பு போலக் காட்டிக்கொண்டு பயமுறுத்துகிறது.",
+          "why_ta": "நம்பிக்கையைப் பெறவும் பயமுறுத்தவும் பெரிய நிறுவனங்களின் பெயரைப் பயன்படுத்துவார்கள்.",
+          "what_hi": "यह संदेश बैंक, RBI या सरकारी विभाग के नाम का इस्तेमाल कर रहा है।",
+          "why_hi": "ठग लोगों को डराने या जल्दी भरोसा दिलाने के लिए बड़े नामों का सहारा लेते हैं।"
+        },
+        {
+          "key": "urgency",
+          "label": "Pressure to act immediately",
+          "label_ta": "உடனே செயல்பட அழுத்தம்",
+          "label_hi": "जल्दबाज़ी करने का दबाव",
+          "severity": "medium",
+          "matched_phrases": [
+            "तुरंत"
+          ],
+          "what_en": "This message pushes you to act fast so you do not have time to verify.",
+          "why_en": "Urgency is a common trick to stop you from checking with your family or bank.",
+          "what_ta": "உங்களை சிந்திக்க விடாமல் உடனே செயல்பட அழுத்தம் கொடுக்கிறது.",
+          "why_ta": "நீங்கள் விசாரித்துத் தெரிந்து கொள்வதைத் தடுக்க நேர அழுத்தம் தருவார்கள்.",
+          "what_hi": "यह संदेश आपको सोचने का मौका दिए बिना तुरंत कदम उठाने का दबाव डालता है।",
+          "why_hi": "ठग जल्दबाज़ी का माहौल बनाते हैं ताकि आप बैंक से पूछ न सकें।"
+        }
+      ],
+      "highlighted_phrases": [
+        "खाता बंद",
+        "ओटीपी",
+        "तुरंत"
+      ],
+      "explanation_en": "This message asks for an OTP, PIN, or secret code. Real banks never ask you to share these codes.",
+      "explanation_ta": "உங்கள் OTP அல்லது PIN எண்ணைப் பகிரக் கேட்கிறது. உண்மையான வங்கிகள் இதை ஒருபோதும் கேட்காது.",
+      "explanation_hi": "यह संदेश आपसे OTP या PIN माँग रहा है। असली बैंक कभी भी आपका OTP या PIN नहीं पूछते।",
+      "recommended_actions": [
+        "Never share your OTP, UPI PIN, or ATM PIN with anyone.",
+        "If you already shared a code, call your bank immediately.",
+        "Verify any loan message on your bank's official app."
+      ],
+      "recommended_actions_ta": [
+        "OTP, UPI PIN அல்லது ATM PIN-ஐ யாரிடமும் பகிராதீர்கள்.",
+        "ஏற்கனவே பகிர்ந்திருந்தால் உடனே வங்கியைத் தொடர்பு கொள்ளுங்கள்.",
+        "வங்கியின் அதிகாரப்பூர்வ ஆப்பில் செய்தியைச் சரிபாருங்கள்."
+      ],
+      "recommended_actions_hi": [
+        "अपना OTP, UPI PIN या ATM PIN किसी के साथ साझा न करें।",
+        "यदि आपने कोड बता दिया है, तो तुरंत अपने बैंक को कॉल करें।",
+        "लोन की जानकारी बैंक की आधिकारिक ऐप पर जाँचें।"
+      ],
+      "model_version": "v2.1.0-onnx",
+      "analyzed_at": "2026-12-19T10:36:47.869596+00:00",
+      "processing_mode": "onnx-runtime",
+      "transparency_note": "On-device ONNX classification identifies warning signs and cannot guarantee legitimacy. Always verify lenders independently."
+    },
+    {
+      "analysis_id": "LS-BDC7DFED",
+      "detected_language": {
+        "code": "english",
+        "label": "English",
+        "supported": true,
+        "confidence": 0.92,
+        "tamil_chars": 0,
+        "devanagari_chars": 0,
+        "latin_chars": 84
+      },
+      "fraud_category_key": "no_clear_indicators",
+      "fraud_category": "No Clear Fraud Indicators",
+      "risk_level": "low",
+      "risk_score": 9,
+      "confidence": 0.6298,
+      "detected_indicators": [],
+      "highlighted_phrases": [],
+      "explanation_en": "No common warning signs were found in this message. Still, always check the lender on their official app or website before acting.",
+      "explanation_ta": "இந்தச் செய்தியில் பொதுவான மோசடி அறிகுறிகள் எதுவும் தெரியவில்லை. ஆனாலும் வங்கியின் அதிகாரப்பூர்வ ஆப் அல்லது தளத்தில் உறுதிப்படுத்தவும்.",
+      "explanation_hi": "इस संदेश में ठगी के आम संकेत नहीं मिले हैं। फिर भी, किसी भी कदम से पहले बैंक की आधिकारिक ऐप या वेबसाइट पर ज़रूर जाँच लें।",
+      "recommended_actions": [
+        "Even with low risk, verify the lender on their official app or website.",
+        "Never pay upfront fees or share OTPs for any loan offer."
+      ],
+      "recommended_actions_ta": [
+        "குறைந்த ஆபத்து என்றாலும் வங்கியின் அதிகாரப்பூர்வ ஆப்பில் சரிபார்க்கவும்.",
+        "எந்தக் கடன் சலுகைக்கும் முன்பணம் அல்லது OTP கொடுக்காதீர்கள்."
+      ],
+      "recommended_actions_hi": [
+        "कम ख़तरा होने पर भी बैंक की आधिकारिक ऐप या वेबसाइट पर जाँच करें।",
+        "किसी भी लोन ऑफ़र के लिए कभी पहले फ़ीस या OTP न दें।"
+      ],
+      "model_version": "v2.1.0-onnx",
+      "analyzed_at": "2026-12-19T10:36:47.881364+00:00",
+      "processing_mode": "onnx-runtime",
+      "transparency_note": "On-device ONNX classification identifies warning signs and cannot guarantee legitimacy. Always verify lenders independently."
+    }
+  ]
+}

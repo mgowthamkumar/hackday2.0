@@ -1,0 +1,77 @@
+{
+  "schema_version": "2.1.0",
+  "categories": [
+    {
+      "key": "advance_fee",
+      "label": "Advance Fee Loan Scam",
+      "label_ta": "முன்பணக் கடன் மோசடி",
+      "label_hi": "एडवांस फ़ीस लोन ठगी",
+      "default_severity": "high",
+      "description": "Requests an upfront processing, GST, verification, or release fee before disbursing a loan."
+    },
+    {
+      "key": "fake_approval",
+      "label": "Fake Loan Approval",
+      "label_ta": "போலி கடன் அனுமதி",
+      "label_hi": "नकली लोन मंज़ूरी",
+      "default_severity": "medium",
+      "description": "Claims instant, guaranteed, or pre-approved sanction for large sums without standard verification."
+    },
+    {
+      "key": "otp_harvesting",
+      "label": "OTP Harvesting",
+      "label_ta": "OTP திருட்டு முயற்சி",
+      "label_hi": "OTP चोरी की कोशिश",
+      "default_severity": "high",
+      "description": "Attempts to extract an OTP, ATM PIN, UPI PIN, CVV, or password."
+    },
+    {
+      "key": "identity_theft",
+      "label": "Identity Theft Attempt",
+      "label_ta": "அடையாளத் திருட்டு முயற்சி",
+      "label_hi": "पहचान पत्र चोरी की कोशिश",
+      "default_severity": "high",
+      "description": "Collects Aadhaar, PAN, selfies, card details, or bank statements over unverified chat channels."
+    },
+    {
+      "key": "phishing_link",
+      "label": "Phishing Link",
+      "label_ta": "ஆபத்தான இணைப்பு (ஃபிஷிங்)",
+      "label_hi": "ख़तरनाक फ़िशिंग लिंक",
+      "default_severity": "high",
+      "description": "Directs users to shortened URLs, lookalike banking domains, or unverified APK downloads."
+    },
+    {
+      "key": "impersonation",
+      "label": "Impersonation",
+      "label_ta": "போலி வங்கி / அரசு ஆள்மாறாட்டம்",
+      "label_hi": "नकली बैंक या सरकारी संदेश",
+      "default_severity": "high",
+      "description": "Falsely claims to represent RBI, a government scheme, or a regulated bank, often using account-block threats."
+    },
+    {
+      "key": "suspicious_ad",
+      "label": "Suspicious Loan Advertisement",
+      "label_ta": "சந்தேகத்திற்குரிய கடன் விளம்பரம்",
+      "label_hi": "संदिग्ध लोन विज्ञापन",
+      "default_severity": "medium",
+      "description": "Promotes unsolicited zero-interest or no-CIBIL instant loans with urgency pressure."
+    },
+    {
+      "key": "no_clear_indicators",
+      "label": "No Clear Fraud Indicators",
+      "label_ta": "தெளிவான மோசடி அறிகுறிகள் இல்லை",
+      "label_hi": "ठगी के स्पष्ट संकेत नहीं मिले",
+      "default_severity": "low",
+      "description": "No known scam indicators matched; independent verification is still advised."
+    },
+    {
+      "key": "unclassified",
+      "label": "Unknown / Unclassified",
+      "label_ta": "மேலும் சரிபார்ப்பு தேவை",
+      "label_hi": "आगे जाँच की सलाह है",
+      "default_severity": "medium",
+      "description": "Model confidence is below the classification threshold; further human verification recommended."
+    }
+  ]
+}

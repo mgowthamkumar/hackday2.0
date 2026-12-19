@@ -1,0 +1,40 @@
+{
+  "model_name": "LoanShield Multilingual Fraud Classifier",
+  "model_version": "v2.1.0-onnx",
+  "architecture": "Char-WB TF-IDF (2-5 ngrams, 3500 dims) + Calibrated Multinomial Logistic Regression",
+  "classes": [
+    "advance_fee",
+    "fake_approval",
+    "identity_theft",
+    "impersonation",
+    "no_clear_indicators",
+    "otp_harvesting",
+    "phishing_link",
+    "suspicious_ad"
+  ],
+  "num_features": 5000,
+  "best_regularization_C": 1.0,
+  "validation_accuracy": 0.975,
+  "validation_macro_f1": 0.9747,
+  "supported_languages": [
+    "english",
+    "tamil",
+    "tanglish",
+    "hindi",
+    "mixed"
+  ],
+  "confidence_threshold": 0.25,
+  "onnx_input_name": "tfidf_features",
+  "onnx_input_shape": [
+    "batch_size",
+    5000
+  ],
+  "onnx_input_dtype": "float32",
+  "onnx_outputs": [
+    "label",
+    "probabilities"
+  ],
+  "onnx_file": "ml/models/loanshield_classifier.onnx",
+  "tokenizer_file": "ml/models/tokenizer_vocab.json",
+  "onnx_size_kb": 195.94
+}

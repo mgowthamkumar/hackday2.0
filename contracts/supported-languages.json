@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.1.0",
+  "supported_input_languages": [
+    {
+      "code": "english",
+      "label": "English",
+      "script": "Latin",
+      "status": "supported"
+    },
+    {
+      "code": "tamil",
+      "label": "Tamil (தமிழ்)",
+      "script": "Tamil",
+      "status": "supported"
+    },
+    {
+      "code": "tanglish",
+      "label": "Tanglish (Tamil in Latin script)",
+      "script": "Latin + Tamil vocabulary",
+      "status": "supported"
+    },
+    {
+      "code": "hindi",
+      "label": "Hindi (हिन्दी)",
+      "script": "Devanagari",
+      "status": "supported"
+    },
+    {
+      "code": "mixed",
+      "label": "Mixed-Language (Tamil-English / Hindi-English)",
+      "script": "Mixed",
+      "status": "supported"
+    }
+  ],
+  "planned_languages": [
+    { "code": "telugu", "label": "Telugu", "script": "Telugu", "status": "planned" },
+    { "code": "malayalam", "label": "Malayalam", "script": "Malayalam", "status": "planned" },
+    { "code": "kannada", "label": "Kannada", "script": "Kannada", "status": "planned" }
+  ]
+}

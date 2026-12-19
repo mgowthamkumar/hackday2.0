@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LoanShield AI Analysis Contract",
+  "description": "Shared input/output schema for on-device loan-message fraud classification.",
+  "version": "2.1.0",
+  "definitions": {
+    "AnalyzeRequest": {
+      "type": "object",
+      "required": ["message"],
+      "properties": {
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "description": "Raw loan SMS or chat message pasted by the user. Never uploaded to external cloud AI."
+        },
+        "detail_depth": {
+          "type": "string",
+          "enum": ["standard", "detailed"],
+          "default": "detailed"
+        }
+      }
+    },
+    "DetectedLanguageInfo": {
+      "type": "object",
+      "required": ["code", "label", "supported"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["english", "tamil", "tanglish", "hindi", "mixed", "unsupported"]
+        },
+        "label": { "type": "string" },
+        "supported": { "type": "boolean" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "tamil_chars": { "type": "integer", "minimum": 0 },
+        "devanagari_chars": { "type": "integer", "minimum": 0 },
+        "latin_chars": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "DetectedIndicator": {
+      "type": "object",
+      "required": ["key", "label", "severity", "matched_phrases", "what_en", "what_ta", "what_hi"],
+      "properties": {
+        "key": { "type": "string" },
+        "label": { "type": "string" },
+        "label_ta": { "type": "string" },
+        "label_hi": { "type": "string" },
+        "severity": { "type": "string", "enum": ["high", "medium", "low"] },
+        "matched_phrases": { "type": "array", "items": { "type": "string" } },
+        "what_en": { "type": "string" },
+        "why_en": { "type": "string" },
+        "what_ta": { "type": "string" },
+        "why_ta": { "type": "string" },
+        "what_hi": { "type": "string" },
+        "why_hi": { "type": "string" }
+      }
+    },
+    "AnalyzeResponse": {
+      "type": "object",
+      "required": [
+        "analysis_id",
+        "detected_language",
+        "fraud_category_key",
+        "fraud_category",
+        "risk_level",
+        "risk_score",
+        "detected_indicators",
+        "highlighted_phrases",
+        "explanation_en",
+        "explanation_ta",
+        "explanation_hi",
+        "recommended_actions",
+        "model_version"
+      ],
+      "properties": {
+        "analysis_id": { "type": "string" },
+        "detected_language": { "$ref": "#/definitions/DetectedLanguageInfo" },
+        "fraud_category_key": {
+          "type": "string",
+          "enum": [
+            "advance_fee",
+            "fake_approval",
+            "otp_harvesting",
+            "identity_theft",
+            "phishing_link",
+            "impersonation",
+            "suspicious_ad",
+            "no_clear_indicators",
+            "unclassified"
+          ]
+        },
+        "fraud_category": { "type": "string" },
+        "risk_level": { "type": "string", "enum": ["high", "medium", "low"] },
+        "risk_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "detected_indicators": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/DetectedIndicator" }
+        },
+        "highlighted_phrases": { "type": "array", "items": { "type": "string" } },
+        "explanation_en": { "type": "string" },
+        "explanation_ta": { "type": "string" },
+        "explanation_hi": { "type": "string" },
+        "recommended_actions": { "type": "array", "items": { "type": "string" } },
+        "recommended_actions_ta": { "type": "array", "items": { "type": "string" } },
+        "recommended_actions_hi": { "type": "array", "items": { "type": "string" } },
+        "model_version": { "type": "string" },
+        "analyzed_at": { "type": "string", "format": "date-time" },
+        "processing_mode": {
+          "type": "string",
+          "enum": ["on-device", "onnx-runtime", "synthetic-demo"]
+        },
+        "transparency_note": { "type": "string" }
+      }
+    }
+  }
+}

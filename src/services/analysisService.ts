@@ -8,8 +8,21 @@ import {
   RiskLevel,
 } from '../types/analysis';
 import { generateAnalysisId } from '../utils/formatters';
+import { onnxWorkerClient } from './onnxWorkerClient';
 
-export const MODEL_VERSION = 'v2.1.0-local';
+export const MODEL_VERSION = 'v2.1.0-onnx';
+
+const CATEGORY_LABELS: Record<FraudCategoryKey, FraudCategory> = {
+  advance_fee: 'Advance Fee Loan Scam',
+  fake_approval: 'Fake Loan Approval',
+  otp_harvesting: 'OTP Harvesting',
+  identity_theft: 'Identity Theft Attempt',
+  phishing_link: 'Phishing Link',
+  impersonation: 'Impersonation',
+  suspicious_ad: 'Suspicious Loan Advertisement',
+  no_clear_indicators: 'No Clear Fraud Indicators',
+  unclassified: 'Unclassified — Further Verification Recommended',
+};
 
 export interface IndicatorDefinition {
   key: string;
@@ -39,7 +52,7 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
       /\b(?<!no\s)(?<!without\s)(?<!zero\s)(processing\s*fees?|registration\s*fees?|advance\s*fees?|release\s*fees?|guarantee\s*fees?|verification\s*fees?|service\s*charges?|charges?|upfront\s*fees?|pay\s*now|pay\s*first|pay\s*₹?\s*\d+|send\s*₹?\s*\d+)\b/i,
       /\b(kattanam|katnam|panam\s*anup|pay\s*pannunga|pay\s*pannu|fees?\s*kattunga|mudhal\s*kattanam|paisa\s*bhejo|fees?\s*bharo)\b/i,
       /(கட்டணம்|செயல்பாட்டு\s*கட்டணம்|பணம்\s*செலுத்த|முன்பணம்)/,
-      /(प्रोसेसिंग\s*फ़ीस|प्रोसेसिंग\s*फीस|फ़ीस|फीस|अग्रिम\s*भुगतान|पैसे\s*भेजें|चार्ज\s*दें)/,
+      /(प्रोसेसिंग\s*फ़ीस|प्रोसेसिंग\s*फीस|फ़ीस|फीस|अग्रिम\s*शुल्क|पंजीकरण\s*फ़ीस|वेरिफिकेशन\s*चार्ज|पैसे\s*भेजें)/,
     ],
     what_en: 'This message asks you to pay money before receiving a loan.',
     why_en: 'Real banks do not ask you to pay a fee upfront to release a loan.',
@@ -57,7 +70,7 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
     weight: 45,
     patterns: [
       /\b(otp|pin|mpin|upi\s*pin|atm\s*pin|cvv|password|passcode|verification\s*code)\b/i,
-      /\b(otp\s*share|otp\s*sollunga|otp\s*anuppunga|otp\s*batao|otp\s*bhejo|pin\s*share|share\s*pannunga|send\s*otp|verify\s*otp)\b/i,
+      /\b(otp\s*share|otp\s*sollunga|otp\s*anuppunga|otp\s*batao|otp\s*bhejo|pin\s*share|share\s*pannunga|send\s*otp)\b/i,
       /(ஓடிபி|கடவுச்சொல்|பாஸ்வேர்ட்|பின்\s*எண்)/,
       /(ओटीपी|पिन|पासवर्ड|सीवीवी)/,
     ],
@@ -76,10 +89,10 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
     severity: 'high',
     weight: 30,
     patterns: [
-      /\b(aadhaar|aadhar|pan\s*card|pan\s*number|card\s*number|bank\s*details|account\s*details|banking\s*credentials|kyc\s*document|kyc\s*update|selfie|id\s*photo|bank\s*statement)\b/i,
-      /\b(aadhaar\s*anup|pan\s*anup|kyc\s*pannunga|details\s*anuppunga|account\s*number\s*sollunga|aadhar\s*bhejo|pan\s*bhejo)\b/i,
+      /\b(aadhaar|aadhar|pan\s*card|pan\s*number|card\s*number|bank\s*details|account\s*details|banking\s*credentials|kyc\s*document|kyc\s*update|selfie|bank\s*statement)\b/i,
+      /\b(aadhaar\s*anup|pan\s*anup|kyc\s*pannunga|details\s*anuppunga|account\s*number\s*sollunga)\b/i,
       /(ஆதார்|பான்\s*கார்டு|வங்கி\s*விவரம்|கணக்கு\s*எண்|ஆவணம்)/,
-      /(आधार|पैन\s*कार्ड|बैंक\s*विवरण|खाता\s*संख्या|केवाईसी)/,
+      /(आधार|पैन\s*कार्ड|बैंक\s*विवरण|खाता\s*संख्या|केवाईसी|बैंक\s*स्टेटमेंट)/,
     ],
     what_en: 'This message asks for Aadhaar, PAN, card numbers, or bank details over chat.',
     why_en: 'Sending ID photos to unknown numbers can lead to identity theft.',
@@ -96,8 +109,8 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
     severity: 'high',
     weight: 28,
     patterns: [
-      /(https?:\/\/[^\s]+|www\.[^\s]+|\bbit\.ly\b|\btinyurl\.com\b|\bcutt\.ly\b|\bshorturl\.at\b|\b[a-z0-9-]+\.(?:tk|ml|ga|cf|gq|xyz|loan|click|top|com|net|in|org)\b)/i,
-      /\b(click\s*here|tap\s*here|open\s*link|download\s*app|install\s*apk|link\s*click|link\s*daba)\b/i,
+      /(https?:\/\/\S+|www\.\S+|\bbit\.ly\b|\btinyurl\.com\b|\bcutt\.ly\b|\b[a-z0-9-]+\.(?:tk|ml|ga|cf|gq|xyz|loan|click|top)\b)/i,
+      /\b(click\s*here|tap\s*here|open\s*link|download\s*app|install\s*apk|link\s*click)\b/i,
       /(லிங்க்|இணைப்பு|கிளிக்\s*செய்யவும்|ஆப்\s*நிறுவ)/,
       /(लिंक|क्लिक\s*करें|ऐप\s*डाउनलोड)/,
     ],
@@ -116,8 +129,8 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
     severity: 'high',
     weight: 28,
     patterns: [
-      /\b(account\s*will\s*be\s*blocked|account\s*suspended|bank\s*will\s*suspend|official\s*(notice|department|alert)|reserve\s*bank|rbi\s*approved|govt\s*scheme|on\s*behalf\s*of)\b/i,
-      /\b(account\s*block\s*aagum|bank\s*la\s*irundhu|rbi\s*la\s*irundhu|official\s*message|khata\s*band)\b/i,
+      /\b(account\s*will\s*be\s*blocked|account\s*suspended|bank\s*will\s*suspend|official\s*(?:notice|department|alert)|reserve\s*bank|rbi\s*approved|govt\s*scheme|on\s*behalf\s*of)\b/i,
+      /\b(account\s*block\s*aagum|bank\s*la\s*irundhu|rbi\s*la\s*irundhu|khata\s*band)\b/i,
       /(உங்கள்\s*கணக்கு\s*தடை|வங்கி\s*அதிகாரி|அரசு\s*திட்டம்|ஆர்பிஐ)/,
       /(खाता\s*बंद|बैंक\s*अधिकारी|सरकारी\s*योजना|आरबीआई)/,
     ],
@@ -136,10 +149,10 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
     severity: 'medium',
     weight: 22,
     patterns: [
-      /\b(guaranteed\s*approval|100%\s*approval|instant\s*loan|pre-?approved|no\s*cibil|without\s*documents|no\s*documents|zero\s*interest|within\s*\d+\s*minutes?|₹?\s*\d[\d,]*\s*(lakh|lakhs|crore|crores)|5,00,000|500000)\b/i,
-      /\b(loan\s*approve\s*aagiduchu|loan\s*sanction\s*aagiduchu|instant\s*loan|udane\s*loan|confirm\s*loan|samdiyom|turant\s*loan|bina\s*kagaz)\b/i,
+      /\b(guaranteed\s*approval|100%\s*approval|instant\s*loan|pre-?approved|no\s*cibil|without\s*documents|no\s*documents|zero\s*interest|within\s*\d+\s*minutes?|₹?\s*\d[\d,]*\s*(?:lakh|lakhs|crore|crores)|5,00,000|500000)\b/i,
+      /\b(loan\s*approve\s*aagiduchu|loan\s*sanction\s*aagiduchu|udane\s*loan|confirm\s*loan|samdiyom)\b/i,
       /(உடனடி\s*கடன்|உறுதியான\s*அனுமதி|ஆவணம்\s*இல்லாமல்|லட்சம்\s*கடன்)/,
-      /(तुरंत\s*लोन|गारंटीड\s*लोन|बिना\s*दस्तावेज़|लाख\s*का\s*लोन|मंज़ूर)/,
+      /(तुरंत\s*लोन|गारंटीड|बिना\s*दस्तावेज़|बिना\s*कागज़ात|लाख\s*का|पक्का\s*लोन)/,
     ],
     what_en: 'This message promises an instant, guaranteed loan with little or no checks.',
     why_en: 'Genuine banks always verify your details before approving a loan.',
@@ -156,7 +169,7 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
     severity: 'medium',
     weight: 18,
     patterns: [
-      /\b(urgent|immediately|today\s*only|last\s*chance|act\s*now|hurry|limited\s*offer|expires?\s*today|within\s*\d+\s*(min|minutes|hrs|hours)|blocked)\b/i,
+      /\b(urgent|immediately|today\s*only|last\s*chance|act\s*now|hurry|limited\s*offer|blocked)\b/i,
       /\b(udane|ippove|seekiram|last\s*chance|time\s*illa|turant|abhi|jaldi)\b/i,
       /(உடனே|அவசரம்|இன்று\s*மட்டுமே|கடைசி\s*வாய்ப்பு)/,
       /(तुरंत|अति\s*आवश्यक|आज\s*ही|आखिरी\s*मौका|जल्दी)/,
@@ -171,19 +184,23 @@ export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
 ];
 
 export function detectLanguage(text: string): DetectedLanguageInfo {
-  const tamilChars = (text.match(/[\u0B80-\u0BFF]/g) || []).length;
-  const devanagariChars = (text.match(/[\u0900-\u097F]/g) || []).length;
-  const latinChars = (text.match(/[A-Za-z]/g) || []).length;
+  const cleaned = (text || '').trim();
+  const tamilChars = (cleaned.match(/[\u0B80-\u0BFF]/g) || []).length;
+  const devanagariChars = (cleaned.match(/[\u0900-\u097F]/g) || []).length;
+  const latinChars = (cleaned.match(/[A-Za-z]/g) || []).length;
 
   const hasTamil = tamilChars > 0;
   const hasHindi = devanagariChars > 0;
   const hasLatin = latinChars > 0;
-  const hasOtherUnsupported = /[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF]/.test(text);
+  const hasUnsupported = /[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF\u0600-\u06FF]/.test(cleaned);
 
   const tanglishMarkers =
-    /\b(vanakkam|ungal|unga|aagiduchu|pannunga|pannu|anuppunga|sollunga|kattanam|katnam|panam|kadan|udane|ippove|seekiram|kattunga|venumna|samdiyom|sammadi|evlo|evla|romba|ellarum|enna|yaar|thadai|aagum|irundhu)\b/i;
+    /\b(vanakkam|ungal|unga|aagiduchu|pannunga|pannu|anuppunga|sollunga|kattanam|katnam|panam|kadan|udane|ippove|seekiram|kattunga|venumna|samdiyom|sammadi|evlo|evla|romba|ellarum|enna|yaar|thadai|aagum|irundhu|kidaikkum|anuppu|vaanga)\b/i;
 
-  if (hasOtherUnsupported && !hasTamil && !hasHindi) {
+  const hinglishMarkers =
+    /\b(aapka|aapko|turant|abhi|jaldi|paisa|paise|bhejo|bhejein|bharo|bharein|khata|band|ho\s+jayega|manzoor|kist|bina|kagaz|batao|batayein|kripya)\b/i;
+
+  if (hasUnsupported && !hasTamil && !hasHindi) {
     return {
       code: 'unsupported',
       label: 'Unsupported script',
@@ -197,7 +214,7 @@ export function detectLanguage(text: string): DetectedLanguageInfo {
   if ((hasTamil && hasLatin) || (hasHindi && hasLatin) || (hasTamil && hasHindi)) {
     return {
       code: 'mixed',
-      label: hasTamil ? 'Mixed Tamil–English' : 'Mixed Hindi–English',
+      label: hasTamil ? 'Mixed Tamil-English' : 'Mixed Hindi-English',
       supported: true,
       confidence: 0.94,
       tamil_chars: tamilChars,
@@ -227,12 +244,23 @@ export function detectLanguage(text: string): DetectedLanguageInfo {
       latin_chars: latinChars,
     };
   }
-  if (hasLatin && tanglishMarkers.test(text)) {
+  if (hasLatin && tanglishMarkers.test(cleaned)) {
     return {
       code: 'tanglish',
       label: 'Tanglish (Tamil in English script)',
       supported: true,
-      confidence: 0.87,
+      confidence: 0.88,
+      tamil_chars: tamilChars,
+      devanagari_chars: devanagariChars,
+      latin_chars: latinChars,
+    };
+  }
+  if (hasLatin && hinglishMarkers.test(cleaned)) {
+    return {
+      code: 'mixed',
+      label: 'Mixed Hindi-English (Hinglish)',
+      supported: true,
+      confidence: 0.85,
       tamil_chars: tamilChars,
       devanagari_chars: devanagariChars,
       latin_chars: latinChars,
@@ -249,47 +277,93 @@ export function detectLanguage(text: string): DetectedLanguageInfo {
   };
 }
 
-function classifyFraudCategory(
-  detectedKeys: Set<string>,
-  score: number,
-  text: string
-): { key: FraudCategoryKey; category: FraudCategory; confidence?: number } {
-  if (detectedKeys.size === 0 || score === 0) {
-    return { key: 'no_clear_indicators', category: 'No Clear Fraud Indicators', confidence: 0.88 };
-  }
-  if (detectedKeys.has('otp')) {
-    return { key: 'otp_harvesting', category: 'OTP Harvesting', confidence: Math.min(0.96, 0.72 + score / 400) };
-  }
-  if (detectedKeys.has('upfront')) {
-    return { key: 'advance_fee', category: 'Advance Fee Loan Scam', confidence: Math.min(0.96, 0.74 + score / 400) };
-  }
-  if (detectedKeys.has('personal')) {
-    return { key: 'identity_theft', category: 'Identity Theft Attempt', confidence: Math.min(0.92, 0.68 + score / 400) };
-  }
-  if (detectedKeys.has('impersonation')) {
-    return { key: 'impersonation', category: 'Impersonation', confidence: Math.min(0.91, 0.66 + score / 400) };
-  }
-  if (detectedKeys.has('url')) {
-    return { key: 'phishing_link', category: 'Phishing Link', confidence: Math.min(0.9, 0.66 + score / 400) };
-  }
-  if (detectedKeys.has('unrealistic')) {
-    const isApprovalClaim =
-      /\b(approved|sanctioned|aagiduchu|pre-?approved|congratulations)\b/i.test(text) ||
-      /(அனுமதி|मंज़ूर)/.test(text);
-    if (isApprovalClaim) {
-      return { key: 'fake_approval', category: 'Fake Loan Approval', confidence: 0.78 };
+export function extractIndicators(text: string): {
+  indicators: DetectedIndicator[];
+  highlightedPhrases: string[];
+  indicatorScore: number;
+} {
+  const detected: DetectedIndicator[] = [];
+  const highlighted = new Set<string>();
+  let score = 0;
+
+  for (const def of INDICATOR_DEFINITIONS) {
+    const matchedPhrases: string[] = [];
+    for (const pattern of def.patterns) {
+      const globalRe = new RegExp(
+        pattern.source,
+        pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
+      );
+      let m: RegExpExecArray | null;
+      while ((m = globalRe.exec(text)) !== null) {
+        if (m[0]) {
+          const prefix = text.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
+          const negated =
+            def.key === 'upfront' &&
+            /\b(no|without|zero)\s+(?:any\s+|upfront\s+|advance\s+)?$/.test(prefix);
+          if (!negated) {
+            matchedPhrases.push(m[0]);
+            highlighted.add(m[0]);
+          }
+        }
+        if (m.index === globalRe.lastIndex) globalRe.lastIndex++;
+      }
     }
-    return { key: 'suspicious_ad', category: 'Suspicious Loan Advertisement', confidence: 0.72 };
+
+    if (matchedPhrases.length > 0) {
+      score += def.weight;
+      detected.push({
+        key: def.key,
+        label: def.label,
+        label_ta: def.label_ta,
+        label_hi: def.label_hi,
+        severity: def.severity,
+        matched_phrases: Array.from(new Set(matchedPhrases)),
+        what_en: def.what_en,
+        why_en: def.why_en,
+        what_ta: def.what_ta,
+        why_ta: def.why_ta,
+        what_hi: def.what_hi,
+        why_hi: def.why_hi,
+      });
+    }
   }
-  return { key: 'unclassified', category: 'Unclassified — Further Verification Recommended' };
+
+  return {
+    indicators: detected,
+    highlightedPhrases: Array.from(highlighted),
+    indicatorScore: Math.min(100, score),
+  };
+}
+
+/**
+ * Exact port of ml/training/indicators.py -> compute_risk_assessment
+ */
+export function computeRiskAssessment(
+  categoryKey: FraudCategoryKey,
+  modelConfidence: number,
+  indicatorScore: number
+): { riskLevel: RiskLevel; riskScore: number } {
+  if (categoryKey === 'no_clear_indicators' && indicatorScore === 0) {
+    const score = Math.max(0, Math.min(20, Math.trunc((1.0 - modelConfidence) * 25)));
+    return { riskLevel: 'low', riskScore: score };
+  }
+
+  const mlComponent =
+    categoryKey !== 'no_clear_indicators' ? Math.round(modelConfidence * 40) : 0;
+  const combined = Math.min(
+    100,
+    Math.max(indicatorScore, Math.round(0.75 * indicatorScore + 0.65 * mlComponent))
+  );
+  if (combined >= 65) return { riskLevel: 'high', riskScore: combined };
+  if (combined >= 30) return { riskLevel: 'medium', riskScore: combined };
+  return { riskLevel: 'low', riskScore: combined };
 }
 
 function buildExplanations(
   key: FraudCategoryKey,
-  riskLevel: RiskLevel,
-  indicators: DetectedIndicator[]
+  riskLevel: RiskLevel
 ): { en: string; ta: string; hi: string } {
-  if (indicators.length === 0) {
+  if (key === 'no_clear_indicators') {
     return {
       en: 'No common warning signs were found in this message. Still, always check the lender on their official app or website before acting.',
       ta: 'இந்தச் செய்தியில் பொதுவான மோசடி அறிகுறிகள் எதுவும் தெரியவில்லை. ஆனாலும் வங்கியின் அதிகாரப்பூர்வ ஆப் அல்லது தளத்தில் உறுதிப்படுத்தவும்.',
@@ -308,6 +382,13 @@ function buildExplanations(
       en: 'This message asks for an OTP, PIN, or secret code. Real banks never ask you to share these codes.',
       ta: 'உங்கள் OTP அல்லது PIN எண்ணைப் பகிரக் கேட்கிறது. உண்மையான வங்கிகள் இதை ஒருபோதும் கேட்காது.',
       hi: 'यह संदेश आपसे OTP या PIN माँग रहा है। असली बैंक कभी भी आपका OTP या PIN नहीं पूछते।',
+    };
+  }
+  if (key === 'unclassified') {
+    return {
+      en: 'The model could not classify this message with high confidence. Please verify the sender independently before acting.',
+      ta: 'இந்தச் செய்தியை உறுதியாக வகைப்படுத்த முடியவில்லை. செயல்படும் முன் வங்கியில் நேரடியாகச் சரிபார்க்கவும்.',
+      hi: 'मॉडल इस संदेश की पूरी पुष्टि नहीं कर सका। आगे बढ़ने से पहले सीधे बैंक से जाँच करें।',
     };
   }
   if (riskLevel === 'high') {
@@ -334,7 +415,7 @@ function buildRecommendedActions(key: FraudCategoryKey, riskLevel: RiskLevel): {
       en: [
         'Never share your OTP, UPI PIN, or ATM PIN with anyone.',
         'If you already shared a code, call your bank immediately.',
-        'Verify any loan message on your bank’s official app.',
+        "Verify any loan message on your bank's official app.",
       ],
       ta: [
         'OTP, UPI PIN அல்லது ATM PIN-ஐ யாரிடமும் பகிராதீர்கள்.',
@@ -372,7 +453,7 @@ function buildRecommendedActions(key: FraudCategoryKey, riskLevel: RiskLevel): {
       en: [
         'Do not click links or install apps sent in this message.',
         'Do not send Aadhaar, PAN, or bank card details over chat.',
-        'Verify the offer directly through the bank’s official number or branch.',
+        "Verify the offer directly through the bank's official number or branch.",
       ],
       ta: [
         'செய்தியில் உள்ள இணைப்புகளைத் தொடாதீர்கள்; செயலிகளை நிறுவாதீர்கள்.',
@@ -402,125 +483,70 @@ function buildRecommendedActions(key: FraudCategoryKey, riskLevel: RiskLevel): {
   };
 }
 
-function runLocalAnalysis(
-  rawText: string,
-  processingMode: 'on-device' | 'synthetic-demo' = 'on-device'
-): AnalysisResult {
-  const text = rawText.replace(/\s+/g, ' ').trim();
+export interface AnalyzeMessageWithSignalOptions extends AnalyzeOptions {
+  signal?: AbortSignal;
+}
+
+/**
+ * Primary browser analysis service using Developer 1's ONNX model inside a Web Worker.
+ * Original messages never leave the device.
+ */
+export async function analyzeMessage(
+  message: string,
+  options: AnalyzeMessageWithSignalOptions = {}
+): Promise<AnalysisResult> {
+  const text = (message || '').replace(/\s+/g, ' ').trim();
   const detectedLanguage = detectLanguage(text);
-  const detectedIndicators: DetectedIndicator[] = [];
-  const highlightedSet = new Set<string>();
-  let score = 0;
-
-  for (const def of INDICATOR_DEFINITIONS) {
-    const matchedPhrases: string[] = [];
-    for (const pattern of def.patterns) {
-      const globalRe = new RegExp(
-        pattern.source,
-        pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
-      );
-      let m: RegExpExecArray | null;
-      while ((m = globalRe.exec(text)) !== null) {
-        if (m[0]) {
-          const prefix = text.slice(Math.max(0, m.index - 22), m.index).toLowerCase();
-          const negated =
-            def.key === 'upfront' &&
-            /\b(no|without|zero)\s+(?:any\s+|upfront\s+|advance\s+)?$/.test(prefix);
-          if (!negated) {
-            matchedPhrases.push(m[0]);
-            highlightedSet.add(m[0]);
-          }
-        }
-        if (m.index === globalRe.lastIndex) globalRe.lastIndex++;
-      }
-    }
-
-    if (matchedPhrases.length > 0) {
-      score += def.weight;
-      detectedIndicators.push({
-        key: def.key,
-        label: def.label,
-        label_ta: def.label_ta,
-        label_hi: def.label_hi,
-        severity: def.severity,
-        matched_phrases: Array.from(new Set(matchedPhrases)),
-        what_en: def.what_en,
-        why_en: def.why_en,
-        what_ta: def.what_ta,
-        why_ta: def.why_ta,
-        what_hi: def.what_hi,
-        why_hi: def.why_hi,
-      });
-    }
+  if (!detectedLanguage.supported) {
+    throw new Error('Unsupported language or script.');
   }
 
-  const riskScore = Math.min(100, score);
-  let riskLevel: RiskLevel = 'low';
-  if (riskScore >= 65) riskLevel = 'high';
-  else if (riskScore >= 30) riskLevel = 'medium';
+  const mlOut = await onnxWorkerClient.analyze(text, options.signal);
+  const { indicators, highlightedPhrases, indicatorScore } = extractIndicators(text);
 
-  const detectedKeys = new Set(detectedIndicators.map((i) => i.key));
-  const { key, category, confidence } = classifyFraudCategory(detectedKeys, riskScore, text);
-  const explanations = buildExplanations(key, riskLevel, detectedIndicators);
-  const actions = buildRecommendedActions(key, riskLevel);
+  let categoryKey = mlOut.categoryKey as FraudCategoryKey;
+  const confidence = mlOut.confidence;
+
+  // Match ml/export/infer_onnx.py fallback if explicit high-severity indicators triggered
+  if (categoryKey === 'no_clear_indicators' && indicatorScore >= 38 && indicators.length > 0) {
+    const indToCat: Record<string, FraudCategoryKey> = {
+      otp: 'otp_harvesting',
+      upfront: 'advance_fee',
+      personal: 'identity_theft',
+      impersonation: 'impersonation',
+      url: 'phishing_link',
+    };
+    categoryKey = indToCat[indicators[0].key] || 'unclassified';
+  }
+
+  const { riskLevel, riskScore } = computeRiskAssessment(categoryKey, confidence, indicatorScore);
+  const explanations = buildExplanations(categoryKey, riskLevel);
+  const actions = buildRecommendedActions(categoryKey, riskLevel);
 
   return {
     analysis_id: generateAnalysisId(),
     detected_language: detectedLanguage,
-    fraud_category_key: key,
-    fraud_category: category,
+    fraud_category_key: categoryKey,
+    fraud_category: CATEGORY_LABELS[categoryKey] || 'Unclassified — Further Verification Recommended',
     risk_level: riskLevel,
     risk_score: riskScore,
     confidence,
-    detected_indicators: detectedIndicators,
-    highlighted_phrases: Array.from(highlightedSet),
+    detected_indicators: indicators,
+    highlighted_phrases: highlightedPhrases,
     explanation_en: explanations.en,
     explanation_ta: explanations.ta,
     explanation_hi: explanations.hi,
     recommended_actions: actions.en,
     recommended_actions_ta: actions.ta,
     recommended_actions_hi: actions.hi,
-    model_version: MODEL_VERSION,
+    model_version: mlOut.modelVersion || MODEL_VERSION,
     analyzed_at: new Date().toISOString(),
-    processing_mode: processingMode,
+    processing_mode: 'onnx-runtime',
+    inference_ms: mlOut.inferenceMs,
     message: text,
     transparency_note:
-      'On-device analysis identifies warning signs using local rules. Always verify lenders independently.',
+      'On-device ONNX classification identifies warning signs and cannot guarantee legitimacy. Always verify lenders independently.',
   };
-}
-
-export async function analyzeMessage(
-  message: string,
-  options: AnalyzeOptions = {}
-): Promise<AnalysisResult> {
-  const apiUrl = import.meta.env.VITE_ANALYSIS_API_URL as string | undefined;
-
-  if (apiUrl && options.mode !== 'local' && options.mode !== 'demo') {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 5000);
-    try {
-      const res = await fetch(`${apiUrl.replace(/\/$/, '')}/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
-        signal: controller.signal,
-      });
-      if (res.ok) {
-        const data = (await res.json()) as AnalysisResult;
-        return {
-          ...data,
-          processing_mode: 'backend-api',
-          message,
-        };
-      }
-    } catch {
-      // Fall back cleanly to on-device engine
-    } finally {
-      window.clearTimeout(timeout);
-    }
-  }
-
-  return runLocalAnalysis(message, options.mode === 'demo' ? 'synthetic-demo' : 'on-device');
 }
 
 export interface SyntheticSample {
