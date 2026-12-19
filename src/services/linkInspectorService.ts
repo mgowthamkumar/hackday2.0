@@ -2,19 +2,17 @@ import { LinkInspectionResult, LinkWarning, RiskLevel } from '../types/analysis'
 
 const SHORTENERS = new Set([
   'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'rb.gy',
-  'cutt.ly', 'shorturl.at', 'tiny.cc', 'rebrand.ly', 'bl.ink', 'lnkd.in', 'soo.gd',
-  's.id', 't.ly', 'v.gd', 'x.co', 'cli.re', 'clck.ru', 'db.tt', 'qr.ae', 'adf.ly',
+  'cutt.ly', 'shorturl.at', 'tiny.cc', 'rebrand.ly', 'bl.ink', 'lnkd.in',
 ]);
 
 const SUSPICIOUS_TLDS = new Set([
-  'tk', 'ml', 'ga', 'cf', 'gq', 'zip', 'mov', 'top', 'xyz', 'work', 'cam', 'ftp',
-  'loan', 'click', 'link', 'country', 'kim', 'host', 'cyou', 'sbs', 'cfd', 'buzz', 'rest',
+  'tk', 'ml', 'ga', 'cf', 'gq', 'zip', 'mov', 'top', 'xyz', 'work', 'cam',
+  'loan', 'click', 'link', 'country', 'kim', 'host', 'cyou', 'sbs', 'cfd', 'buzz',
 ]);
 
 const BRANDS = [
-  'paypal', 'bank of america', 'wellsfargo', 'wells fargo', 'rbi', 'reserve bank of india',
-  'google', 'microsoft', 'apple', 'amazon', 'netflix', 'whatsapp', 'instagram', 'facebook',
-  'sbi', 'hdfc', 'icici', 'axis bank', 'kotak', 'idbi', 'bank', 'government', 'govt', 'official',
+  'paypal', 'rbi', 'reserve bank of india', 'google', 'microsoft', 'apple', 'amazon',
+  'whatsapp', 'sbi', 'hdfc', 'icici', 'axis bank', 'kotak', 'bank', 'government', 'govt',
 ];
 
 function normalizeLookalike(s: string): string {
@@ -24,7 +22,7 @@ function normalizeLookalike(s: string): string {
 function effectiveDomain(host: string): string {
   const labels = host.split('.');
   if (labels.length <= 2) return host;
-  const secondLevel = new Set(['co', 'com', 'org', 'net', 'gov', 'ac', 'edu', 'firm', 'gen', 'res', 'in']);
+  const secondLevel = new Set(['co', 'com', 'org', 'net', 'gov', 'ac', 'edu', 'in']);
   if (secondLevel.has(labels[labels.length - 2]) && labels.length >= 3) {
     return labels.slice(-3).join('.');
   }
@@ -39,13 +37,13 @@ export function extractUrlsFromText(text: string): string[] {
   return matches ? Array.from(new Set(matches)) : [];
 }
 
-export function inspectUrl(rawUrl: string): { result?: LinkInspectionResult; error?: string } {
+export function inspectUrl(rawUrl: string): { result?: LinkInspectionResult; errorKey?: 'empty' | 'invalid' } {
   const input = rawUrl.trim();
-  if (!input) return { error: 'Please enter a URL to inspect.' };
+  if (!input) return { errorKey: 'empty' };
 
   let candidate = input;
   if (!/^https?:\/\//i.test(candidate) && !/^[\w-]+(\.[^\s/:]+)+/.test(candidate)) {
-    return { error: 'Enter a valid URL (for example, https://example.com or a domain name).' };
+    return { errorKey: 'invalid' };
   }
   if (!/^https?:\/\//i.test(candidate)) {
     candidate = `http://${candidate}`;
@@ -55,7 +53,7 @@ export function inspectUrl(rawUrl: string): { result?: LinkInspectionResult; err
   try {
     parsed = new URL(candidate);
   } catch {
-    return { error: 'The entered URL could not be parsed. Please check its format.' };
+    return { errorKey: 'invalid' };
   }
 
   const protocol = parsed.protocol.replace(':', '');
@@ -66,160 +64,148 @@ export function inspectUrl(rawUrl: string): { result?: LinkInspectionResult; err
   const hasCredentials = parsed.username !== '' || parsed.password !== '';
 
   const warnings: LinkWarning[] = [];
-  const add = (label: string, detail: string, severity: RiskLevel, weight: number) =>
-    warnings.push({ label, detail, severity, weight });
+  const add = (w: LinkWarning) => warnings.push(w);
 
-  const isIPv4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(host);
-  const isIPv6 = host.startsWith('[') || host.includes(':');
-  if (isIPv4 || isIPv6) {
-    add(
-      'IP-address-based URL',
-      'The address uses a raw IP instead of a domain name, which can obscure the real destination.',
-      'medium',
-      40
-    );
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(host) || host.startsWith('[') || host.includes(':')) {
+    add({
+      key: 'ip',
+      label: 'Uses numbers (IP address) instead of a website name',
+      label_ta: 'பெயருக்குப் பதிலாக எண்கள் (IP முகவரி) உள்ளது',
+      label_hi: 'वेबसाइट नाम की जगह नंबर (IP पता) है',
+      detail: 'Scam links often hide behind raw numbers so you cannot recognize the website.',
+      detail_ta: 'உண்மையான தளத்தை மறைக்க எண்களைப் பயன்படுத்துவார்கள்.',
+      detail_hi: 'असली वेबसाइट छुपाने के लिए अक्सर सीधे नंबरों का उपयोग किया जाता है।',
+      severity: 'medium',
+      weight: 40,
+    });
   }
 
   const hostNoWww = host.replace(/^www\./, '');
-  const isShortener =
-    SHORTENERS.has(hostNoWww) || [...SHORTENERS].some((s) => host === s || host.endsWith(`.${s}`));
-  if (isShortener) {
-    add(
-      'URL shortener detected',
-      'The link uses a shortening service, which hides the true destination without resolving it.',
-      'medium',
-      30
-    );
+  if (SHORTENERS.has(hostNoWww) || [...SHORTENERS].some((s) => host === s || host.endsWith(`.${s}`))) {
+    add({
+      key: 'shortener',
+      label: 'Shortened link hides the real destination',
+      label_ta: 'குறுக்கிய இணைப்பு உண்மையான தளத்தை மறைக்கிறது',
+      label_hi: 'छोटा लिंक असली वेबसाइट को छुपाता है',
+      detail: 'Short links do not show where they actually take you until clicked.',
+      detail_ta: 'இதைத் தொடும் வரை எந்தத் தளத்திற்குப் போகும் என்பது தெரியாது.',
+      detail_hi: 'क्लिक करने से पहले यह पता नहीं चलता कि यह किस वेबसाइट पर ले जाएगा।',
+      severity: 'medium',
+      weight: 30,
+    });
   }
 
   const tld = host.split('.').pop() || '';
   if (SUSPICIOUS_TLDS.has(tld)) {
-    add(
-      'Unusual or high-risk TLD',
-      `The domain uses ".${tld}", a top-level domain frequently seen in unsolicited scam links.`,
-      'medium',
-      20
-    );
+    add({
+      key: 'tld',
+      label: `Unusual domain ending (.${tld})`,
+      label_ta: `வழக்கத்திற்கு மாறான இணைய முடிவு (.${tld})`,
+      label_hi: `असामान्य वेबसाइट अंत (.${tld})`,
+      detail: `Links ending in ".${tld}" are frequently used in temporary scam websites.`,
+      detail_ta: `".${tld}" போன்ற முடிவுகள் தற்காலிக மோசடி தளங்களில் அதிகம் பயன்படும்.`,
+      detail_hi: `".${tld}" जैसे पते अस्थायी नकली वेबसाइटों में ज़्यादा इस्तेमाल होते हैं।`,
+      severity: 'medium',
+      weight: 20,
+    });
   }
 
   const eff = effectiveDomain(host);
   for (const brand of BRANDS) {
-    const brandLower = brand.toLowerCase();
-    if (host.includes(brandLower)) {
-      const effNoWww = eff.replace(/^www\./, '');
-      if (!effNoWww.startsWith(brandLower)) {
-        add(
-          'Lookalike domain pattern',
-          `The term "${brand}" appears in the URL, but the registered domain "${eff}" does not belong to an official domain.`,
-          'high',
-          35
-        );
+    if (host.includes(brand)) {
+      if (!eff.replace(/^www\./, '').startsWith(brand)) {
+        add({
+          key: 'lookalike',
+          label: `Imitates a trusted name ("${brand}")`,
+          label_ta: `நம்பகமான பெயரைப் போலத் தோன்றுகிறது ("${brand}")`,
+          label_hi: `भरोसेमंद नाम की नकल ("${brand}")`,
+          detail: `Uses "${brand}" inside the address, but "${eff}" is not the official domain.`,
+          detail_ta: `முகவரியில் "${brand}" இருந்தாலும் "${eff}" அதிகாரப்பூர்வ தளம் அல்ல.`,
+          detail_hi: `पते में "${brand}" लिखा है, लेकिन "${eff}" आधिकारिक वेबसाइट नहीं है।`,
+          severity: 'high',
+          weight: 35,
+        });
         break;
       }
-    } else if (normalizeLookalike(host).includes(normalizeLookalike(brandLower)) && !host.includes(brandLower)) {
-      add(
-        'Lookalike / misleading characters',
-        `The hostname resembles "${brand}" using visually similar character substitutions.`,
-        'medium',
-        35
-      );
+    } else if (normalizeLookalike(host).includes(normalizeLookalike(brand)) && !host.includes(brand)) {
+      add({
+        key: 'homoglyph',
+        label: `Spelling trick resembling "${brand}"`,
+        label_ta: `"${brand}" போல எழுத்து மாற்றம்`,
+        label_hi: `"${brand}" से मिलती-जुलती गलत वर्तनी`,
+        detail: 'Uses lookalike letters or digits to imitate a known brand.',
+        detail_ta: 'அறிந்த பெயரைப் போலக் காட்ட ஒத்த எழுத்துக்களைப் பயன்படுத்துகிறது.',
+        detail_hi: 'ब्रांड जैसा दिखने के लिए मिलते-जुलते अक्षरों या अंकों का उपयोग किया गया है।',
+        severity: 'medium',
+        weight: 35,
+      });
       break;
     }
   }
 
   const labels = host.split('.');
   const subdomainCount = Math.max(0, labels.length - 2);
-  if (subdomainCount > 3) {
-    add(
-      'Excessive subdomains',
-      `The hostname contains ${subdomainCount} subdomain levels, which can hide the real registered domain.`,
-      'low',
-      15
-    );
-  }
-
-  const suspiciousSubs = ['login', 'secure', 'verify', 'account', 'update', 'signin', 'auth', 'wallet', 'banking', 'claim', 'kyc'];
+  const suspiciousSubs = ['login', 'secure', 'verify', 'account', 'update', 'kyc', 'claim'];
   if (labels.slice(0, -2).some((l) => suspiciousSubs.includes(l))) {
-    add(
-      'Phishing-style subdomain keywords',
-      'A subdomain contains sensitive action words (such as login, verify, secure, or kyc).',
-      'medium',
-      20
-    );
-  }
-
-  if (host.includes('xn--')) {
-    add(
-      'Punycode / encoded domain',
-      'The domain uses punycode ("xn--"), which can disguise international characters to look like trusted brands.',
-      'medium',
-      30
-    );
-  }
-
-  if (/[^\x00-\x7F]/.test(host)) {
-    add(
-      'Non-ASCII / mixed-script hostname',
-      'The domain contains non-ASCII characters, which may indicate homoglyph impersonation.',
-      'medium',
-      30
-    );
+    add({
+      key: 'subdomain',
+      label: 'Action words like "login" or "kyc" in subdomain',
+      label_ta: 'முகவரியில் "login" அல்லது "kyc" போன்ற சொற்கள்',
+      label_hi: 'पते में "login" या "kyc" जैसे शब्द',
+      detail: 'Fake sites add words like verify or kyc to look official.',
+      detail_ta: 'அதிகாரப்பூர்வ தளம் போலக் காட்ட kyc அல்லது verify எனச் சேர்ப்பார்கள்.',
+      detail_hi: 'असली दिखने के लिए पते में verify या kyc जैसे शब्द जोड़े जाते हैं।',
+      severity: 'medium',
+      weight: 20,
+    });
   }
 
   if (hasCredentials) {
-    add(
-      'Embedded userinfo before @',
-      'The URL includes credentials or text before "@", a classic trick to disguise the real host.',
-      'high',
-      40
-    );
+    add({
+      key: 'userinfo',
+      label: 'Contains hidden "@" redirect trick',
+      label_ta: '"@" குறியீட்டுடன் கூடிய குழப்பமான முகவரி',
+      label_hi: 'पते में "@" वाला भ्रामक हिस्सा',
+      detail: 'Text before "@" can trick you about which website actually opens.',
+      detail_ta: '"@" குறியீட்டிற்கு முன் உள்ள பெயர் உண்மையான தளத்தை மறைக்கும்.',
+      detail_hi: '"@" से पहले लिखा हिस्सा असली वेबसाइट को छुपा सकता है।',
+      severity: 'high',
+      weight: 40,
+    });
   }
 
-  const hyphenCount = (eff.match(/-/g) || []).length;
-  if (hyphenCount > 2) {
-    add(
-      'Hyphenated domain structure',
-      'The registered domain uses multiple hyphens, common in hastily created lookalike domains.',
-      'low',
-      15
-    );
+  if ((eff.match(/-/g) || []).length > 2) {
+    add({
+      key: 'hyphens',
+      label: 'Many hyphens (-) in domain name',
+      label_ta: 'பெயரில் அதிக கோடுகள் (-) உள்ளன',
+      label_hi: 'वेबसाइट नाम में कई डैश (-) हैं',
+      detail: 'Multiple hyphens are common in newly created lookalike sites.',
+      detail_ta: 'போலி தளங்களில் பல கோடுகள் (-) பயன்படுத்தப்படும்.',
+      detail_hi: 'नकली वेबसाइटों के नाम में अक्सर कई डैश (-) होते हैं।',
+      severity: 'low',
+      weight: 15,
+    });
   }
 
   if (protocol !== 'https') {
-    add(
-      'Unencrypted HTTP protocol',
-      'The URL uses HTTP instead of HTTPS. Note: HTTPS only encrypts transit and never guarantees legitimacy.',
-      'medium',
-      25
-    );
-  }
-
-  const pct = (candidate.match(/%/g) || []).length;
-  if (pct > 5 || /%2f|%2e|%00|%3c|%2525/i.test(candidate)) {
-    add(
-      'Heavily encoded URL pattern',
-      'The URL uses unusual percent-encoding that can conceal redirects or destination paths.',
-      'medium',
-      25
-    );
+    add({
+      key: 'http',
+      label: 'Unencrypted connection (HTTP instead of HTTPS)',
+      label_ta: 'பாதுகாப்பற்ற இணைப்பு (HTTPS இல்லை)',
+      label_hi: 'असुरक्षित कनेक्शन (HTTPS नहीं है)',
+      detail: 'The link uses HTTP rather than HTTPS.',
+      detail_ta: 'இந்த இணைப்பில் HTTPS பாதுகாப்பு இல்லை.',
+      detail_hi: 'इस लिंक में HTTPS सुरक्षा नहीं है।',
+      severity: 'medium',
+      weight: 25,
+    });
   }
 
   const riskScore = Math.min(100, warnings.reduce((s, w) => s + w.weight, 0));
   let riskLevel: RiskLevel = 'low';
   if (riskScore >= 60) riskLevel = 'high';
   else if (riskScore >= 25) riskLevel = 'medium';
-
-  let explanation: string;
-  if (warnings.length === 0) {
-    explanation =
-      'No elevated structural risk indicators were detected in this URL string. This is not proof of legitimacy — verify the domain independently before visiting.';
-  } else if (riskLevel === 'high') {
-    explanation =
-      'Multiple high-risk URL characteristics were detected locally without opening the link. Do not open or enter personal details on this destination.';
-  } else {
-    explanation =
-      'Some structural characteristics warrant caution. Review the indicators below and confirm the official website independently before proceeding.';
-  }
 
   return {
     result: {
@@ -236,13 +222,6 @@ export function inspectUrl(rawUrl: string): { result?: LinkInspectionResult; err
       warnings,
       risk_score: riskScore,
       risk_level: riskLevel,
-      explanation,
-      next_steps: [
-        'Never click or open suspicious links directly from SMS or WhatsApp.',
-        'Do not enter banking credentials, Aadhaar/PAN, UPI PIN, or OTPs.',
-        'Type the lender’s official website address manually or use their verified app.',
-        'If unsolicited, delete the message and report it via Chakshu / Cybercrime portal.',
-      ],
       inspected_at: new Date().toISOString(),
     },
   };

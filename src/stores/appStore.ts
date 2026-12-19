@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import {
   AnalysisResult,
-  LanguagePreference,
   TextSizeMode,
   ThemeMode,
+  UILanguage,
 } from '../types/analysis';
 import { STORAGE_KEYS } from '../services/storageService';
 
@@ -13,15 +13,24 @@ export interface ToastItem {
   type: 'success' | 'warning' | 'error' | 'info';
 }
 
-interface LanguagePrefs {
-  interface: 'english' | 'tamil';
-  explanation: LanguagePreference;
+function readStoredUiLang(): UILanguage {
+  try {
+    const direct = localStorage.getItem(STORAGE_KEYS.UI_LANG);
+    if (direct === 'en' || direct === 'ta' || direct === 'hi') return direct;
+    const legacy = JSON.parse(localStorage.getItem(STORAGE_KEYS.LANG_PREFS) || '{}');
+    if (legacy.interface === 'tamil') return 'ta';
+    if (legacy.interface === 'hindi') return 'hi';
+    return 'en';
+  } catch {
+    return 'en';
+  }
 }
 
 function readStoredTheme(): ThemeMode {
   try {
     const val = localStorage.getItem(STORAGE_KEYS.THEME);
-    return val === 'dark' ? 'dark' : 'light';
+    if (val === 'dark' || val === 'system' || val === 'light') return val;
+    return 'light';
   } catch {
     return 'light';
   }
@@ -30,76 +39,80 @@ function readStoredTheme(): ThemeMode {
 function readStoredTextSize(): TextSizeMode {
   try {
     const val = localStorage.getItem(STORAGE_KEYS.TEXT_SIZE);
-    if (val === 'small' || val === 'large') return val;
+    if (val === 'small' || val === 'medium' || val === 'large' || val === 'xlarge') return val;
     return 'medium';
   } catch {
     return 'medium';
   }
 }
 
-function readStoredLangPrefs(): LanguagePrefs {
+function readStoredBool(key: string, fallback: boolean): boolean {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.LANG_PREFS) || '{}');
-    return {
-      interface: raw.interface === 'tamil' ? 'tamil' : 'english',
-      explanation:
-        raw.explanation === 'tamil' || raw.explanation === 'tanglish'
-          ? raw.explanation
-          : 'english',
-    };
+    const v = localStorage.getItem(key);
+    if (v === null) return fallback;
+    return v === 'true';
   } catch {
-    return { interface: 'english', explanation: 'english' };
+    return fallback;
   }
 }
 
 function readStoredSessionResult(): AnalysisResult | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEYS.SESSION_RESULT);
-    if (!raw) return null;
-    return JSON.parse(raw) as AnalysisResult;
+    return raw ? (JSON.parse(raw) as AnalysisResult) : null;
   } catch {
     return null;
   }
 }
 
-function readRetention(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEYS.RETENTION) === 'true';
-  } catch {
-    return false;
-  }
-}
-
 interface AppState {
+  uiLang: UILanguage;
   theme: ThemeMode;
   textSize: TextSizeMode;
-  langPrefs: LanguagePrefs;
+  readAloudEnabled: boolean;
+  voiceInputEnabled: boolean;
+  reducedMotion: boolean;
   retentionEnabled: boolean;
-  sidebarCollapsed: boolean;
-  mobileDrawerOpen: boolean;
   currentResult: AnalysisResult | null;
   toasts: ToastItem[];
+  setUiLang: (lang: UILanguage) => void;
   setTheme: (theme: ThemeMode) => void;
-  toggleTheme: () => void;
   setTextSize: (size: TextSizeMode) => void;
-  setLangPrefs: (prefs: Partial<LanguagePrefs>) => void;
+  setReadAloudEnabled: (enabled: boolean) => void;
+  setVoiceInputEnabled: (enabled: boolean) => void;
+  setReducedMotion: (enabled: boolean) => void;
   setRetentionEnabled: (enabled: boolean) => void;
-  setSidebarCollapsed: (collapsed: boolean) => void;
-  setMobileDrawerOpen: (open: boolean) => void;
   setCurrentResult: (result: AnalysisResult | null) => void;
   pushToast: (message: string, type?: ToastItem['type']) => void;
   dismissToast: (id: string) => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
+  uiLang: readStoredUiLang(),
   theme: readStoredTheme(),
   textSize: readStoredTextSize(),
-  langPrefs: readStoredLangPrefs(),
-  retentionEnabled: readRetention(),
-  sidebarCollapsed: false,
-  mobileDrawerOpen: false,
+  readAloudEnabled: readStoredBool(STORAGE_KEYS.READ_ALOUD, true),
+  voiceInputEnabled: readStoredBool(STORAGE_KEYS.VOICE_INPUT, true),
+  reducedMotion: readStoredBool(STORAGE_KEYS.REDUCED_MOTION, false),
+  retentionEnabled: readStoredBool(STORAGE_KEYS.RETENTION, false),
   currentResult: readStoredSessionResult(),
   toasts: [],
+
+  setUiLang: (uiLang) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.UI_LANG, uiLang);
+      localStorage.setItem(
+        STORAGE_KEYS.LANG_PREFS,
+        JSON.stringify({
+          interface: uiLang === 'ta' ? 'tamil' : uiLang === 'hi' ? 'hindi' : 'english',
+          explanation: uiLang === 'ta' ? 'tamil' : uiLang === 'hi' ? 'hindi' : 'english',
+        })
+      );
+    } catch {
+      // ignore
+    }
+    set({ uiLang });
+  },
 
   setTheme: (theme) => {
     try {
@@ -108,11 +121,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       // ignore
     }
     set({ theme });
-  },
-
-  toggleTheme: () => {
-    const next = get().theme === 'light' ? 'dark' : 'light';
-    get().setTheme(next);
   },
 
   setTextSize: (textSize) => {
@@ -124,27 +132,41 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ textSize });
   },
 
-  setLangPrefs: (partial) => {
-    const next = { ...get().langPrefs, ...partial };
+  setReadAloudEnabled: (readAloudEnabled) => {
     try {
-      localStorage.setItem(STORAGE_KEYS.LANG_PREFS, JSON.stringify(next));
+      localStorage.setItem(STORAGE_KEYS.READ_ALOUD, String(readAloudEnabled));
     } catch {
       // ignore
     }
-    set({ langPrefs: next });
+    set({ readAloudEnabled });
   },
 
-  setRetentionEnabled: (enabled) => {
+  setVoiceInputEnabled: (voiceInputEnabled) => {
     try {
-      localStorage.setItem(STORAGE_KEYS.RETENTION, enabled ? 'true' : 'false');
+      localStorage.setItem(STORAGE_KEYS.VOICE_INPUT, String(voiceInputEnabled));
     } catch {
       // ignore
     }
-    set({ retentionEnabled: enabled });
+    set({ voiceInputEnabled });
   },
 
-  setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
-  setMobileDrawerOpen: (mobileDrawerOpen) => set({ mobileDrawerOpen }),
+  setReducedMotion: (reducedMotion) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.REDUCED_MOTION, String(reducedMotion));
+    } catch {
+      // ignore
+    }
+    set({ reducedMotion });
+  },
+
+  setRetentionEnabled: (retentionEnabled) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.RETENTION, String(retentionEnabled));
+    } catch {
+      // ignore
+    }
+    set({ retentionEnabled });
+  },
 
   setCurrentResult: (result) => {
     try {

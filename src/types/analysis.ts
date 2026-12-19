@@ -1,11 +1,25 @@
+export type UILanguage = 'en' | 'ta' | 'hi';
+
 export type RiskLevel = 'high' | 'medium' | 'low';
 
 export type SupportedLanguageCode =
   | 'english'
   | 'tamil'
   | 'tanglish'
+  | 'hindi'
   | 'mixed'
   | 'unsupported';
+
+export type FraudCategoryKey =
+  | 'advance_fee'
+  | 'fake_approval'
+  | 'otp_harvesting'
+  | 'identity_theft'
+  | 'phishing_link'
+  | 'impersonation'
+  | 'suspicious_ad'
+  | 'no_clear_indicators'
+  | 'unclassified';
 
 export type KnownFraudCategory =
   | 'Advance Fee Loan Scam'
@@ -18,7 +32,6 @@ export type KnownFraudCategory =
   | 'No Clear Fraud Indicators'
   | 'Unclassified — Further Verification Recommended';
 
-// Extensible category type so future backend classifications render cleanly
 export type FraudCategory = KnownFraudCategory | (string & {});
 
 export interface DetectedLanguageInfo {
@@ -27,26 +40,30 @@ export interface DetectedLanguageInfo {
   supported: boolean;
   confidence?: number;
   tamil_chars: number;
+  devanagari_chars: number;
   latin_chars: number;
 }
 
 export interface DetectedIndicator {
   key: string;
   label: string;
+  label_ta: string;
+  label_hi: string;
   severity: RiskLevel;
   matched_phrases: string[];
   what_en: string;
   why_en: string;
-  understand_en: string;
   what_ta: string;
   why_ta: string;
-  understand_ta: string;
+  what_hi: string;
+  why_hi: string;
 }
 
 export interface AnalysisResult {
-  id?: number; // IndexedDB autoIncrement key when persisted
+  id?: number;
   analysis_id: string;
   detected_language: DetectedLanguageInfo;
+  fraud_category_key: FraudCategoryKey;
   fraud_category: FraudCategory;
   risk_level: RiskLevel;
   risk_score: number;
@@ -55,25 +72,31 @@ export interface AnalysisResult {
   highlighted_phrases: string[];
   explanation_en: string;
   explanation_ta: string;
+  explanation_hi: string;
   recommended_actions: string[];
+  recommended_actions_ta: string[];
+  recommended_actions_hi: string[];
   model_version: string;
   analyzed_at: string;
   saved_at?: string;
   processing_mode: 'on-device' | 'backend-api' | 'synthetic-demo';
-  detail_depth: 'standard' | 'detailed';
   message?: string | null;
   message_retained?: boolean;
   transparency_note: string;
 }
 
 export interface AnalyzeOptions {
-  detailDepth?: 'standard' | 'detailed';
   mode?: 'auto' | 'local' | 'demo';
 }
 
 export interface LinkWarning {
+  key: string;
   label: string;
+  label_ta: string;
+  label_hi: string;
   detail: string;
+  detail_ta: string;
+  detail_hi: string;
   severity: RiskLevel;
   weight: number;
 }
@@ -92,11 +115,8 @@ export interface LinkInspectionResult {
   warnings: LinkWarning[];
   risk_score: number;
   risk_level: RiskLevel;
-  explanation: string;
-  next_steps: string[];
   inspected_at: string;
 }
 
-export type ThemeMode = 'light' | 'dark';
-export type TextSizeMode = 'small' | 'medium' | 'large';
-export type LanguagePreference = 'english' | 'tamil' | 'tanglish';
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type TextSizeMode = 'small' | 'medium' | 'large' | 'xlarge';

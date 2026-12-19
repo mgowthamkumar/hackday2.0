@@ -1,21 +1,24 @@
-import { AnalysisResult, RiskLevel } from '../types/analysis';
+import { AnalysisResult, FraudCategoryKey, RiskLevel } from '../types/analysis';
 
 const DB_NAME = 'loanshield_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'reports';
 
 export const STORAGE_KEYS = {
+  UI_LANG: 'loanshield_ui_lang',
   RETENTION: 'loanshield_retention',
   LANG_PREFS: 'loanshield_lang_prefs',
   THEME: 'loanshield_theme',
+  READ_ALOUD: 'loanshield_read_aloud',
+  VOICE_INPUT: 'loanshield_voice_input',
+  REDUCED_MOTION: 'loanshield_reduced_motion',
+  TEXT_SIZE: 'loanshield_text_size',
+  SESSION_RESULT: 'loanshield_result',
   ONBOARDING: 'loanshield_onboarding',
-  AWARENESS_LANG: 'loanshield_awareness_lang',
   AWARENESS_PROGRESS: 'loanshield_awareness_progress',
   FEEDBACK: 'loanshield_feedback',
   NOTIFICATIONS: 'loanshield_notifications',
   OFFLINE_PREFS: 'loanshield_offline_prefs',
-  TEXT_SIZE: 'loanshield_text_size',
-  SESSION_RESULT: 'loanshield_result',
 } as const;
 
 function openDB(): Promise<IDBDatabase> {
@@ -36,10 +39,39 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
-// Normalize legacy v1 reports saved by the earlier db.js implementation into AnalysisResult
+function inferCategoryKey(category?: string, risk?: RiskLevel): FraudCategoryKey {
+  if (!category) return risk === 'low' ? 'no_clear_indicators' : 'unclassified';
+  const c = category.toLowerCase();
+  if (c.includes('advance fee')) return 'advance_fee';
+  if (c.includes('otp')) return 'otp_harvesting';
+  if (c.includes('identity')) return 'identity_theft';
+  if (c.includes('phishing')) return 'phishing_link';
+  if (c.includes('impersonation')) return 'impersonation';
+  if (c.includes('fake loan')) return 'fake_approval';
+  if (c.includes('advertisement')) return 'suspicious_ad';
+  if (c.includes('no clear')) return 'no_clear_indicators';
+  return 'unclassified';
+}
+
 export function normalizeStoredReport(raw: Record<string, unknown>): AnalysisResult {
   if (raw.analysis_id && raw.fraud_category) {
-    return raw as unknown as AnalysisResult;
+    const existing = raw as unknown as AnalysisResult;
+    return {
+      ...existing,
+      fraud_category_key:
+        existing.fraud_category_key || inferCategoryKey(existing.fraud_category, existing.risk_level),
+      explanation_hi:
+        existing.explanation_hi ||
+        'यह रिपोर्ट आपके फ़ोन पर सहेजे गए पुराने रिकॉर्ड से खोली गई है।',
+      recommended_actions_ta:
+        existing.recommended_actions_ta || [
+          'அதிகாரப்பூர்வ வங்கி ஆப் அல்லது கிளை வழியாக சரிபார்க்கவும்.',
+        ],
+      recommended_actions_hi:
+        existing.recommended_actions_hi || [
+          'हमेशा बैंक की आधिकारिक ऐप या शाखा से पुष्टि करें।',
+        ],
+    };
   }
   const categoryRaw = (raw.category as RiskLevel) || (raw.risk as RiskLevel) || 'low';
   const legacyIndicators = Array.isArray(raw.indicators)
@@ -48,14 +80,16 @@ export function normalizeStoredReport(raw: Record<string, unknown>): AnalysisRes
         .map((i) => ({
           key: String(i.key || 'indicator'),
           label: String(i.label || 'Warning Indicator'),
+          label_ta: String(i.label || 'எச்சரிக்கை அறிகுறி'),
+          label_hi: String(i.label || 'चेतावनी संकेत'),
           severity: (i.severity as RiskLevel) || 'medium',
           matched_phrases: [],
           what_en: String(i.whatEn || ''),
           why_en: String(i.whyEn || ''),
-          understand_en: String(i.understandEn || ''),
           what_ta: String(i.whatTa || ''),
           why_ta: String(i.whyTa || ''),
-          understand_ta: String(i.understandTa || ''),
+          what_hi: String(i.whatEn || ''),
+          why_hi: String(i.whyEn || ''),
         }))
     : [];
 
@@ -67,8 +101,10 @@ export function normalizeStoredReport(raw: Record<string, unknown>): AnalysisRes
       label: 'English',
       supported: true,
       tamil_chars: 0,
+      devanagari_chars: 0,
       latin_chars: 0,
     },
+    fraud_category_key: categoryRaw === 'low' ? 'no_clear_indicators' : 'unclassified',
     fraud_category:
       categoryRaw === 'low'
         ? 'No Clear Fraud Indicators'
@@ -78,18 +114,18 @@ export function normalizeStoredReport(raw: Record<string, unknown>): AnalysisRes
     detected_indicators: legacyIndicators,
     highlighted_phrases: Array.isArray(raw.highlights) ? (raw.highlights as string[]) : [],
     explanation_en:
-      String(raw.transparency || '') ||
-      'Imported from a previous local scan record.',
-    explanation_ta:
-      'முந்தைய உள்ளூர் ஆய்வில் இருந்து பெறப்பட்ட பதிவு.',
+      String(raw.transparency || '') || 'Imported from a previous local scan record.',
+    explanation_ta: 'முந்தைய உள்ளூர் ஆய்வில் இருந்து பெறப்பட்ட பதிவு.',
+    explanation_hi: 'पिछली स्थानीय जाँच से प्राप्त रिकॉर्ड।',
     recommended_actions: Array.isArray(raw.safeActions)
       ? (raw.safeActions as string[])
       : ['Verify the lender independently through official sources.'],
+    recommended_actions_ta: ['அதிகாரப்பூர்வ வழிகளில் கடன் வழங்குநரைச் சரிபார்க்கவும்.'],
+    recommended_actions_hi: ['हमेशा आधिकारिक माध्यम से ऋणदाता की पुष्टि करें।'],
     model_version: String(raw.modelVersion || 'v1.0.0'),
     analyzed_at: String(raw.analysisDate || raw.savedAt || new Date().toISOString()),
     saved_at: raw.savedAt ? String(raw.savedAt) : undefined,
     processing_mode: 'on-device',
-    detail_depth: raw.mode === 'detailed' ? 'detailed' : 'standard',
     message: typeof raw.message === 'string' ? raw.message : null,
     message_retained: Boolean(raw.messageRetained ?? raw.message),
     transparency_note:
@@ -182,7 +218,7 @@ export function clearAllLocalPreferences(): void {
     try {
       localStorage.removeItem(k);
     } catch {
-      // ignore storage errors
+      // ignore
     }
   });
   try {

@@ -3,20 +3,22 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
-  Copy,
-  FileSearch,
-  Globe2,
   Link2,
   Lock,
   Save,
   ScanSearch,
+  Share2,
   ShieldAlert,
+  Square,
+  Volume2,
 } from 'lucide-react';
+import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
+import { useSpeech } from '../hooks/useSpeech';
 import { addReport } from '../services/storageService';
 import { extractUrlsFromText } from '../services/linkInspectorService';
-import { buildTextReport, formatDateTime } from '../utils/formatters';
-import { CategoryBadge, RiskBadge } from '../components/ui/Badge';
+import { buildTextReport, downloadJson } from '../utils/formatters';
+import { RiskBadge } from '../components/ui/Badge';
 import { ScoreGauge } from '../components/ui/ScoreGauge';
 
 function renderHighlightedSegments(text: string, phrases: string[]): React.ReactNode {
@@ -28,14 +30,13 @@ function renderHighlightedSegments(text: string, phrases: string[]): React.React
   if (!escaped.length) return text;
 
   const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
-  const parts = text.split(regex);
-  return parts.map((part, i) => {
+  return text.split(regex).map((part, i) => {
     const isMatch = phrases.some((p) => p.toLowerCase() === part.toLowerCase());
     if (!isMatch) return <React.Fragment key={i}>{part}</React.Fragment>;
     return (
       <mark
         key={i}
-        className="rounded bg-[#D5851F]/22 px-1 py-0.5 font-medium text-[#5A3E2B] underline decoration-[#D5851F] decoration-2 underline-offset-2 dark:bg-[#D5851F]/30 dark:text-[#F5F0E6]"
+        className="rounded bg-[#D5851F]/25 px-1 py-0.5 font-semibold text-[#5A3E2B] underline decoration-[#D5851F] decoration-2 underline-offset-2 dark:bg-[#D5851F]/35 dark:text-[#F8F6EF]"
       >
         {part}
       </mark>
@@ -44,8 +45,11 @@ function renderHighlightedSegments(text: string, phrases: string[]): React.React
 }
 
 export const ResultsPage: React.FC = () => {
+  const { t, uiLang } = useTranslation();
   const navigate = useNavigate();
-  const { currentResult, retentionEnabled, pushToast } = useAppStore();
+  const { currentResult, retentionEnabled, readAloudEnabled, pushToast } = useAppStore();
+  const { canSpeak, speaking, speak, stopSpeaking } = useSpeech(uiLang);
+
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -57,41 +61,88 @@ export const ResultsPage: React.FC = () => {
 
   if (!currentResult) {
     return (
-      <div className="editorial-card mx-auto max-w-2xl p-10 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--bg-cream)] text-[#5A3E2B] dark:text-[#D8C7AE]">
-          <FileSearch className="h-7 w-7" />
-        </div>
-        <h1 className="mt-4 font-editorial text-2xl font-semibold text-[#5A3E2B] dark:text-[#F5F0E6]">
-          No Active Analysis Report
+      <div className="app-card mx-auto max-w-xl p-8 text-center">
+        <h1 className="font-editorial text-2xl text-[#5A3E2B] dark:text-[#F8F6EF]">
+          {t.results.noReportTitle}
         </h1>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          Run a message scan first, or open a saved report from Detection History.
-        </p>
+        <p className="mt-2 text-sm text-[var(--text-muted)]">{t.results.noReportDesc}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/scanner"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#87A96B] px-5 py-2.5 text-sm font-semibold text-[#242B23]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#87A96B] px-5 py-3 text-sm font-bold text-[#252A22]"
           >
             <ScanSearch className="h-4 w-4" />
-            Go to Scanner
+            <span>{t.results.goToScanner}</span>
           </Link>
           <Link
             to="/history"
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-5 py-2.5 text-sm font-medium"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-5 py-3 text-sm font-semibold"
           >
-            Open History
+            {t.results.openHistory}
           </Link>
         </div>
       </div>
     );
   }
 
-  const handleCopy = async () => {
+  const localizedCategory =
+    t.categories[currentResult.fraud_category_key] || currentResult.fraud_category;
+  const localizedExplanation =
+    uiLang === 'ta'
+      ? currentResult.explanation_ta
+      : uiLang === 'hi'
+        ? currentResult.explanation_hi
+        : currentResult.explanation_en;
+  const localizedActions =
+    uiLang === 'ta'
+      ? currentResult.recommended_actions_ta
+      : uiLang === 'hi'
+        ? currentResult.recommended_actions_hi
+        : currentResult.recommended_actions;
+  const detectedLangLabel =
+    t.detectedLangLabels[currentResult.detected_language.code] ||
+    currentResult.detected_language.label;
+
+  const handleReadAloud = () => {
+    if (speaking) {
+      stopSpeaking();
+      return;
+    }
+    const speechText = `${localizedCategory}. ${t.risk[currentResult.risk_level]}. ${localizedExplanation}. ${localizedActions.join('. ')}`;
+    const ok = speak(speechText);
+    if (!ok) {
+      pushToast(t.results.speechUnsupported, 'info');
+    }
+  };
+
+  const handleShareOrExport = async () => {
+    const text = buildTextReport({
+      title: t.app.name,
+      id: currentResult.analysis_id,
+      category: localizedCategory,
+      risk: t.risk[currentResult.risk_level],
+      score: currentResult.risk_score,
+      language: detectedLangLabel,
+      explanation: localizedExplanation,
+      actions: localizedActions,
+      message: currentResult.message,
+    });
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${t.app.name} — ${localizedCategory}`, text });
+        pushToast(t.results.sharedToast, 'success');
+        return;
+      } catch {
+        // User cancelled or share unsupported for payload; fall back to copy + JSON download
+      }
+    }
+
     try {
-      await navigator.clipboard.writeText(buildTextReport(currentResult));
-      pushToast('Analysis report copied to clipboard.', 'success');
+      await navigator.clipboard.writeText(text);
+      pushToast(t.results.copiedToast, 'success');
     } catch {
-      pushToast('Clipboard unavailable in this browser.', 'error');
+      downloadJson(currentResult, `loanshield-${currentResult.analysis_id}.json`);
     }
   };
 
@@ -100,92 +151,195 @@ export const ResultsPage: React.FC = () => {
     setSaving(true);
     try {
       await addReport(currentResult);
-      pushToast(
-        retentionEnabled
-          ? 'Report saved to IndexedDB (with original message per your setting).'
-          : 'Report saved to IndexedDB (original message stripped for privacy).',
-        'success'
-      );
+      pushToast(t.results.savedToast, 'success');
       setConsentOpen(false);
       setConsentChecked(false);
     } catch {
-      pushToast('Could not save report to IndexedDB.', 'error');
+      pushToast(t.scanner.errFailed, 'error');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Action Bar */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="font-technical text-xs text-[var(--text-muted)]">
-            Report ID: {currentResult.analysis_id} · Model {currentResult.model_version}
+    <div className="space-y-5">
+      {/* Main Verdict Card */}
+      <section className="app-card p-5 sm:p-7">
+        <div className="flex flex-col items-center gap-6 sm:flex-row">
+          <div className="flex shrink-0 flex-col items-center">
+            <ScoreGauge score={currentResult.risk_score} level={currentResult.risk_level} size={138} />
+            <span className="mt-1.5 text-xs font-semibold text-[var(--text-muted)]">
+              {t.results.riskScoreLabel}
+            </span>
           </div>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#5A3E2B] dark:text-[#F5F0E6]">
-            AI Analysis Report
-          </h1>
-        </div>
 
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold transition hover:bg-[var(--bg-cream)]"
-          >
-            <Copy className="h-3.5 w-3.5" />
-            Copy Report
-          </button>
-          <button
-            type="button"
-            onClick={() => setConsentOpen(!consentOpen)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#87A96B]/50 bg-[#DCE5D2]/60 px-4 py-2 text-xs font-semibold text-[#304024] transition hover:bg-[#DCE5D2] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]"
-          >
-            <Save className="h-3.5 w-3.5" />
-            Save Locally
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/scanner')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#5A3E2B] px-4 py-2 text-xs font-semibold text-[#F5F0E6] transition hover:bg-[#473021]"
-          >
-            <ScanSearch className="h-3.5 w-3.5" />
-            Scan Another
-          </button>
-        </div>
-      </div>
+          <div className="w-full flex-1 space-y-3 text-center sm:text-left">
+            <div className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              {t.results.categoryLabel}
+            </div>
+            <h1 className="font-editorial text-2xl text-[#5A3E2B] dark:text-[#F8F6EF] sm:text-3xl">
+              {localizedCategory}
+            </h1>
 
-      {/* Explicit Consent Drawer for Saving */}
-      {consentOpen && (
-        <section className="editorial-card-cream border border-[#87A96B]/50 p-5">
-          <h2 className="text-sm font-semibold text-[var(--text-ink)]">
-            Confirm Local Storage Consent
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+              <RiskBadge level={currentResult.risk_level} />
+              <span className="rounded-xl bg-[var(--bg-cream)] px-3 py-1.5 text-xs font-semibold">
+                {t.results.detectedLanguageLabel}: {detectedLangLabel}
+              </span>
+            </div>
+
+            {/* Read Aloud Button */}
+            {readAloudEnabled && canSpeak && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleReadAloud}
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
+                    speaking
+                      ? 'border-[#D5851F] bg-[#D5851F]/15 text-[#8F5309] dark:text-[#F1AC4D]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-cream)]'
+                  }`}
+                >
+                  {speaking ? (
+                    <>
+                      <Square className="h-4 w-4" />
+                      <span>{t.results.stopReadingBtn}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-4 w-4 text-[#87A96B]" />
+                      <span>{t.results.readAloudBtn}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Simple Explanation */}
+      <section className="app-card p-5 sm:p-6">
+        <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+          {t.results.explanationLabel}
+        </h2>
+        <p className="mt-2.5 text-base leading-relaxed text-[var(--text-ink)]">
+          {localizedExplanation}
+        </p>
+
+        {currentResult.detected_indicators.length > 0 && (
+          <div className="mt-4 space-y-2.5">
+            {currentResult.detected_indicators.map((ind) => {
+              const label =
+                uiLang === 'ta' ? ind.label_ta : uiLang === 'hi' ? ind.label_hi : ind.label;
+              const what =
+                uiLang === 'ta' ? ind.what_ta : uiLang === 'hi' ? ind.what_hi : ind.what_en;
+              return (
+                <div
+                  key={ind.key}
+                  className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
+                >
+                  {ind.severity === 'high' ? (
+                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C7473B]" />
+                  ) : (
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D5851F]" />
+                  )}
+                  <div>
+                    <div className="text-sm font-bold">{label}</div>
+                    <p className="mt-0.5 text-sm text-[var(--text-muted)]">{what}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Suspicious Phrases */}
+      <section className="app-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+            {t.results.suspiciousPhrasesLabel}
           </h2>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Saved reports stay inside IndexedDB on this device only. Original message retention is
-            currently <strong>{retentionEnabled ? 'ON' : 'OFF (default)'}</strong>. You can change
-            this in the Privacy Centre.
+          {extractedUrls.length > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate('/link-inspector')}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#D5851F]/40 bg-[#D5851F]/12 px-3.5 py-1.5 text-xs font-bold text-[#8F5309] dark:text-[#F1AC4D]"
+            >
+              <Link2 className="h-4 w-4" />
+              <span>{t.results.inspectLinkBtn}</span>
+            </button>
+          )}
+        </div>
+
+        {!currentResult.message ? (
+          <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-[var(--bg-canvas)] p-4 text-sm text-[var(--text-muted)]">
+            <Lock className="h-4 w-4 shrink-0 text-[#87A96B]" />
+            <span>{t.results.noMessageRetained}</span>
+          </div>
+        ) : (
+          <div className="mt-3 space-y-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-base leading-relaxed">
+              {renderHighlightedSegments(currentResult.message, currentResult.highlighted_phrases)}
+            </div>
+            {currentResult.highlighted_phrases.length === 0 && (
+              <p className="text-xs text-[var(--text-muted)]">{t.results.noPhrasesFound}</p>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Safe Next Steps */}
+      <section className="app-card-cream p-5 sm:p-6">
+        <h2 className="text-base font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
+          {t.results.safeActionsLabel}
+        </h2>
+        <ul className="mt-3 space-y-2.5">
+          {localizedActions.map((action) => (
+            <li
+              key={action}
+              className="flex items-start gap-3 rounded-xl bg-[var(--bg-surface)] p-3.5 text-sm font-medium"
+            >
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#6E8F53]" />
+              <span>{action}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 p-3.5 text-xs leading-relaxed text-[var(--text-muted)]">
+          <strong>{t.results.uncertaintyTitle}: </strong>
+          {currentResult.risk_level === 'low'
+            ? t.results.uncertaintyLow
+            : t.results.uncertaintyGeneral}
+        </div>
+      </section>
+
+      {/* Consent Panel for Saving Report */}
+      {consentOpen && (
+        <section className="app-card border-2 border-[#87A96B] p-5">
+          <h3 className="text-base font-bold">{t.results.consentTitle}</h3>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">{t.results.consentDesc}</p>
+          <p className="mt-1 text-xs font-medium text-[var(--text-muted)]">
+            {retentionEnabled ? '✔ Message text saving: ON' : '✔ Message text saving: OFF'}
           </p>
-          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-xs text-[var(--text-ink)]">
+          <label className="mt-3 flex cursor-pointer items-center gap-3 text-sm font-medium">
             <input
               type="checkbox"
               checked={consentChecked}
               onChange={(e) => setConsentChecked(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#87A96B]"
+              className="h-5 w-5 accent-[#87A96B]"
             />
-            <span>
-              I understand this report will be stored locally on my browser and never uploaded.
-            </span>
+            <span>{t.results.consentCheckbox}</span>
           </label>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2.5">
             <button
               type="button"
               disabled={!consentChecked || saving}
               onClick={handleSaveLocally}
-              className="rounded-xl bg-[#87A96B] px-4 py-2 text-xs font-semibold text-[#242B23] disabled:opacity-45"
+              className="min-h-[44px] rounded-xl bg-[#87A96B] px-5 py-2.5 text-sm font-bold text-[#252A22] disabled:opacity-45"
             >
-              {saving ? 'Saving...' : 'Confirm & Save'}
+              {saving ? t.results.savingBtn : t.results.confirmSaveBtn}
             </button>
             <button
               type="button"
@@ -193,216 +347,45 @@ export const ResultsPage: React.FC = () => {
                 setConsentOpen(false);
                 setConsentChecked(false);
               }}
-              className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium"
+              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold"
             >
-              Cancel
+              {t.app.cancel}
             </button>
           </div>
         </section>
       )}
 
-      {/* 1–5. Primary Overview Card */}
-      <section className="editorial-card p-6">
-        <div className="flex flex-col items-center gap-8 md:flex-row">
-          <div className="flex shrink-0 flex-col items-center">
-            <ScoreGauge score={currentResult.risk_score} level={currentResult.risk_level} />
-            <span className="mt-2 font-technical text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              Risk Score
-            </span>
-          </div>
+      {/* Primary Bottom Actions */}
+      <section className="grid gap-3 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => {
+            stopSpeaking();
+            navigate('/scanner');
+          }}
+          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#87A96B] px-4 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[#77995b]"
+        >
+          <ScanSearch className="h-4 w-4" />
+          <span>{t.results.scanAnotherBtn}</span>
+        </button>
 
-          <div className="w-full flex-1 space-y-4">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <RiskBadge level={currentResult.risk_level} />
-              <CategoryBadge category={currentResult.fraud_category} />
-            </div>
+        <button
+          type="button"
+          onClick={() => setConsentOpen(!consentOpen)}
+          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold transition hover:bg-[var(--bg-cream)]"
+        >
+          <Save className="h-4 w-4 text-[#5A3E2B] dark:text-[#A8C48E]" />
+          <span>{t.results.saveReportBtn}</span>
+        </button>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl bg-[var(--bg-canvas)] p-3">
-                <div className="font-technical text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Detected Language
-                </div>
-                <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
-                  <Globe2 className="h-3.5 w-3.5 text-[#87A96B]" />
-                  <span>{currentResult.detected_language.label}</span>
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-[var(--bg-canvas)] p-3">
-                <div className="font-technical text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Model Confidence
-                </div>
-                <div className="mt-1 font-technical text-sm font-semibold">
-                  {currentResult.confidence != null
-                    ? `${Math.round(currentResult.confidence * 100)}%`
-                    : 'Not reported'}
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-[var(--bg-canvas)] p-3">
-                <div className="font-technical text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Processing Mode
-                </div>
-                <div className="mt-1 font-technical text-sm font-semibold capitalize">
-                  {currentResult.processing_mode}
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-[var(--bg-canvas)] p-3">
-                <div className="font-technical text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Analyzed At
-                </div>
-                <div className="mt-1 text-xs font-medium">
-                  {formatDateTime(currentResult.analyzed_at)}
-                </div>
-              </div>
-            </div>
-
-            {currentResult.risk_level === 'low' && (
-              <div className="rounded-xl border border-[#87A96B]/35 bg-[#DCE5D2]/40 px-4 py-2.5 text-xs text-[#304024] dark:bg-[#87A96B]/10 dark:text-[#C5D5B4]">
-                <strong>Verification Notice:</strong> Low risk does not prove a lender is
-                legitimate. Always verify registration independently before sharing money or IDs.
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Highlighted Suspicious Phrases */}
-      <section className="editorial-card p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-editorial text-xl font-semibold text-[#5A3E2B] dark:text-[#F5F0E6]">
-            Highlighted Suspicious Phrases
-          </h2>
-          {extractedUrls.length > 0 && (
-            <button
-              type="button"
-              onClick={() => navigate('/link-inspector')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D5851F]/40 bg-[#D5851F]/10 px-3 py-1.5 text-xs font-semibold text-[#9B5D0E] dark:text-[#F1AC4D]"
-            >
-              <Link2 className="h-3.5 w-3.5" />
-              Inspect URL Safely ({extractedUrls.length})
-            </button>
-          )}
-        </div>
-
-        {!currentResult.message ? (
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-xs text-[var(--text-muted)]">
-            <Lock className="h-4 w-4 shrink-0 text-[#87A96B]" />
-            <span>
-              Original message content was not retained under your privacy settings. Only metadata
-              and risk indicators are stored.
-            </span>
-          </div>
-        ) : (
-          <div className="mt-4 space-y-3">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-sm leading-relaxed">
-              {renderHighlightedSegments(currentResult.message, currentResult.highlighted_phrases)}
-            </div>
-            {currentResult.highlighted_phrases.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {currentResult.highlighted_phrases.map((phrase) => (
-                  <span
-                    key={phrase}
-                    className="rounded-md bg-[#D5851F]/15 px-2 py-0.5 font-technical text-xs text-[#9B5D0E] dark:text-[#F1AC4D]"
-                  >
-                    {phrase}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* 8–9. Bilingual Explanations */}
-      <section className="grid gap-6 md:grid-cols-2">
-        <div className="editorial-card p-6">
-          <div className="font-technical text-xs uppercase tracking-wider text-[#87A96B]">
-            Plain-Language Explanation (English)
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--text-ink)]">
-            {currentResult.explanation_en}
-          </p>
-        </div>
-
-        <div className="editorial-card p-6">
-          <div className="font-technical text-xs uppercase tracking-wider text-[#5A3E2B] dark:text-[#D8C7AE]">
-            தமிழ் விளக்கம் (Tamil Explanation)
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--text-ink)]">
-            {currentResult.explanation_ta}
-          </p>
-        </div>
-      </section>
-
-      {/* 7. Detection Reasons */}
-      <section className="editorial-card p-6">
-        <h2 className="font-editorial text-xl font-semibold text-[#5A3E2B] dark:text-[#F5F0E6]">
-          Detection Reasons &amp; Indicator Breakdown
-        </h2>
-        {currentResult.detected_indicators.length === 0 ? (
-          <div className="mt-4 flex items-center gap-3 rounded-xl bg-[var(--bg-canvas)] p-4 text-sm text-[var(--text-muted)]">
-            <CheckCircle2 className="h-5 w-5 text-[#87A96B]" />
-            <span>
-              No specific fraud-pattern rules matched. Continue to verify the sender independently.
-            </span>
-          </div>
-        ) : (
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {currentResult.detected_indicators.map((ind) => (
-              <div
-                key={ind.key}
-                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {ind.severity === 'high' ? (
-                      <ShieldAlert className="h-4 w-4 shrink-0 text-[#C7473B]" />
-                    ) : (
-                      <AlertTriangle className="h-4 w-4 shrink-0 text-[#D5851F]" />
-                    )}
-                    <h3 className="text-sm font-semibold text-[var(--text-ink)]">{ind.label}</h3>
-                  </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-technical text-[10px] font-semibold uppercase ${
-                      ind.severity === 'high'
-                        ? 'bg-[#C7473B]/15 text-[#C7473B]'
-                        : 'bg-[#D5851F]/15 text-[#9B5D0E] dark:text-[#F1AC4D]'
-                    }`}
-                  >
-                    {ind.severity}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                  {ind.what_en}
-                </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#5A3E2B] dark:text-[#C5D5B4]">
-                  {ind.what_ta}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 10. Recommended Safe Actions */}
-      <section className="editorial-card-cream p-6">
-        <h2 className="font-editorial text-xl font-semibold text-[#5A3E2B] dark:text-[#F5F0E6]">
-          Recommended Safe Actions
-        </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {currentResult.recommended_actions.map((action) => (
-            <li
-              key={action}
-              className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm"
-            >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#87A96B]" />
-              <span>{action}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-xs text-[var(--text-muted)]">{currentResult.transparency_note}</p>
+        <button
+          type="button"
+          onClick={handleShareOrExport}
+          className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#5A3E2B] px-4 py-3 text-sm font-bold text-[#F8F6EF] transition hover:bg-[#473021]"
+        >
+          <Share2 className="h-4 w-4" />
+          <span>{t.results.shareExportBtn}</span>
+        </button>
       </section>
     </div>
   );

@@ -4,7 +4,7 @@
   "description": "On-device regional-language fake-loan message and suspicious-link detection platform.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#F5F0E6",
+  "background_color": "#F8F6EF",
   "theme_color": "#5A3E2B",
   "icons": [
     {

@@ -4,282 +4,237 @@ import {
   DetectedIndicator,
   DetectedLanguageInfo,
   FraudCategory,
+  FraudCategoryKey,
   RiskLevel,
 } from '../types/analysis';
 import { generateAnalysisId } from '../utils/formatters';
 
-export const MODEL_VERSION = 'v2.0.0-local';
+export const MODEL_VERSION = 'v2.1.0-local';
 
 export interface IndicatorDefinition {
   key: string;
   label: string;
+  label_ta: string;
+  label_hi: string;
   severity: RiskLevel;
   weight: number;
   patterns: RegExp[];
   what_en: string;
   why_en: string;
-  understand_en: string;
   what_ta: string;
   why_ta: string;
-  understand_ta: string;
+  what_hi: string;
+  why_hi: string;
 }
 
 export const INDICATOR_DEFINITIONS: IndicatorDefinition[] = [
   {
     key: 'upfront',
     label: 'Upfront payment request',
+    label_ta: 'முன்பணம் செலுத்தக் கோரிக்கை',
+    label_hi: 'पहले पैसे देने की माँग',
     severity: 'high',
     weight: 38,
     patterns: [
-      /\b(?<!no\s)(?<!no\s+upfront\s)(?<!without\s)(?<!zero\s)(processing\s*fees?|registration\s*fees?|advance\s*fees?|release\s*fees?|guarantee\s*fees?|verification\s*fees?|service\s*charges?|charges?|upfront\s*fees?|pay\s*now|pay\s*first|pay\s*₹?\s*\d+|send\s*₹?\s*\d+)\b/i,
-      /\b(kattanam|katnam|panam\s*anup|pay\s*pannunga|pay\s*pannu|fees?\s*kattunga|mudhal\s*kattanam)\b/i,
+      /\b(?<!no\s)(?<!without\s)(?<!zero\s)(processing\s*fees?|registration\s*fees?|advance\s*fees?|release\s*fees?|guarantee\s*fees?|verification\s*fees?|service\s*charges?|charges?|upfront\s*fees?|pay\s*now|pay\s*first|pay\s*₹?\s*\d+|send\s*₹?\s*\d+)\b/i,
+      /\b(kattanam|katnam|panam\s*anup|pay\s*pannunga|pay\s*pannu|fees?\s*kattunga|mudhal\s*kattanam|paisa\s*bhejo|fees?\s*bharo)\b/i,
       /(கட்டணம்|செயல்பாட்டு\s*கட்டணம்|பணம்\s*செலுத்த|முன்பணம்)/,
+      /(प्रोसेसिंग\s*फ़ीस|प्रोसेसिंग\s*फीस|फ़ीस|फीस|अग्रिम\s*भुगतान|पैसे\s*भेजें|चार्ज\s*दें)/,
     ],
-    what_en:
-      'The message requests an upfront payment (such as a processing, verification, or release fee) before loan disbursement.',
-    why_en:
-      'Regulated lenders do not demand advance transfers via chat or UPI before disbursing a loan. Advance-fee demands are a primary loan-scam pattern.',
-    understand_en:
-      'Treat any demand to pay money in order to receive a loan as a major warning sign and verify independently.',
-    what_ta:
-      'கடன் வழங்கப்படும் முன் செயல்பாட்டு கட்டணம் அல்லது முன்பணம் செலுத்தக் கேட்கிறது.',
-    why_ta:
-      'உரிமம் பெற்ற வங்கிகள் கடன் வழங்கும் முன் தனியாக பணம் செலுத்தக் கேட்காது. முன்பணக் கோரிக்கை பொதுவான கடன் மோசடியாகும்.',
-    understand_ta:
-      'கடன் பெற முன்பணம் செலுத்தச் சொன்னால் அதை எச்சரிக்கையாகக் கருதி நேரடியாகச் சரிபார்க்கவும்.',
+    what_en: 'This message asks you to pay money before receiving a loan.',
+    why_en: 'Real banks do not ask you to pay a fee upfront to release a loan.',
+    what_ta: 'கடன் கொடுப்பதற்கு முன் பணம் அல்லது கட்டணம் செலுத்தக் கேட்கிறது.',
+    why_ta: 'உண்மையான வங்கிகள் கடன் வழங்கும் முன் கட்டணம் செலுத்தக் கேட்காது.',
+    what_hi: 'यह संदेश लोन देने से पहले आपसे पैसे या फ़ीस जमा करने को कहता है।',
+    why_hi: 'असली बैंक लोन देने से पहले अलग से कोई प्रोसेसिंग फ़ीस नहीं माँगते।',
   },
   {
     key: 'otp',
-    label: 'OTP, PIN, or security code request',
+    label: 'OTP, PIN, or password request',
+    label_ta: 'OTP அல்லது PIN கோரிக்கை',
+    label_hi: 'OTP या PIN माँगने का संकेत',
     severity: 'high',
     weight: 45,
     patterns: [
       /\b(otp|pin|mpin|upi\s*pin|atm\s*pin|cvv|password|passcode|verification\s*code)\b/i,
-      /\b(otp\s*share|otp\s*sollunga|otp\s*anuppunga|pin\s*share|share\s*pannunga|send\s*otp|verify\s*otp)\b/i,
+      /\b(otp\s*share|otp\s*sollunga|otp\s*anuppunga|otp\s*batao|otp\s*bhejo|pin\s*share|share\s*pannunga|send\s*otp|verify\s*otp)\b/i,
       /(ஓடிபி|கடவுச்சொல்|பாஸ்வேர்ட்|பின்\s*எண்)/,
+      /(ओटीपी|पिन|पासवर्ड|सीवीवी)/,
     ],
-    what_en:
-      'The message asks you to share or enter an OTP, PIN, CVV, or password.',
-    why_en:
-      'Security codes authorize transactions and account access. No legitimate bank or lender ever asks you to share an OTP or PIN.',
-    understand_en:
-      'Never share an OTP, PIN, or password with anyone under any circumstance.',
-    what_ta:
-      'OTP, PIN, CVV அல்லது கடவுச்சொல்லைப் பகிரக் கேட்கிறது.',
-    why_ta:
-      'OTP மற்றும் PIN உங்கள் கணக்கைப் பாதுகாக்கின்றன. எந்த வங்கியும் அல்லது உண்மையான கடன் வழங்குநரும் அவற்றைக் கேட்காது.',
-    understand_ta:
-      'யாரிடமும் OTP, PIN அல்லது கடவுச்சொல்லை ஒருபோதும் பகிர வேண்டாம்.',
+    what_en: 'This message asks you to share an OTP, PIN, or password.',
+    why_en: 'Sharing an OTP or PIN lets someone take money from your bank account.',
+    what_ta: 'உங்கள் OTP, PIN அல்லது கடவுச்சொல்லைப் பகிரக் கேட்கிறது.',
+    why_ta: 'OTP அல்லது PIN பகிர்ந்தால் உங்கள் வங்கி கணக்கிலிருந்து பணம் எடுக்கப்படலாம்.',
+    what_hi: 'यह संदेश आपसे आपका OTP, PIN या पासवर्ड माँग रहा है।',
+    why_hi: 'OTP या PIN बताने से कोई भी आपके बैंक खाते से पैसे निकाल सकता है।',
   },
   {
     key: 'personal',
-    label: 'Sensitive identity or banking data collection',
+    label: 'Identity or bank document request',
+    label_ta: 'அடையாளம் அல்லது வங்கி ஆவணக் கோரிக்கை',
+    label_hi: 'पहचान या बैंक दस्तावेज़ की माँग',
     severity: 'high',
     weight: 30,
     patterns: [
       /\b(aadhaar|aadhar|pan\s*card|pan\s*number|card\s*number|bank\s*details|account\s*details|banking\s*credentials|kyc\s*document|kyc\s*update|selfie|id\s*photo|bank\s*statement)\b/i,
-      /\b(aadhaar\s*anup|pan\s*anup|kyc\s*pannunga|details\s*anuppunga|account\s*number\s*sollunga)\b/i,
+      /\b(aadhaar\s*anup|pan\s*anup|kyc\s*pannunga|details\s*anuppunga|account\s*number\s*sollunga|aadhar\s*bhejo|pan\s*bhejo)\b/i,
       /(ஆதார்|பான்\s*கார்டு|வங்கி\s*விவரம்|கணக்கு\s*எண்|ஆவணம்)/,
+      /(आधार|पैन\s*कार्ड|बैंक\s*विवरण|खाता\s*संख्या|केवाईसी)/,
     ],
-    what_en:
-      'The message asks for sensitive KYC documents, Aadhaar/PAN, card numbers, or banking credentials over an unverified channel.',
-    why_en:
-      'Collecting identity and banking records over messaging apps enables identity theft and unauthorized loan or account opening.',
-    understand_en:
-      'Only submit KYC or banking documents inside verified official banking portals or branches.',
-    what_ta:
-      'ஆதார், PAN, கார்டு எண் அல்லது வங்கி கணக்கு விவரங்களை பாதுகாப்பற்ற வழியில் கேட்கிறது.',
-    why_ta:
-      'தனிப்பட்ட மற்றும் வங்கி ஆவணங்களைச் சேகரிப்பது அடையாளத் திருட்டு மற்றும் மோசடிக்கு வழிவகுக்கும்.',
-    understand_ta:
-      'அதிகாரப்பூர்வ வங்கி தளம் அல்லது கிளை வழியாக மட்டுமே ஆவணங்களை வழங்கவும்.',
+    what_en: 'This message asks for Aadhaar, PAN, card numbers, or bank details over chat.',
+    why_en: 'Sending ID photos to unknown numbers can lead to identity theft.',
+    what_ta: 'ஆதார், PAN, கார்டு எண் அல்லது வங்கி விவரங்களைப் பகிரக் கேட்கிறது.',
+    why_ta: 'தெரியாத எண்களுக்கு ஆவணங்களை அனுப்பினால் அடையாளத் திருட்டு நடக்கலாம்.',
+    what_hi: 'यह संदेश चैट पर आधार, पैन कार्ड या बैंक की जानकारी माँग रहा है।',
+    why_hi: 'अनजान नंबर पर पहचान पत्र भेजने से आपके नाम पर धोखाधड़ी हो सकती है।',
   },
   {
     key: 'url',
-    label: 'Suspicious or unverified URL pattern',
+    label: 'Suspicious or unverified link',
+    label_ta: 'சந்தேகத்திற்குரிய இணைய இணைப்பு',
+    label_hi: 'संदिग्ध वेब लिंक',
     severity: 'high',
     weight: 28,
     patterns: [
       /(https?:\/\/[^\s]+|www\.[^\s]+|\bbit\.ly\b|\btinyurl\.com\b|\bcutt\.ly\b|\bshorturl\.at\b|\b[a-z0-9-]+\.(?:tk|ml|ga|cf|gq|xyz|loan|click|top|com|net|in|org)\b)/i,
-      /\b(click\s*here|tap\s*here|open\s*link|download\s*app|install\s*apk|link\s*click)\b/i,
+      /\b(click\s*here|tap\s*here|open\s*link|download\s*app|install\s*apk|link\s*click|link\s*daba)\b/i,
       /(லிங்க்|இணைப்பு|கிளிக்\s*செய்யவும்|ஆப்\s*நிறுவ)/,
+      /(लिंक|क्लिक\s*करें|ऐप\s*डाउनलोड)/,
     ],
-    what_en:
-      'The message includes a clickable link, URL shortener, or prompt to open an external page or install an app.',
-    why_en:
-      'Phishing links and unverified APK installers capture credentials, drain accounts, or harvest contacts. LoanShield AI never opens links automatically.',
-    understand_en:
-      'Do not click links inside unsolicited loan messages. Inspect the URL safely or visit the lender’s official site directly.',
-    what_ta:
-      'தெரியாத இணைப்பு (URL) அல்லது ஆப்பைப் பதிவிறக்கச் சொல்லும் வழிமுறை உள்ளது.',
-    why_ta:
-      'இத்தகைய இணைப்புகள் போலி உள்நுழைவுப் பக்கங்களுக்கும் தரவுத் திருட்டுக்கும் அழைத்துச் செல்லலாம்.',
-    understand_ta:
-      'செய்தியில் உள்ள இணைப்புகளைக் கிளிக் செய்யாமல், அதிகாரப்பூர்வ இணையதளத்தை நீங்களே திறந்து சரிபார்க்கவும்.',
+    what_en: 'This message includes an external link or asks you to install an app.',
+    why_en: 'Unknown links can open fake login pages or harmful apps.',
+    what_ta: 'தெரியாத இணைய இணைப்பு அல்லது ஆப்பைப் பதிவிறக்கச் சொல்கிறது.',
+    why_ta: 'இத்தகைய இணைப்புகள் போலி பக்கங்களுக்கும் தரவுத் திருட்டுக்கும் வழிவகுக்கும்.',
+    what_hi: 'इस संदेश में एक अनजान लिंक है या ऐप डाउनलोड करने को कहा गया है।',
+    why_hi: 'अनजान लिंक नकली वेबसाइट खोल सकते हैं या पासवर्ड चुरा सकते हैं।',
   },
   {
     key: 'impersonation',
-    label: 'Institutional impersonation cues',
+    label: 'Pretends to be a bank or government body',
+    label_ta: 'வங்கி அல்லது அரசு போல நடித்தல்',
+    label_hi: 'बैंक या सरकारी संस्था बनने का दिखावा',
     severity: 'high',
     weight: 28,
     patterns: [
       /\b(account\s*will\s*be\s*blocked|account\s*suspended|bank\s*will\s*suspend|official\s*(notice|department|alert)|reserve\s*bank|rbi\s*approved|govt\s*scheme|on\s*behalf\s*of)\b/i,
-      /\b(account\s*block\s*aagum|bank\s*la\s*irundhu|rbi\s*la\s*irundhu|official\s*message)\b/i,
+      /\b(account\s*block\s*aagum|bank\s*la\s*irundhu|rbi\s*la\s*irundhu|official\s*message|khata\s*band)\b/i,
       /(உங்கள்\s*கணக்கு\s*தடை|வங்கி\s*அதிகாரி|அரசு\s*திட்டம்|ஆர்பிஐ)/,
+      /(खाता\s*बंद|बैंक\s*अधिकारी|सरकारी\s*योजना|आरबीआई)/,
     ],
-    what_en:
-      'The message claims to represent a bank, regulator (such as RBI), or government program, often paired with account-suspension warnings.',
-    why_en:
-      'Impersonating trusted institutions creates false authority and fear to pressure victims into acting quickly.',
-    understand_en:
-      'Verify institutional notices independently through your bank’s official phone number or branch, never via message links.',
-    what_ta:
-      'வங்கி, RBI அல்லது அரசு அமைப்பு போலக் காட்டிக்கொண்டு பயமுறுத்தும் அல்லது நம்பிக்கையூட்டும் சொற்களைப் பயன்படுத்துகிறது.',
-    why_ta:
-      'நம்பகமான நிறுவனங்களின் பெயரைப் பயன்படுத்தி அவசரமாகப் பணம் அல்லது தகவல் பெற முயற்சி செய்கிறார்கள்.',
-    understand_ta:
-      'வங்கியின் அதிகாரப்பூர்வ எண்ணை நேரடியாகத் தொடர்பு கொண்டு உறுதிப்படுத்தவும்.',
+    what_en: 'This message claims to be from a bank, RBI, or government office.',
+    why_en: 'Scammers often use trusted names and account-block threats to scare people.',
+    what_ta: 'வங்கி, RBI அல்லது அரசு அமைப்பு போலக் காட்டிக்கொண்டு பயமுறுத்துகிறது.',
+    why_ta: 'நம்பிக்கையைப் பெறவும் பயமுறுத்தவும் பெரிய நிறுவனங்களின் பெயரைப் பயன்படுத்துவார்கள்.',
+    what_hi: 'यह संदेश बैंक, RBI या सरकारी विभाग के नाम का इस्तेमाल कर रहा है।',
+    why_hi: 'ठग लोगों को डराने या जल्दी भरोसा दिलाने के लिए बड़े नामों का सहारा लेते हैं।',
   },
   {
     key: 'unrealistic',
-    label: 'Guaranteed or unrealistic loan offer',
+    label: 'Guaranteed or instant big loan promise',
+    label_ta: 'உடனடி மற்றும் உறுதியான பெரிய கடன் வாக்குறுதி',
+    label_hi: 'तुरंत और पक्के बड़े लोन का लालच',
     severity: 'medium',
     weight: 22,
     patterns: [
       /\b(guaranteed\s*approval|100%\s*approval|instant\s*loan|pre-?approved|no\s*cibil|without\s*documents|no\s*documents|zero\s*interest|within\s*\d+\s*minutes?|₹?\s*\d[\d,]*\s*(lakh|lakhs|crore|crores)|5,00,000|500000)\b/i,
-      /\b(loan\s*approve\s*aagiduchu|loan\s*sanction\s*aagiduchu|instant\s*loan|udane\s*loan|confirm\s*loan|samdiyom)\b/i,
+      /\b(loan\s*approve\s*aagiduchu|loan\s*sanction\s*aagiduchu|instant\s*loan|udane\s*loan|confirm\s*loan|samdiyom|turant\s*loan|bina\s*kagaz)\b/i,
       /(உடனடி\s*கடன்|உறுதியான\s*அனுமதி|ஆவணம்\s*இல்லாமல்|லட்சம்\s*கடன்)/,
+      /(तुरंत\s*लोन|गारंटीड\s*लोन|बिना\s*दस्तावेज़|लाख\s*का\s*लोन|मंज़ूर)/,
     ],
-    what_en:
-      'The message advertises guaranteed, instant, or no-documentation approval for a large loan amount.',
-    why_en:
-      'Legitimate underwriting requires credit and identity checks. Unrealistic promises are used as bait for advance fees or data harvesting.',
-    understand_en:
-      'Be cautious of any unsolicited message claiming pre-approved or instant loans without verification.',
-    what_ta:
-      'ஆவணம் இல்லாமல் உடனடி அல்லது 100% உறுதியான கடன் அனுமதி எனக் கூறுகிறது.',
-    why_ta:
-      'உண்மையான கடன்களுக்கு சரிபார்ப்பு அவசியம். நம்பமுடியாத சலுகைகள் பெரும்பாலும் மோசடி வலையாக இருக்கலாம்.',
-    understand_ta:
-      'உடனடி உறுதியான கடன் வாக்குறுதிகளை எப்போதும் சந்தேகத்துடன் அணுகவும்.',
+    what_en: 'This message promises an instant, guaranteed loan with little or no checks.',
+    why_en: 'Genuine banks always verify your details before approving a loan.',
+    what_ta: 'சரிபார்ப்பு இல்லாமல் உடனடியாக பெரிய கடன் கிடைக்கும் என வாக்குறுதி தருகிறது.',
+    why_ta: 'உண்மையான கடன்களுக்கு வருமானம் மற்றும் அடையாளச் சரிபார்ப்பு கட்டாயம்.',
+    what_hi: 'यह संदेश बिना जाँच के तुरंत और पक्के लोन मिलने का वादा कर रहा है।',
+    why_hi: 'असली बैंक लोन पास करने से पहले हमेशा आपकी जानकारी और कागज़ात जाँचते हैं।',
   },
   {
     key: 'urgency',
-    label: 'Artificial urgency & pressure language',
+    label: 'Pressure to act immediately',
+    label_ta: 'உடனே செயல்பட அழுத்தம்',
+    label_hi: 'जल्दबाज़ी करने का दबाव',
     severity: 'medium',
     weight: 18,
     patterns: [
       /\b(urgent|immediately|today\s*only|last\s*chance|act\s*now|hurry|limited\s*offer|expires?\s*today|within\s*\d+\s*(min|minutes|hrs|hours)|blocked)\b/i,
-      /\b(udane|ippove|seekiram|last\s*chance|time\s*illa)\b/i,
+      /\b(udane|ippove|seekiram|last\s*chance|time\s*illa|turant|abhi|jaldi)\b/i,
       /(உடனே|அவசரம்|இன்று\s*மட்டுமே|கடைசி\s*வாய்ப்பு)/,
+      /(तुरंत|अति\s*आवश्यक|आज\s*ही|आखिरी\s*मौका|जल्दी)/,
     ],
-    what_en:
-      'The message creates a strict deadline or fear of losing an offer or account access.',
-    why_en:
-      'Time pressure discourages careful inspection and independent verification.',
-    understand_en:
-      'Pause before acting. Legitimate financial institutions allow time to review terms.',
-    what_ta:
-      'உங்களை அவசரப்படுத்தும் வகையில் நேர வரம்பு அல்லது அச்சுறுத்தும் சொற்களைப் பயன்படுத்துகிறது.',
-    why_ta:
-      'நீங்கள் சிந்தித்து சரிபார்ப்பதைத் தடுக்க மோசடியாளர்கள் நேர அழுத்தத்தை உருவாக்குகிறார்கள்.',
-    understand_ta:
-      'அவசரப்படாமல் நிதானமாக அதிகாரப்பூர்வ ஆதாரங்களில் சரிபார்க்கவும்.',
+    what_en: 'This message pushes you to act fast so you do not have time to verify.',
+    why_en: 'Urgency is a common trick to stop you from checking with your family or bank.',
+    what_ta: 'உங்களை சிந்திக்க விடாமல் உடனே செயல்பட அழுத்தம் கொடுக்கிறது.',
+    why_ta: 'நீங்கள் விசாரித்துத் தெரிந்து கொள்வதைத் தடுக்க நேர அழுத்தம் தருவார்கள்.',
+    what_hi: 'यह संदेश आपको सोचने का मौका दिए बिना तुरंत कदम उठाने का दबाव डालता है।',
+    why_hi: 'ठग जल्दबाज़ी का माहौल बनाते हैं ताकि आप बैंक से पूछ न सकें।',
   },
 ];
 
-export const TANGLISH_MAP: Record<string, string> = {
-  ungal: 'your',
-  unga: 'your',
-  loan: 'loan',
-  approve: 'approved',
-  aagiduchu: 'has been completed',
-  sanction: 'sanctioned',
-  udane: 'immediately',
-  ippove: 'right now',
-  seekiram: 'quickly',
-  pannunga: 'please do',
-  pannu: 'do',
-  anuppunga: 'please send',
-  anup: 'send',
-  sollunga: 'tell',
-  share: 'share',
-  kattanam: 'fee',
-  katnam: 'fee',
-  panam: 'money',
-  kadan: 'loan',
-  kattunga: 'please pay',
-  venumna: 'if needed',
-  vanakkam: 'hello',
-  samdiyom: 'approved',
-  sammadi: 'approved',
-  ketu: 'ask/give',
-  ellarum: 'everyone',
-  romba: 'very',
-  enna: 'what',
-  yaar: 'who',
-  nalla: 'good',
-  thadai: 'blocked',
-  aagum: 'will happen',
-  irundhu: 'from',
-};
-
-export function normalizeTanglishText(text: string): string {
-  return text.replace(/\b[a-zA-Z]+\b/g, (word) => {
-    const lower = word.toLowerCase();
-    return TANGLISH_MAP[lower] ? `${word} [${TANGLISH_MAP[lower]}]` : word;
-  });
-}
-
 export function detectLanguage(text: string): DetectedLanguageInfo {
-  const tamilMatches = text.match(/[\u0B80-\u0BFF]/g);
-  const latinMatches = text.match(/[A-Za-z]/g);
-  const tamilChars = tamilMatches ? tamilMatches.length : 0;
-  const latinChars = latinMatches ? latinMatches.length : 0;
-  const hasTamilScript = tamilChars > 0;
+  const tamilChars = (text.match(/[\u0B80-\u0BFF]/g) || []).length;
+  const devanagariChars = (text.match(/[\u0900-\u097F]/g) || []).length;
+  const latinChars = (text.match(/[A-Za-z]/g) || []).length;
+
+  const hasTamil = tamilChars > 0;
+  const hasHindi = devanagariChars > 0;
   const hasLatin = latinChars > 0;
-  const hasOtherScript = /[\u0900-\u097F\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF]/.test(text);
+  const hasOtherUnsupported = /[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF]/.test(text);
 
   const tanglishMarkers =
     /\b(vanakkam|ungal|unga|aagiduchu|pannunga|pannu|anuppunga|sollunga|kattanam|katnam|panam|kadan|udane|ippove|seekiram|kattunga|venumna|samdiyom|sammadi|evlo|evla|romba|ellarum|enna|yaar|thadai|aagum|irundhu)\b/i;
 
-  if (hasOtherScript && !hasTamilScript) {
+  if (hasOtherUnsupported && !hasTamil && !hasHindi) {
     return {
       code: 'unsupported',
       label: 'Unsupported script',
       supported: false,
       confidence: 0,
       tamil_chars: tamilChars,
+      devanagari_chars: devanagariChars,
       latin_chars: latinChars,
     };
   }
-  if (hasTamilScript && hasLatin) {
+  if ((hasTamil && hasLatin) || (hasHindi && hasLatin) || (hasTamil && hasHindi)) {
     return {
       code: 'mixed',
-      label: 'Mixed Tamil–English',
+      label: hasTamil ? 'Mixed Tamil–English' : 'Mixed Hindi–English',
       supported: true,
-      confidence: 0.95,
+      confidence: 0.94,
       tamil_chars: tamilChars,
+      devanagari_chars: devanagariChars,
       latin_chars: latinChars,
     };
   }
-  if (hasTamilScript) {
+  if (hasTamil) {
     return {
       code: 'tamil',
       label: 'Tamil (தமிழ்)',
       supported: true,
       confidence: 0.97,
       tamil_chars: tamilChars,
+      devanagari_chars: devanagariChars,
+      latin_chars: latinChars,
+    };
+  }
+  if (hasHindi) {
+    return {
+      code: 'hindi',
+      label: 'Hindi (हिन्दी)',
+      supported: true,
+      confidence: 0.97,
+      tamil_chars: tamilChars,
+      devanagari_chars: devanagariChars,
       latin_chars: latinChars,
     };
   }
   if (hasLatin && tanglishMarkers.test(text)) {
     return {
       code: 'tanglish',
-      label: 'Tanglish (Tamil in Latin script)',
+      label: 'Tanglish (Tamil in English script)',
       supported: true,
-      confidence: 0.86,
+      confidence: 0.87,
       tamil_chars: tamilChars,
+      devanagari_chars: devanagariChars,
       latin_chars: latinChars,
     };
   }
@@ -289,6 +244,7 @@ export function detectLanguage(text: string): DetectedLanguageInfo {
     supported: true,
     confidence: 0.92,
     tamil_chars: tamilChars,
+    devanagari_chars: devanagariChars,
     latin_chars: latinChars,
   };
 }
@@ -297,122 +253,157 @@ function classifyFraudCategory(
   detectedKeys: Set<string>,
   score: number,
   text: string
-): { category: FraudCategory; confidence?: number } {
+): { key: FraudCategoryKey; category: FraudCategory; confidence?: number } {
   if (detectedKeys.size === 0 || score === 0) {
-    return { category: 'No Clear Fraud Indicators', confidence: 0.88 };
+    return { key: 'no_clear_indicators', category: 'No Clear Fraud Indicators', confidence: 0.88 };
   }
-
-  // Priority-based automatic classification from observed signals
   if (detectedKeys.has('otp')) {
-    return { category: 'OTP Harvesting', confidence: Math.min(0.96, 0.72 + score / 400) };
+    return { key: 'otp_harvesting', category: 'OTP Harvesting', confidence: Math.min(0.96, 0.72 + score / 400) };
   }
   if (detectedKeys.has('upfront')) {
-    return { category: 'Advance Fee Loan Scam', confidence: Math.min(0.96, 0.74 + score / 400) };
+    return { key: 'advance_fee', category: 'Advance Fee Loan Scam', confidence: Math.min(0.96, 0.74 + score / 400) };
   }
   if (detectedKeys.has('personal')) {
-    return { category: 'Identity Theft Attempt', confidence: Math.min(0.92, 0.68 + score / 400) };
+    return { key: 'identity_theft', category: 'Identity Theft Attempt', confidence: Math.min(0.92, 0.68 + score / 400) };
   }
   if (detectedKeys.has('impersonation')) {
-    return { category: 'Impersonation', confidence: Math.min(0.91, 0.66 + score / 400) };
-  }
-  if (detectedKeys.has('url') && (detectedKeys.has('urgency') || detectedKeys.has('unrealistic'))) {
-    return { category: 'Phishing Link', confidence: Math.min(0.9, 0.65 + score / 400) };
+    return { key: 'impersonation', category: 'Impersonation', confidence: Math.min(0.91, 0.66 + score / 400) };
   }
   if (detectedKeys.has('url')) {
-    return { category: 'Phishing Link', confidence: 0.68 };
+    return { key: 'phishing_link', category: 'Phishing Link', confidence: Math.min(0.9, 0.66 + score / 400) };
   }
   if (detectedKeys.has('unrealistic')) {
-    // Distinguish explicit fake approval notice vs promotional loan advertisement
-    const isApprovalClaim = /\b(approved|sanctioned|aagiduchu|pre-?approved|congratulations)\b/i.test(text) || /(அனுமதி)/.test(text);
+    const isApprovalClaim =
+      /\b(approved|sanctioned|aagiduchu|pre-?approved|congratulations)\b/i.test(text) ||
+      /(அனுமதி|मंज़ूर)/.test(text);
     if (isApprovalClaim) {
-      return { category: 'Fake Loan Approval', confidence: 0.78 };
+      return { key: 'fake_approval', category: 'Fake Loan Approval', confidence: 0.78 };
     }
-    return { category: 'Suspicious Loan Advertisement', confidence: 0.72 };
+    return { key: 'suspicious_ad', category: 'Suspicious Loan Advertisement', confidence: 0.72 };
   }
-  if (detectedKeys.has('urgency') && score < 25) {
-    // Single weak urgency cue alone is ambiguous
-    return { category: 'Unclassified — Further Verification Recommended' };
-  }
-
-  return { category: 'Unclassified — Further Verification Recommended' };
+  return { key: 'unclassified', category: 'Unclassified — Further Verification Recommended' };
 }
 
 function buildExplanations(
-  category: FraudCategory,
+  key: FraudCategoryKey,
   riskLevel: RiskLevel,
   indicators: DetectedIndicator[]
-): { en: string; ta: string } {
+): { en: string; ta: string; hi: string } {
   if (indicators.length === 0) {
     return {
-      en: 'No common loan-scam patterns were detected by our on-device analyzer. Because automated checks cannot guarantee a sender is legitimate, always confirm the lender independently through official channels.',
-      ta: 'எங்கள் சாதனத்தில் உள்ள ஆய்வில் பொதுவான கடன் மோசடி அறிகுறிகள் எதுவும் கண்டறியப்படவில்லை. இருப்பினும், இது முழுமையான பாதுகாப்பு உத்தரவாதம் அல்ல என்பதால் அதிகாரப்பூர்வ வழிகளில் சரிபார்க்கவும்.',
+      en: 'No common warning signs were found in this message. Still, always check the lender on their official app or website before acting.',
+      ta: 'இந்தச் செய்தியில் பொதுவான மோசடி அறிகுறிகள் எதுவும் தெரியவில்லை. ஆனாலும் வங்கியின் அதிகாரப்பூர்வ ஆப் அல்லது தளத்தில் உறுதிப்படுத்தவும்.',
+      hi: 'इस संदेश में ठगी के आम संकेत नहीं मिले हैं। फिर भी, किसी भी कदम से पहले बैंक की आधिकारिक ऐप या वेबसाइट पर ज़रूर जाँच लें।',
     };
   }
-
-  const names = indicators.map((i) => i.label.toLowerCase()).join(', ');
+  if (key === 'advance_fee') {
+    return {
+      en: 'This message asks you to pay money before receiving a loan. This is a strong warning sign of an advance-fee scam.',
+      ta: 'கடன் பணம் கிடைக்கும் முன் கட்டணம் செலுத்தக் கேட்கிறது. இது முன்பணக் கடன் மோசடியின் முக்கிய எச்சரிக்கையாகும்.',
+      hi: 'यह संदेश लोन मिलने से पहले पैसे देने को कह रहा है। यह एडवांस फ़ीस ठगी का एक बड़ा संकेत है।',
+    };
+  }
+  if (key === 'otp_harvesting') {
+    return {
+      en: 'This message asks for an OTP, PIN, or secret code. Real banks never ask you to share these codes.',
+      ta: 'உங்கள் OTP அல்லது PIN எண்ணைப் பகிரக் கேட்கிறது. உண்மையான வங்கிகள் இதை ஒருபோதும் கேட்காது.',
+      hi: 'यह संदेश आपसे OTP या PIN माँग रहा है। असली बैंक कभी भी आपका OTP या PIN नहीं पूछते।',
+    };
+  }
   if (riskLevel === 'high') {
     return {
-      en: `Classified automatically as "${category}" with high risk due to: ${names}. Do not send money, share security codes, or open links from this message.`,
-      ta: `இந்தச் செய்தி "${category}" வகையாக அதிக ஆபத்து நிலையில் அடையாளம் காணப்பட்டுள்ளது. இதில் உள்ள எச்சரிக்கைகள் காரணமாக பணம் அனுப்பவோ, OTP பகிரவோ, இணைப்புகளைத் திறக்கவோ வேண்டாம்.`,
-    };
-  }
-  if (riskLevel === 'medium') {
-    return {
-      en: `Classified automatically as "${category}" with moderate caution signals (${names}). Verify the lender independently before responding or sharing details.`,
-      ta: `இந்தச் செய்தி "${category}" வகையாக நடுத்தர எச்சரிக்கையுடன் வகைப்படுத்தப்பட்டுள்ளது. பதிலளிப்பதற்கு முன் அதிகாரப்பூர்வ வங்கி அல்லது நிறுவனத்திடம் நேரடியாகச் சரிபார்க்கவும்.`,
+      en: 'Multiple strong warning signs were found in this message. Do not pay money, share personal documents, or tap any links.',
+      ta: 'இந்தச் செய்தியில் பல முக்கிய எச்சரிக்கை அறிகுறிகள் உள்ளன. பணம் அனுப்பவோ, ஆவணங்களைப் பகிரவோ, இணைப்புகளைத் திறக்கவோ வேண்டாம்.',
+      hi: 'इस संदेश में ख़तरे के कई बड़े संकेत मिले हैं। पैसे न भेजें, दस्तावेज़ साझा न करें और किसी लिंक पर क्लिक न करें।',
     };
   }
   return {
-    en: `Limited warning signals were observed (${names}), classified as "${category}". Treat low risk with caution and verify the sender independently.`,
-    ta: `சில சிறிய எச்சரிக்கை அறிகுறிகள் கண்டறியப்பட்டுள்ளன (${category}). குறைந்த ஆபத்து என்பது முழுப் பாதுகாப்பு அல்ல என்பதை நினைவில் கொண்டு சரிபார்க்கவும்.`,
+    en: 'Some warning signs were found in this message. Slow down and verify directly with your bank before replying.',
+    ta: 'இந்தச் செய்தியில் சில எச்சரிக்கை அறிகுறிகள் உள்ளன. பதிலளிப்பதற்கு முன் வங்கியில் நேரடியாகச் சரிபார்க்கவும்.',
+    hi: 'इस संदेश में कुछ सावधानी वाले संकेत मिले हैं। जवाब देने से पहले सीधे अपने बैंक से पुष्टि करें।',
   };
 }
 
-function recommendedActionsFor(category: FraudCategory, riskLevel: RiskLevel): string[] {
-  const base = [
-    'Verify the lender directly via the official RBI-regulated website or app.',
-  ];
-  if (category === 'OTP Harvesting') {
-    return [
-      'Never share your OTP, UPI PIN, ATM PIN, or password with anyone.',
-      'If you already shared a code, contact your bank immediately to freeze access.',
-      'Ignore threats of sudden account suspension via SMS or WhatsApp.',
-      ...base,
-    ];
+function buildRecommendedActions(key: FraudCategoryKey, riskLevel: RiskLevel): {
+  en: string[];
+  ta: string[];
+  hi: string[];
+} {
+  if (key === 'otp_harvesting') {
+    return {
+      en: [
+        'Never share your OTP, UPI PIN, or ATM PIN with anyone.',
+        'If you already shared a code, call your bank immediately.',
+        'Verify any loan message on your bank’s official app.',
+      ],
+      ta: [
+        'OTP, UPI PIN அல்லது ATM PIN-ஐ யாரிடமும் பகிராதீர்கள்.',
+        'ஏற்கனவே பகிர்ந்திருந்தால் உடனே வங்கியைத் தொடர்பு கொள்ளுங்கள்.',
+        'வங்கியின் அதிகாரப்பூர்வ ஆப்பில் செய்தியைச் சரிபாருங்கள்.',
+      ],
+      hi: [
+        'अपना OTP, UPI PIN या ATM PIN किसी के साथ साझा न करें।',
+        'यदि आपने कोड बता दिया है, तो तुरंत अपने बैंक को कॉल करें।',
+        'लोन की जानकारी बैंक की आधिकारिक ऐप पर जाँचें।',
+      ],
+    };
   }
-  if (category === 'Advance Fee Loan Scam') {
-    return [
-      'Do not pay any processing, registration, GST, or release fee before receiving funds.',
-      'Legitimate lenders deduct approved charges from disbursement or state them in official agreements.',
-      'Block and report the sender on WhatsApp / SMS or National Cybercrime Portal (1930).',
-      ...base,
-    ];
-  }
-  if (category === 'Phishing Link') {
-    return [
-      'Do not click or open the URL included in this message.',
-      'Use LoanShield Link Inspector to inspect the URL structure safely without loading it.',
-      'Never install APK files sent over chat.',
-      ...base,
-    ];
+  if (key === 'advance_fee') {
+    return {
+      en: [
+        'Do not pay any processing, GST, or release fee before receiving the loan.',
+        'Block and report the sender if they pressure you to pay via UPI.',
+        'Check official RBI-registered lenders before applying.',
+      ],
+      ta: [
+        'கடன் பணம் வரும் முன் எந்தக் கட்டணமும் செலுத்தாதீர்கள்.',
+        'UPI மூலம் பணம் செலுத்த அழுத்தம் கொடுத்தால் அந்த எண்ணைத் தடுக்கவும்.',
+        'அதிகாரப்பூர்வ வங்கி அல்லது RBI பதிவு பெற்ற நிறுவனமா எனச் சரிபார்க்கவும்.',
+      ],
+      hi: [
+        'लोन मिलने से पहले कोई भी प्रोसेसिंग फ़ीस या चार्ज न भरें।',
+        'अगर कोई UPI से पैसे भेजने का दबाव डाले, तो नंबर ब्लॉक करें।',
+        'आवेदन करने से पहले RBI द्वारा मान्यता प्राप्त बैंक की पुष्टि करें।',
+      ],
+    };
   }
   if (riskLevel === 'high' || riskLevel === 'medium') {
-    return [
-      'Do not transfer money or share Aadhaar, PAN, or banking details.',
-      'Do not open links or call phone numbers listed inside the message.',
-      ...base,
-    ];
+    return {
+      en: [
+        'Do not click links or install apps sent in this message.',
+        'Do not send Aadhaar, PAN, or bank card details over chat.',
+        'Verify the offer directly through the bank’s official number or branch.',
+      ],
+      ta: [
+        'செய்தியில் உள்ள இணைப்புகளைத் தொடாதீர்கள்; செயலிகளை நிறுவாதீர்கள்.',
+        'ஆதார், PAN அல்லது வங்கி விவரங்களை வாட்ஸ்அப்பில் அனுப்பாதீர்கள்.',
+        'வங்கியின் அதிகாரப்பூர்வ எண் அல்லது கிளை வழியாக உறுதிப்படுத்தவும்.',
+      ],
+      hi: [
+        'संदेश में दिए गए लिंक पर क्लिक न करें और न ही कोई ऐप डाउनलोड करें।',
+        'चैट पर आधार, पैन कार्ड या बैंक कार्ड की जानकारी न भेजें।',
+        'बैंक के आधिकारिक नंबर या शाखा से सीधे जानकारी की पुष्टि करें।',
+      ],
+    };
   }
-  return [
-    'Low risk is not proof of legitimacy — confirm the sender independently.',
-    'Never pay upfront fees or share OTPs even for familiar-sounding offers.',
-    ...base,
-  ];
+  return {
+    en: [
+      'Even with low risk, verify the lender on their official app or website.',
+      'Never pay upfront fees or share OTPs for any loan offer.',
+    ],
+    ta: [
+      'குறைந்த ஆபத்து என்றாலும் வங்கியின் அதிகாரப்பூர்வ ஆப்பில் சரிபார்க்கவும்.',
+      'எந்தக் கடன் சலுகைக்கும் முன்பணம் அல்லது OTP கொடுக்காதீர்கள்.',
+    ],
+    hi: [
+      'कम ख़तरा होने पर भी बैंक की आधिकारिक ऐप या वेबसाइट पर जाँच करें।',
+      'किसी भी लोन ऑफ़र के लिए कभी पहले फ़ीस या OTP न दें।',
+    ],
+  };
 }
 
-function runLocalHeuristicAnalysis(
+function runLocalAnalysis(
   rawText: string,
-  detailDepth: 'standard' | 'detailed',
   processingMode: 'on-device' | 'synthetic-demo' = 'on-device'
 ): AnalysisResult {
   const text = rawText.replace(/\s+/g, ' ').trim();
@@ -431,9 +422,10 @@ function runLocalHeuristicAnalysis(
       let m: RegExpExecArray | null;
       while ((m = globalRe.exec(text)) !== null) {
         if (m[0]) {
-          // Guard against explicit negations like "no upfront fee" or "without processing fee"
           const prefix = text.slice(Math.max(0, m.index - 22), m.index).toLowerCase();
-          const negated = def.key === 'upfront' && /\b(no|without|zero)\s+(?:any\s+|upfront\s+|advance\s+)?$/.test(prefix);
+          const negated =
+            def.key === 'upfront' &&
+            /\b(no|without|zero)\s+(?:any\s+|upfront\s+|advance\s+)?$/.test(prefix);
           if (!negated) {
             matchedPhrases.push(m[0]);
             highlightedSet.add(m[0]);
@@ -448,14 +440,16 @@ function runLocalHeuristicAnalysis(
       detectedIndicators.push({
         key: def.key,
         label: def.label,
+        label_ta: def.label_ta,
+        label_hi: def.label_hi,
         severity: def.severity,
         matched_phrases: Array.from(new Set(matchedPhrases)),
         what_en: def.what_en,
         why_en: def.why_en,
-        understand_en: def.understand_en,
         what_ta: def.what_ta,
         why_ta: def.why_ta,
-        understand_ta: def.understand_ta,
+        what_hi: def.what_hi,
+        why_hi: def.why_hi,
       });
     }
   }
@@ -466,12 +460,14 @@ function runLocalHeuristicAnalysis(
   else if (riskScore >= 30) riskLevel = 'medium';
 
   const detectedKeys = new Set(detectedIndicators.map((i) => i.key));
-  const { category, confidence } = classifyFraudCategory(detectedKeys, riskScore, text);
-  const explanations = buildExplanations(category, riskLevel, detectedIndicators);
+  const { key, category, confidence } = classifyFraudCategory(detectedKeys, riskScore, text);
+  const explanations = buildExplanations(key, riskLevel, detectedIndicators);
+  const actions = buildRecommendedActions(key, riskLevel);
 
   return {
     analysis_id: generateAnalysisId(),
     detected_language: detectedLanguage,
+    fraud_category_key: key,
     fraud_category: category,
     risk_level: riskLevel,
     risk_score: riskScore,
@@ -480,28 +476,23 @@ function runLocalHeuristicAnalysis(
     highlighted_phrases: Array.from(highlightedSet),
     explanation_en: explanations.en,
     explanation_ta: explanations.ta,
-    recommended_actions: recommendedActionsFor(category, riskLevel),
+    explanation_hi: explanations.hi,
+    recommended_actions: actions.en,
+    recommended_actions_ta: actions.ta,
+    recommended_actions_hi: actions.hi,
     model_version: MODEL_VERSION,
     analyzed_at: new Date().toISOString(),
     processing_mode: processingMode,
-    detail_depth: detailDepth,
     message: text,
     transparency_note:
-      'On-device analysis identifies warning signs using transparent local rules. It cannot guarantee a sender is legitimate and is not a substitute for independent verification.',
+      'On-device analysis identifies warning signs using local rules. Always verify lenders independently.',
   };
 }
 
-/**
- * Primary reusable frontend analysis service.
- * Never asks the user to select a fraud category; the AI engine infers it automatically.
- * If VITE_ANALYSIS_API_URL is configured and reachable, uses the agreed backend contract;
- * otherwise runs transparently on-device with zero external data transfer.
- */
 export async function analyzeMessage(
   message: string,
   options: AnalyzeOptions = {}
 ): Promise<AnalysisResult> {
-  const detailDepth = options.detailDepth ?? 'detailed';
   const apiUrl = import.meta.env.VITE_ANALYSIS_API_URL as string | undefined;
 
   if (apiUrl && options.mode !== 'local' && options.mode !== 'demo') {
@@ -511,7 +502,7 @@ export async function analyzeMessage(
       const res = await fetch(`${apiUrl.replace(/\/$/, '')}/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, detail_depth: detailDepth }),
+        body: JSON.stringify({ message }),
         signal: controller.signal,
       });
       if (res.ok) {
@@ -523,69 +514,57 @@ export async function analyzeMessage(
         };
       }
     } catch {
-      // Fall back to on-device engine transparently without fabricating a backend response
+      // Fall back cleanly to on-device engine
     } finally {
       window.clearTimeout(timeout);
     }
   }
 
-  return runLocalHeuristicAnalysis(
-    message,
-    detailDepth,
-    options.mode === 'demo' ? 'synthetic-demo' : 'on-device'
-  );
+  return runLocalAnalysis(message, options.mode === 'demo' ? 'synthetic-demo' : 'on-device');
 }
 
 export interface SyntheticSample {
   id: string;
-  title: string;
-  languageTag: string;
-  expectedDemoCategory: string;
+  label_en: string;
+  label_ta: string;
+  label_hi: string;
   text: string;
 }
 
-// Clearly labelled synthetic demonstration messages for testing & evaluation
 export const SYNTHETIC_SAMPLES: SyntheticSample[] = [
   {
     id: 'demo-advance-fee-en',
-    title: 'Advance Fee Offer (English)',
-    languageTag: 'English',
-    expectedDemoCategory: 'Advance Fee Loan Scam',
+    label_en: 'Advance Fee (English)',
+    label_ta: 'முன்பண மோசடி (ஆங்கிலம்)',
+    label_hi: 'एडवांस फ़ीस (अंग्रेज़ी)',
     text: 'Congratulations! Your ₹2 lakh loan is approved. Pay ₹999 processing charges immediately to release funds.',
   },
   {
     id: 'demo-otp-tanglish',
-    title: 'OTP Request (Tanglish)',
-    languageTag: 'Tanglish',
-    expectedDemoCategory: 'OTP Harvesting',
+    label_en: 'OTP Request (Tanglish)',
+    label_ta: 'OTP கோரிக்கை (தங்கிலீஷ்)',
+    label_hi: 'OTP माँग (तंग्लिश)',
     text: 'Ungal loan approve aagiduchu. OTP share pannunga udane verify panna.',
   },
   {
     id: 'demo-tamil-fee',
-    title: 'Upfront Fee & Link (Tamil)',
-    languageTag: 'தமிழ் (Tamil)',
-    expectedDemoCategory: 'Advance Fee Loan Scam',
+    label_en: 'Fee & Link (Tamil)',
+    label_ta: 'கட்டணம் & இணைப்பு (தமிழ்)',
+    label_hi: 'फ़ीस और लिंक (तमिल)',
     text: 'உடனடி ₹5,00,000 கடன் அனுமதி! செயல்பாட்டு கட்டணம் ₹750 இன்று மட்டுமே செலுத்தவும்: http://loan-fast-claim.tk/apply',
   },
   {
-    id: 'demo-impersonation-en',
-    title: 'Bank Impersonation & Link',
-    languageTag: 'English',
-    expectedDemoCategory: 'Impersonation',
-    text: 'Official notice: Your bank account will be blocked today. Click http://sbi-kyc-secure.xyz/login to update PAN and card number.',
-  },
-  {
-    id: 'demo-mixed-ta-en',
-    title: 'Mixed Tamil–English Offer',
-    languageTag: 'Mixed Tamil–English',
-    expectedDemoCategory: 'Fake Loan Approval',
-    text: 'வணக்கம்! Guaranteed approval for ₹3 lakh instant loan without documents. Reply YES for pre-approved offer.',
+    id: 'demo-hindi-otp',
+    label_en: 'Account Threat & OTP (Hindi)',
+    label_ta: 'கணக்கு மிரட்டல் & OTP (இந்தி)',
+    label_hi: 'खाता बंद और OTP (हिन्दी)',
+    text: 'तुरंत सूचना: आपका बैंक खाता बंद होने वाला है। सत्यापन के लिए अभी अपना ओटीपी बताएं।',
   },
   {
     id: 'demo-low-risk-en',
-    title: 'Standard Bank Reminder',
-    languageTag: 'English',
-    expectedDemoCategory: 'No Clear Fraud Indicators',
-    text: 'Our regulated bank offers personal loans at standard interest rates. Apply only through our official app or nearest branch. No upfront fee is required.',
+    label_en: 'Official Bank Reminder',
+    label_ta: 'வழக்கமான வங்கி அறிவிப்பு',
+    label_hi: 'बैंक का सामान्य संदेश',
+    text: 'Our regulated bank offers personal loans at standard interest rates. Apply via our official app or nearest branch. No upfront fee is required.',
   },
 ];

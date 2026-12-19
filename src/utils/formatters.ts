@@ -1,9 +1,10 @@
-import { RiskLevel } from '../types/analysis';
+import { RiskLevel, UILanguage } from '../types/analysis';
 
-export function formatDateTime(iso?: string): string {
+export function formatDateTime(iso?: string, lang: UILanguage = 'en'): string {
   if (!iso) return '—';
+  const locale = lang === 'ta' ? 'ta-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN';
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -13,25 +14,6 @@ export function formatDateTime(iso?: string): string {
   } catch {
     return '—';
   }
-}
-
-export function formatShortDate(iso?: string): string {
-  if (!iso) return '—';
-  try {
-    return new Date(iso).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return '—';
-  }
-}
-
-export function riskLabel(level: RiskLevel): string {
-  if (level === 'high') return 'High Risk';
-  if (level === 'medium') return 'Medium Risk';
-  return 'Low Risk';
 }
 
 export function downloadJson(data: unknown, filename: string): void {
@@ -52,42 +34,35 @@ export function generateAnalysisId(): string {
   return `LS-${stamp}-${rand}`;
 }
 
-export function buildTextReport(result: {
-  analysis_id: string;
-  fraud_category: string;
-  risk_level: RiskLevel;
-  risk_score: number;
-  confidence?: number;
-  detected_language: { label: string };
-  analyzed_at: string;
-  detected_indicators: { label: string; severity: RiskLevel }[];
-  explanation_en: string;
-  recommended_actions: string[];
+export function buildTextReport(params: {
+  title: string;
+  id: string;
+  category: string;
+  risk: string;
+  score: number;
+  language: string;
+  explanation: string;
+  actions: string[];
   message?: string | null;
-  transparency_note: string;
 }): string {
-  const lines: string[] = [
-    'LoanShield AI — Analysis Report',
-    `Analysis ID: ${result.analysis_id}`,
-    `Fraud Category: ${result.fraud_category}`,
-    `Risk Assessment: ${riskLabel(result.risk_level)} (${result.risk_score}/100)`,
-    result.confidence != null ? `Model Confidence: ${Math.round(result.confidence * 100)}%` : '',
-    `Detected Language: ${result.detected_language.label}`,
-    `Analyzed At: ${formatDateTime(result.analyzed_at)}`,
+  return [
+    params.title,
+    `ID: ${params.id}`,
+    `${params.category} · ${params.risk} (${params.score}/100)`,
+    `Language: ${params.language}`,
     '',
-    'Detected Warning Indicators:',
-    ...(result.detected_indicators.length
-      ? result.detected_indicators.map((i) => `- [${i.severity.toUpperCase()}] ${i.label}`)
-      : ['- None detected']),
+    params.explanation,
     '',
-    'Explanation:',
-    result.explanation_en,
-    '',
-    'Recommended Safe Actions:',
-    ...result.recommended_actions.map((a) => `• ${a}`),
-    '',
-    result.message ? `Analyzed Message:\n${result.message}\n` : 'Original message was not retained.',
-    result.transparency_note,
-  ];
-  return lines.filter((l) => l !== '').join('\n');
+    ...params.actions.map((a) => `• ${a}`),
+    params.message ? `\nMessage:\n${params.message}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function riskLabelFromDict(
+  level: RiskLevel,
+  dict: Record<RiskLevel, string>
+): string {
+  return dict[level];
 }
