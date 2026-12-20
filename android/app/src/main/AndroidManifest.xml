@@ -2,11 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Minimal permissions only: network checks, optional HTTPS Risk API calls, reboot sync recovery,
-         and consent-gated RECEIVE_SMS for Default SMS_DELIVER infrastructure.
-         PRIVACY GUARANTEE: READ_SMS and READ_CONTACTS remain intentionally omitted. -->
+         consent-gated RECEIVE_SMS for incoming SMS_DELIVER, and opt-in READ_SMS strictly for
+         user-initiated historical inbox synchronization (requested only with explicit rationale).
+         PRIVACY GUARANTEE: READ_CONTACTS remains intentionally omitted. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 

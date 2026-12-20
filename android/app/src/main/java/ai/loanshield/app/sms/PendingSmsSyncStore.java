@@ -121,6 +121,19 @@ public final class PendingSmsSyncStore extends SQLiteOpenHelper {
      * @return true if newly queued; false if rejected (no consent) or already present (dedup).
      */
     public synchronized boolean enqueueIfConsented(IncomingSmsRecord record, SmsConsentConfig consent) {
+        return enqueueIfConsented(record, consent, false);
+    }
+
+    /**
+     * Enqueues a processed SMS idempotently. When {@code retainBodyUntilSynced} is true (e.g.,
+     * user explicitly consented to transient server AI analysis without full permanent storage),
+     * {@code optional_body} is held strictly until {@link #markSynced(String, String)} wipes it.
+     */
+    public synchronized boolean enqueueIfConsented(
+        IncomingSmsRecord record,
+        SmsConsentConfig consent,
+        boolean retainBodyUntilSynced
+    ) {
         if (record == null || consent == null || !consent.canProcessIncomingSms()) {
             return false;
         }
@@ -128,14 +141,15 @@ public final class PendingSmsSyncStore extends SQLiteOpenHelper {
             return false;
         }
 
+        boolean keepBody = consent.fullBodyStorageConsented || retainBodyUntilSynced;
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("client_message_id", record.clientMessageId);
         values.put("user_id", record.userId);
         values.put("device_id", record.deviceId);
         values.put("sender_hash", record.senderHash);
-        // Full SMS content stays off persistent sync queue unless user explicitly consented
-        values.put("optional_body", consent.fullBodyStorageConsented ? record.messageBody : null);
+        // Full SMS content stays off persistent sync queue unless explicitly consented for storage or transient AI.
+        values.put("optional_body", keepBody ? record.messageBody : null);
         values.put("safe_preview", record.buildSafePreview(consent.fullBodyStorageConsented));
         values.put("received_at_ms", record.receivedAtMs);
         values.put("part_count", record.partCount);
