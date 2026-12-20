@@ -4,9 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
   Loader2,
-  Lock,
   LogOut,
   RefreshCw,
   ShieldCheck,
@@ -15,40 +13,29 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
-import {
-  ApiClientError,
-  getIntegrationConfig,
-  setCoreApiUrl,
-} from '../integrations/apiClient';
+import { ApiClientError } from '../integrations/apiClient';
 
 const COUNTRY_CODES = [
-  { code: '+91', label: 'India (+91)' },
-  { code: '+1', label: 'US / Canada (+1)' },
-  { code: '+44', label: 'UK (+44)' },
-  { code: '+65', label: 'Singapore (+65)' },
-  { code: '+60', label: 'Malaysia (+60)' },
-  { code: '+971', label: 'UAE (+971)' },
-  { code: '+61', label: 'Australia (+61)' },
-  { code: '+94', label: 'Sri Lanka (+94)' },
+  { code: '+91', label: '+91 India' },
+  { code: '+1', label: '+1 US / Canada' },
+  { code: '+44', label: '+44 UK' },
+  { code: '+65', label: '+65 Singapore' },
+  { code: '+60', label: '+60 Malaysia' },
+  { code: '+971', label: '+971 UAE' },
+  { code: '+61', label: '+61 Australia' },
+  { code: '+94', label: '+94 Sri Lanka' },
 ];
 
 const RESEND_COOLDOWN_SECONDS = 30;
+const OTP_LENGTH = 6;
 
 function sanitizeRedirectTarget(raw: unknown): string {
-  if (typeof raw !== 'string') return '/real-messages';
+  if (typeof raw !== 'string') return '/';
   const trimmed = raw.trim();
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/login')) {
-    return '/real-messages';
+    return '/';
   }
   return trimmed;
-}
-
-function readSafeCoreApiUrl(): string {
-  try {
-    return getIntegrationConfig().coreApiUrl;
-  } catch {
-    return '';
-  }
 }
 
 export const LoginPage: React.FC = () => {
@@ -62,7 +49,6 @@ export const LoginPage: React.FC = () => {
     configError,
     sendOtp,
     verifyOtp,
-    connectWithToken,
     signOut,
   } = useAuth();
   const navigate = useNavigate();
@@ -83,9 +69,17 @@ export const LoginPage: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
 
-  const [showAdvanced, setShowAdvanced] = useState(() => !supabaseConfigured);
-  const [apiUrlInput, setApiUrlInput] = useState(() => readSafeCoreApiUrl());
-  const [tokenInput, setTokenInput] = useState('');
+  const authUnavailable = !supabaseConfigured || Boolean(configError);
+
+  useEffect(() => {
+    if (import.meta.env.DEV && authUnavailable) {
+      console.warn(
+        configError
+          ? '[LoanShield Auth] Invalid client authentication configuration.'
+          : '[LoanShield Auth] Phone OTP client configuration is missing.'
+      );
+    }
+  }, [authUnavailable, configError]);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -98,9 +92,32 @@ export const LoginPage: React.FC = () => {
     return `${countryCode}${digits}`;
   }, [countryCode, phoneDigits]);
 
+  const mapFriendlyError = (err: unknown, context: 'send' | 'verify'): string => {
+    if (err instanceof ApiClientError) {
+      if (err.code === 'not_configured') return t.auth.unavailableMsg;
+      if (err.code === 'offline') return t.auth.errOffline;
+      if (err.code === 'rate_limited') return t.auth.errTooManyAttempts;
+      if (err.code === 'network_error' || err.code === 'timeout' || err.code === 'server_error') {
+        return t.auth.unavailableMsg;
+      }
+      if (context === 'verify' && (err.code === 'auth_expired' || err.code === 'invalid_input')) {
+        return t.auth.errInvalidOrExpiredOtp;
+      }
+      if (context === 'send' && err.code === 'invalid_input') {
+        return t.auth.errInvalidPhone;
+      }
+    }
+    return t.auth.errGeneric;
+  };
+
   const handleSendOtp = async (isResend = false) => {
     setError(null);
     setSuccessMsg(null);
+
+    if (authUnavailable) {
+      setError(t.auth.unavailableMsg);
+      return;
+    }
 
     const targetPhone = isResend && fullPhone ? fullPhone : combinedPhone;
     if (!/^\+[1-9]\d{7,14}$/.test(targetPhone)) {
@@ -118,7 +135,10 @@ export const LoginPage: React.FC = () => {
       setSuccessMsg(msg);
       pushToast(msg, 'success');
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : t.auth.errGeneric);
+      if (import.meta.env.DEV) {
+        console.warn('[LoanShield Auth] OTP request failed:', err instanceof ApiClientError ? err.code : 'unknown');
+      }
+      setError(mapFriendlyError(err, 'send'));
     } finally {
       setBusy(false);
     }
@@ -130,7 +150,7 @@ export const LoginPage: React.FC = () => {
     setSuccessMsg(null);
 
     const cleanOtp = otpInput.replace(/\D/g, '');
-    if (!/^\d{4,10}$/.test(cleanOtp)) {
+    if (cleanOtp.length !== OTP_LENGTH) {
       setError(t.auth.errInvalidOtp);
       return;
     }
@@ -142,42 +162,10 @@ export const LoginPage: React.FC = () => {
       pushToast(t.auth.loginSuccessToast, 'success');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : t.auth.errGeneric);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSaveApiUrl = () => {
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      const saved = setCoreApiUrl(apiUrlInput);
-      setApiUrlInput(saved);
-      setSuccessMsg(t.auth.apiUrlSavedToast);
-      pushToast(t.auth.apiUrlSavedToast, 'success');
-    } catch {
-      setError(t.auth.apiUrlInvalidErr);
-    }
-  };
-
-  const handleConnectToken = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccessMsg(null);
-    if (!tokenInput.trim()) return;
-
-    setBusy(true);
-    try {
-      if (apiUrlInput.trim()) {
-        setCoreApiUrl(apiUrlInput);
+      if (import.meta.env.DEV) {
+        console.warn('[LoanShield Auth] OTP verification failed:', err instanceof ApiClientError ? err.code : 'unknown');
       }
-      await connectWithToken(tokenInput);
-      setTokenInput('');
-      pushToast(t.auth.loginSuccessToast, 'success');
-      navigate(redirectTo, { replace: true });
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : t.auth.errGeneric);
+      setError(mapFriendlyError(err, 'verify'));
     } finally {
       setBusy(false);
     }
@@ -208,21 +196,19 @@ export const LoginPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg space-y-5 py-2 sm:py-6">
+    <div className="mx-auto w-full max-w-md space-y-6 py-4 sm:py-10">
       {/* Brand Header */}
       <div className="flex flex-col items-center text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#5A3E2B] text-[#F8F6EF] shadow-sm">
           <ShieldCheck className="h-7 w-7 text-[#87A96B]" />
         </div>
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#DCE5D2] px-3.5 py-1 text-xs font-semibold text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
-          <Lock className="h-3.5 w-3.5" />
-          <span>{t.auth.protectedBadge}</span>
-        </div>
-        <h1 className="mt-3 font-editorial text-3xl text-[#5A3E2B] dark:text-[#F8F6EF]">
-          {t.auth.heading}
+        <h1 className="mt-4 font-editorial text-3xl text-[#5A3E2B] dark:text-[#F8F6EF]">
+          {step === 'otp' && !isAuthenticated ? t.auth.otpStepTitle : t.auth.heading}
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
-          {t.auth.subheading}
+          {step === 'otp' && !isAuthenticated
+            ? `${t.auth.otpSentTo} ${fullPhone}`
+            : t.auth.subheading}
         </p>
       </div>
 
@@ -265,23 +251,14 @@ export const LoginPage: React.FC = () => {
         </section>
       ) : (
         <section className="app-card space-y-5 p-6">
-          {/* Privileged Key Misconfiguration Warning */}
-          {configError && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#C7473B]/40 bg-[#C7473B]/10 p-3.5 text-xs text-[#B5372C] dark:text-[#F28D83]">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{t.auth.errPrivilegedKey}</span>
-            </div>
-          )}
-
-          {/* Missing Supabase Public Env Vars Notice (Honest reporting) */}
-          {!supabaseConfigured && !configError && (
-            <div className="space-y-1 rounded-xl border border-[#D5851F]/40 bg-[#D5851F]/12 p-3.5 text-xs text-[#704006] dark:bg-[#D5851F]/20 dark:text-[#F7E7CE]">
-              <div className="flex items-center gap-2 font-semibold">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-[#D5851F]" />
-                <span>{t.auth.missingConfigTitle}</span>
-              </div>
-              <p className="leading-relaxed">{t.auth.missingConfigDesc}</p>
-              <p className="font-technical text-[11px] opacity-90">{t.auth.missingConfigEnvList}</p>
+          {/* Friendly Unavailability Notice */}
+          {authUnavailable && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-[#D5851F]/40 bg-[#D5851F]/12 p-3.5 text-sm text-[#704006] dark:bg-[#D5851F]/20 dark:text-[#F7E7CE]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D5851F]" />
+              <span>{t.auth.unavailableMsg}</span>
             </div>
           )}
 
@@ -306,7 +283,7 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {/* Step 1: Phone Number Entry */}
+          {/* STEP 1: Phone Number Entry */}
           {step === 'phone' ? (
             <form
               onSubmit={(e) => {
@@ -327,8 +304,8 @@ export const LoginPage: React.FC = () => {
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
                     aria-label={t.auth.countryCodeLabel}
-                    disabled={busy || !supabaseConfigured}
-                    className="min-h-[46px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-semibold text-[var(--text-ink)] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 sm:w-40"
+                    disabled={busy || authUnavailable}
+                    className="min-h-[48px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-semibold text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF] sm:w-36"
                   >
                     {COUNTRY_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -346,53 +323,25 @@ export const LoginPage: React.FC = () => {
                       value={phoneDigits}
                       onChange={(e) => setPhoneDigits(e.target.value)}
                       placeholder={t.auth.phonePlaceholder}
-                      disabled={busy || !supabaseConfigured}
-                      className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pl-10 pr-3 font-technical text-sm text-[var(--text-ink)] focus:border-[#87A96B] focus:outline-none disabled:opacity-60"
+                      disabled={busy || authUnavailable}
+                      className="min-h-[48px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pl-10 pr-3 font-technical text-sm text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF]"
                     />
                   </div>
                 </div>
-                <p className="text-xs text-[var(--text-muted)]">{t.auth.phoneHint}</p>
               </div>
 
               <button
                 type="submit"
-                disabled={busy || !supabaseConfigured || !phoneDigits.trim()}
+                disabled={busy || authUnavailable || !phoneDigits.trim()}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#87A96B] px-5 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[#77995b] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{busy ? t.auth.sendingOtpBtn : t.auth.sendOtpBtn}</span>
+                <span>{busy ? t.auth.sendingOtpBtn : t.auth.continueBtn}</span>
               </button>
             </form>
           ) : (
-            /* Step 2: OTP Verification */
+            /* STEP 2: 6-Digit OTP Verification */
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div className="flex items-start justify-between gap-2 rounded-xl bg-[var(--bg-canvas)] p-3.5">
-                <div>
-                  <div className="text-xs font-semibold text-[#5A3E2B] dark:text-[#E2D4C0]">
-                    {t.auth.otpStepTitle}
-                  </div>
-                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                    {t.auth.otpSentTo}{' '}
-                    <span className="font-technical font-semibold text-[var(--text-ink)]">
-                      {fullPhone}
-                    </span>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setStep('phone');
-                    setOtpInput('');
-                    setError(null);
-                    setSuccessMsg(null);
-                  }}
-                  className="shrink-0 text-xs font-semibold text-[#5A3E2B] underline underline-offset-2 hover:text-[#3d291b] dark:text-[#E2D4C0]"
-                >
-                  {t.auth.changeNumberBtn}
-                </button>
-              </div>
-
               <div className="space-y-1.5">
                 <label
                   htmlFor="login-otp-input"
@@ -405,120 +354,63 @@ export const LoginPage: React.FC = () => {
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={10}
+                  maxLength={OTP_LENGTH}
                   value={otpInput}
-                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
+                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH))}
                   placeholder={t.auth.otpPlaceholder}
                   disabled={busy}
-                  className="min-h-[48px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-center font-technical text-lg tracking-[0.3em] text-[var(--text-ink)] focus:border-[#87A96B] focus:outline-none disabled:opacity-60"
+                  className="min-h-[52px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-center font-technical text-xl tracking-[0.4em] text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF]"
                 />
               </div>
 
               <button
                 type="submit"
-                disabled={busy || otpInput.trim().length < 4}
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-[#F8F6EF] transition hover:bg-[#473021] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={busy || otpInput.length !== OTP_LENGTH}
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#87A96B] px-5 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[#77995b] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{busy ? t.auth.verifyingOtpBtn : t.auth.verifyOtpBtn}</span>
+                <span>{busy ? t.auth.verifyingOtpBtn : t.auth.verifyContinueBtn}</span>
               </button>
 
-              <button
-                type="button"
-                disabled={busy || resendTimer > 0}
-                onClick={() => handleSendOtp(true)}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-ink)] transition hover:bg-[var(--bg-cream)] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
-                <span>
-                  {resendTimer > 0
-                    ? t.auth.resendCountdown.replace('{s}', String(resendTimer))
-                    : t.auth.resendOtpBtn}
-                </span>
-              </button>
+              <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="button"
+                  disabled={busy || resendTimer > 0}
+                  onClick={() => handleSendOtp(true)}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[#252A22] transition hover:bg-[var(--bg-cream)] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#F8F6EF]"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
+                  <span>
+                    {resendTimer > 0
+                      ? t.auth.resendCountdown.replace('{s}', String(resendTimer))
+                      : t.auth.resendOtpBtn}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setStep('phone');
+                    setOtpInput('');
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="min-h-[42px] px-2 text-xs font-semibold text-[#5A3E2B] underline underline-offset-2 transition hover:text-[#3d291b] dark:text-[#E2D4C0]"
+                >
+                  {t.auth.changeNumberBtn}
+                </button>
+              </div>
             </form>
           )}
-
-          {/* Session Security & Protected Scope Notes */}
-          <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)]">
-            <p className="flex items-start gap-2">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#87A96B]" />
-              <span>{t.auth.sessionPolicyNote}</span>
-            </p>
-            <p>{t.auth.protectedNotice}</p>
-          </div>
-
-          {/* Collapsible Backend URL & Session JWT Fallback */}
-          <div className="border-t border-[var(--border-subtle)] pt-3">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced((prev) => !prev)}
-              className="flex w-full items-center justify-between py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-ink)]"
-            >
-              <span>{t.auth.advancedSectionLabel}</span>
-              <ChevronDown
-                className={`h-4 w-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {showAdvanced && (
-              <div className="mt-3 space-y-3 rounded-2xl bg-[var(--bg-cream)]/55 p-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-[var(--text-ink)]">
-                    {t.auth.apiUrlLabel}
-                  </label>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      type="url"
-                      value={apiUrlInput}
-                      onChange={(e) => setApiUrlInput(e.target.value)}
-                      placeholder={t.auth.apiUrlPlaceholder}
-                      className="min-h-[40px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-technical text-xs focus:border-[#87A96B] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveApiUrl}
-                      className="min-h-[40px] rounded-xl bg-[#5A3E2B] px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] hover:bg-[#473021]"
-                    >
-                      {t.auth.saveApiUrlBtn}
-                    </button>
-                  </div>
-                </div>
-
-                <form onSubmit={handleConnectToken} className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-[var(--text-ink)]">
-                    {t.auth.tokenFallbackTitle}
-                  </label>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      type="password"
-                      value={tokenInput}
-                      onChange={(e) => setTokenInput(e.target.value)}
-                      placeholder={t.auth.tokenPlaceholder}
-                      aria-label={t.auth.tokenLabel}
-                      className="min-h-[40px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-technical text-xs focus:border-[#87A96B] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busy || !tokenInput.trim()}
-                      className="min-h-[40px] rounded-xl bg-[#87A96B] px-3.5 py-2 text-xs font-bold text-[#252A22] hover:bg-[#77995b] disabled:opacity-60"
-                    >
-                      {t.auth.connectTokenBtn}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
-          </div>
         </section>
       )}
 
-      {/* Clear Public Access Footer */}
-      <div className="space-y-2 text-center text-xs text-[var(--text-muted)]">
-        <p>{t.auth.publicAccessHint}</p>
+      {/* Subtle Back to Home link */}
+      <div className="text-center">
         <Link
           to="/"
-          className="inline-flex items-center gap-1 font-semibold text-[#5A3E2B] hover:underline dark:text-[#E2D4C0]"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A3E2B] hover:underline dark:text-[#E2D4C0]"
         >
           <span>{t.auth.backToHomeBtn}</span>
         </Link>
