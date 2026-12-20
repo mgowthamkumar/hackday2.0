@@ -15,12 +15,18 @@ from backend.app.dependencies import (
     get_current_user,
     get_data_adapter,
     get_settings,
+    get_vonage_client,
 )
 from backend.app.integrations.supabase import SupabaseDataAdapter
+from backend.app.integrations.vonage import VonageVerifyClient
 from backend.app.schemas.auth import (
     AuthLogoutRequest,
     AuthLogoutResponse,
     AuthVerifyResponse,
+    OtpSendRequest,
+    OtpSendResponse,
+    OtpVerifyRequest,
+    OtpVerifyResponse,
 )
 from backend.app.services.auth_service import AuthService
 from backend.app.services.cache_service import CacheKeys, CacheService
@@ -66,4 +72,40 @@ def logout(
         access_token=access_token,
         scope=scope,
         adapter=adapter,
+    )
+
+
+@router.post("/otp/send", response_model=OtpSendResponse)
+async def send_phone_otp(
+    payload: OtpSendRequest,
+    _ip_rl: Annotated[None, Depends(enforce_unauth_ip_rate_limit)],
+    vonage: Annotated[VonageVerifyClient, Depends(get_vonage_client)],
+) -> OtpSendResponse:
+    """Send a phone verification OTP via Vonage Verify API (backend-only credentials)."""
+    result = await vonage.start_verification(payload.phone)
+    return OtpSendResponse(
+        otp_requested=True,
+        request_id=result.request_id,
+        phone=result.phone_e164,
+        provider="vonage",
+    )
+
+
+@router.post("/otp/verify", response_model=OtpVerifyResponse)
+async def verify_phone_otp(
+    payload: OtpVerifyRequest,
+    _ip_rl: Annotated[None, Depends(enforce_unauth_ip_rate_limit)],
+    vonage: Annotated[VonageVerifyClient, Depends(get_vonage_client)],
+) -> OtpVerifyResponse:
+    """Verify a phone OTP code via Vonage Verify API.
+
+    NOTE: Does not fabricate a Supabase JWT. To issue Supabase Auth sessions
+    directly for RLS-protected APIs, also configure Vonage in Supabase Dashboard
+    -> Authentication -> Providers -> Phone.
+    """
+    result = await vonage.check_verification(payload.request_id, payload.code)
+    return OtpVerifyResponse(
+        verified=result.verified,
+        request_id=result.request_id,
+        provider="vonage",
     )

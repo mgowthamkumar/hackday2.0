@@ -30,3 +30,35 @@ class AuthLogoutResponse(BaseModel):
     session_revoked: bool
     scope: str
     access_token_note: str
+
+
+class OtpSendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone: str = Field(
+        min_length=9,
+        max_length=16,
+        pattern=r"^\+[1-9]\d{7,14}$",
+        description="Mobile number in E.164 format (e.g. +919876543210).",
+    )
+
+
+class OtpSendResponse(BaseModel):
+    otp_requested: bool = True
+    request_id: str
+    phone: str
+    provider: Literal["vonage"] = "vonage"
+
+
+class OtpVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(min_length=4, max_length=128)
+    code: str = Field(min_length=4, max_length=10, pattern=r"^\d{4,10}$")
+
+
+class OtpVerifyResponse(BaseModel):
+    verified: bool = True
+    request_id: str
+    provider: Literal["vonage"] = "vonage"
+    message: str = "Phone number verified via Vonage."

@@ -88,8 +88,20 @@ export const LoginPage: React.FC = () => {
   }, [resendTimer]);
 
   const combinedPhone = useMemo(() => {
-    const digits = phoneDigits.replace(/\D/g, '');
-    return `${countryCode}${digits}`;
+    const raw = phoneDigits.trim();
+    const digits = raw.replace(/\D/g, '');
+    const ccDigits = countryCode.replace(/\D/g, '');
+    // Handle pasted full E.164 numbers (e.g. "+91 9363681672") or leading "0" trunk prefix.
+    if (raw.startsWith('+') && digits.startsWith(ccDigits)) {
+      return `+${digits}`;
+    }
+    const stripped =
+      countryCode === '+91' && digits.length === 11 && digits.startsWith('0')
+        ? digits.slice(1)
+        : digits.length > 10 && digits.startsWith(ccDigits)
+          ? digits.slice(ccDigits.length)
+          : digits;
+    return `${countryCode}${stripped}`;
   }, [countryCode, phoneDigits]);
 
   const mapFriendlyError = (err: unknown, context: 'send' | 'verify'): string => {
@@ -104,7 +116,20 @@ export const LoginPage: React.FC = () => {
         return t.auth.errInvalidOrExpiredOtp;
       }
       if (context === 'send' && err.code === 'invalid_input') {
-        return t.auth.errInvalidPhone;
+        const lower = (err.message || '').toLowerCase();
+        if (
+          lower.includes('disabled') ||
+          lower.includes('provider') ||
+          lower.includes('twilio') ||
+          lower.includes('not allowed') ||
+          lower.includes('unsupported')
+        ) {
+          return 'Phone OTP sign-in is currently disabled on Supabase. Enable Phone Auth and configure Twilio in Supabase Dashboard → Authentication → Providers.';
+        }
+        if (lower.includes('e.164') || lower.includes('invalid phone') || lower.includes('phone number')) {
+          return t.auth.errInvalidPhone;
+        }
+        return err.message || t.auth.errGeneric;
       }
     }
     return t.auth.errGeneric;

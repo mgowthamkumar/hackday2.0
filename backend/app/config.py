@@ -79,6 +79,11 @@ class AppSettings(BaseSettings):
     ai_service_api_key: Optional[str] = Field(default=None, repr=False)
     loanshield_message_encryption_key: Optional[str] = Field(default=None, repr=False)
 
+    # Optional Vonage Verify API settings (Phone OTP — backend only, never expose to clients)
+    vonage_api_key: Optional[str] = Field(default=None, repr=False)
+    vonage_api_secret: Optional[str] = Field(default=None, repr=False)
+    vonage_brand_name: str = Field(default="LoanShield", min_length=1, max_length=18)
+
     # PostgreSQL / SQLAlchemy pool settings (Implementation 04)
     db_pool_size: int = Field(default=10, ge=1, le=100)
     db_max_overflow: int = Field(default=20, ge=0, le=200)
@@ -225,6 +230,8 @@ class AppSettings(BaseSettings):
             self.ai_service_api_key,
             self.redis_url,
             self.loanshield_message_encryption_key,
+            self.vonage_api_key,
+            self.vonage_api_secret,
         ):
             if candidate:
                 items.append(candidate)

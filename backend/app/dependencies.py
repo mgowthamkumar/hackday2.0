@@ -19,6 +19,7 @@ from backend.app.integrations.ai_client import (
     HttpAIServiceClient,
     UnavailableAIServiceClient,
 )
+from backend.app.integrations.vonage import VonageVerifyClient
 from backend.app.integrations.redis_manager import RedisConnectionManager
 from backend.app.integrations.supabase import (
     SupabaseDataAdapter,
@@ -134,6 +135,16 @@ def get_ai_service(
             api_key=settings.ai_service_api_key,
         )
     return UnavailableAIServiceClient()
+
+
+def get_vonage_client(
+    settings: Annotated[AppSettings, Depends(get_settings)],
+) -> VonageVerifyClient:
+    return VonageVerifyClient(
+        api_key=settings.vonage_api_key,
+        api_secret=settings.vonage_api_secret,
+        brand=settings.vonage_brand_name,
+    )
 
 
 def get_database_manager(
