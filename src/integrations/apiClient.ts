@@ -43,7 +43,7 @@ export const INTEGRATION_STORAGE_KEYS = {
   DEVICE_INSTALL_ID: 'loanshield_device_install_id',
 } as const;
 
-const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_TIMEOUT_MS = 20000;
 
 export class ApiClientError extends Error {
   readonly code: IntegrationErrorCode;
@@ -400,7 +400,7 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
     throw new ApiClientError({
       code: 'network_error',
       requestId,
-      message: 'Unable to reach the LoanShield AI backend service.',
+      message: `Unable to reach the LoanShield AI backend service (${baseUrl}). Check CORS_ORIGINS on Render, network connectivity, or VITE_API_BASE_URL.`,
     });
   } finally {
     clearTimeout(timer);

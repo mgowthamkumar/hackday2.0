@@ -89,6 +89,15 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     if settings is not None:
         app.dependency_overrides[get_settings] = lambda: active_settings
 
+    # Register SecurityAndObservabilityMiddleware first so CORSMiddleware (added after)
+    # executes OUTERMOST in Starlette's LIFO stack — ensuring even 400/413/415 middleware
+    # responses carry valid CORS headers for explicitly allowed origins.
+    app.add_middleware(
+        SecurityAndObservabilityMiddleware,
+        max_body_bytes=active_settings.max_request_body_bytes,
+        is_production=active_settings.is_production,
+        hsts_enabled=active_settings.hsts_enabled,
+    )
     # CORS allowlisting (wildcard '*' and insecure origins are forbidden in production).
     allow_origins = active_settings.cors_origin_list
     allow_credentials = bool(active_settings.cors_allow_credentials and "*" not in allow_origins)
@@ -99,12 +108,6 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         expose_headers=["X-Request-ID", "Retry-After"],
-    )
-    app.add_middleware(
-        SecurityAndObservabilityMiddleware,
-        max_body_bytes=active_settings.max_request_body_bytes,
-        is_production=active_settings.is_production,
-        hsts_enabled=active_settings.hsts_enabled,
     )
 
     register_exception_handlers(app)
