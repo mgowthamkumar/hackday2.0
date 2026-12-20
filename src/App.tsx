@@ -22,6 +22,7 @@ import { HistoryPage } from './pages/HistoryPage';
 import { LearnPage } from './pages/LearnPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { RealMessagesPage } from './pages/RealMessagesPage';
+import { DemoMessagesPage } from './pages/DemoMessagesPage';
 import { LoginPage } from './pages/LoginPage';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -124,6 +125,7 @@ export const App: React.FC = () => {
             <Route path="/dashboard.html" element={<Navigate to="/" replace />} />
 
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/demo-messages" element={<DemoMessagesPage />} />
 
             <Route path="/scanner" element={<ScannerPage />} />
             <Route path="/scanner.html" element={<Navigate to="/scanner" replace />} />

@@ -472,4 +472,19 @@ export interface TranslationDictionary {
     errTooManyAttempts: string;
     errGeneric: string;
   };
+  demoMessages: {
+    pageTitle: string;
+    bannerTitle: string;
+    bannerDesc: string;
+    signInCta: string;
+    tryDemoBtn: string;
+    badge: string;
+    heading: string;
+    subheading: string;
+    sampleTag: string;
+    searchPlaceholder: string;
+    analyticsTitle: string;
+    analyticsSubtitle: string;
+    modalDisclaimer: string;
+  };
 }

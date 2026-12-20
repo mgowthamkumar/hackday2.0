@@ -44,6 +44,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     '/link-inspector': t.linkInspector.title,
     '/history': t.history.title,
     '/real-messages': t.realMessages.title,
+    '/demo-messages': t.demoMessages.pageTitle,
     '/login': t.auth.pageTitle,
     '/learn': t.learn.title,
     '/settings': t.settings.title,
