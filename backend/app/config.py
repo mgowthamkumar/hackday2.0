@@ -53,6 +53,10 @@ class AppSettings(BaseSettings):
         default="http://localhost:5173,http://127.0.0.1:5173",
         description="Comma-separated list of allowed CORS origins. Wildcard '*' is forbidden in production.",
     )
+    cors_origin_regex: Optional[str] = Field(
+        default=None,
+        description="Optional strict regex for trusted HTTPS preview origins (e.g. ^https://hackday2-0-[a-z0-9-]+\\.vercel\\.app$).",
+    )
     cors_allow_credentials: bool = Field(
         default=False,
         description="Keep false for Bearer-token APIs unless cookie auth is explicitly introduced.",
@@ -192,6 +196,26 @@ class AppSettings(BaseSettings):
                     )
             if self.database_url and self.db_ssl_mode == "disable":
                 raise ValueError("DB_SSL_MODE must not be 'disable' in production.")
+        if self.cors_origin_regex is not None:
+            import re
+
+            pattern = self.cors_origin_regex.strip()
+            if not pattern:
+                self.cors_origin_regex = None
+            else:
+                try:
+                    compiled = re.compile(pattern)
+                except re.error as exc:
+                    raise ValueError(f"CORS_ORIGIN_REGEX is invalid: {exc}") from exc
+                if self.is_production and (
+                    not pattern.startswith("^https://")
+                    or compiled.fullmatch("https://evil.example.com")
+                    or compiled.fullmatch("http://evil.example.com")
+                ):
+                    raise ValueError(
+                        "Production CORS_ORIGIN_REGEX must be anchored to ^https:// and reject untrusted origins."
+                    )
+                self.cors_origin_regex = pattern
         return self
 
     def build_supabase_settings(self) -> SupabaseSettings:
