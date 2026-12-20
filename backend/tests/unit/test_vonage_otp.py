@@ -102,6 +102,33 @@ async def test_vonage_error_mapping() -> None:
     assert exc_auth.value.status_code == 503
     assert exc_auth.value.code == "otp_provider_auth_failed"
 
+    with pytest.raises(ApiError) as exc_wl:
+        await make_client(
+            {"status": "29", "error_text": "Non White-listed Destination - rejected"}
+        ).start_verification("+919876543211")
+    assert exc_wl.value.status_code == 403
+    assert exc_wl.value.code == "otp_destination_not_whitelisted"
+
+
+@pytest.mark.anyio
+async def test_vonage_routes_distinct_dynamic_users() -> None:
+    recipients: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        form = parse_qs(request.content.decode("utf-8"))
+        recipients.append(form["number"][0])
+        return httpx.Response(200, json={"status": "0", "request_id": f"req-{len(recipients)}"})
+
+    client = VonageVerifyClient(
+        api_key="k",
+        api_secret="s",
+        transport=httpx.MockTransport(handler),
+    )
+    a = await client.start_verification("+919876543210")
+    b = await client.start_verification("+919876543211")
+    assert recipients == ["919876543210", "919876543211"]
+    assert a.request_id != b.request_id
+
 
 def test_auth_otp_routes_send_and_verify() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
