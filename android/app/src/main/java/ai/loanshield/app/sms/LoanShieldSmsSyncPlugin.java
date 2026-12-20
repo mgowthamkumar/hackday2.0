@@ -29,7 +29,8 @@ import java.util.concurrent.Executors;
 @CapacitorPlugin(
     name = "LoanShieldSmsSync",
     permissions = {
-        @Permission(strings = { Manifest.permission.RECEIVE_SMS }, alias = "sms")
+        @Permission(strings = { Manifest.permission.RECEIVE_SMS }, alias = "sms"),
+        @Permission(strings = { Manifest.permission.READ_SMS }, alias = "read_sms")
     }
 )
 public class LoanShieldSmsSyncPlugin extends Plugin {
@@ -39,6 +40,7 @@ public class LoanShieldSmsSyncPlugin extends Plugin {
     private final RealMessagesSyncClient realMessagesClient = new RealMessagesSyncClient();
     private DeviceRegistrationStateStore stateStore;
     private PendingSmsSyncStore pendingStore;
+    private HistoricalSmsSyncManager historicalSyncManager;
 
     // Volatile in-memory JWT Bearer token only — never written to SharedPreferences or logs.
     private volatile String activeBearerToken = null;
@@ -48,6 +50,7 @@ public class LoanShieldSmsSyncPlugin extends Plugin {
         super.load();
         stateStore = new DeviceRegistrationStateStore(getContext());
         pendingStore = new PendingSmsSyncStore(getContext());
+        historicalSyncManager = new HistoricalSmsSyncManager(getContext());
     }
 
     @Override
@@ -85,6 +88,9 @@ public class LoanShieldSmsSyncPlugin extends Plugin {
                     if (switched && !previousUser.isEmpty() && pendingStore != null) {
                         pendingStore.wipeUserQueue(previousUser);
                     }
+                    if (switched && historicalSyncManager != null) {
+                        historicalSyncManager.clearCheckpoint();
+                    }
 
                     JSObject res = new JSObject();
                     res.put("authenticated", true);
@@ -119,6 +125,9 @@ public class LoanShieldSmsSyncPlugin extends Plugin {
         InMemorySessionBridge.clear();
         if (wipeQueue && userId != null && !userId.isEmpty() && pendingStore != null) {
             pendingStore.wipeUserQueue(userId);
+        }
+        if (historicalSyncManager != null) {
+            historicalSyncManager.clearCheckpoint();
         }
         stateStore.clearSessionOnLogout();
 
@@ -332,6 +341,128 @@ public class LoanShieldSmsSyncPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void requestReadSmsPermission(PluginCall call) {
+        if (getPermissionState("read_sms") == PermissionState.GRANTED) {
+            call.resolve(toJsObject(historicalSyncManager.snapshot(stateStore.getUserId())));
+            return;
+        }
+        requestPermissionForAlias("read_sms", call, "readSmsPermissionCallback");
+    }
+
+    @PermissionCallback
+    private void readSmsPermissionCallback(PluginCall call) {
+        call.resolve(toJsObject(historicalSyncManager.snapshot(stateStore.getUserId())));
+    }
+
+    @PluginMethod
+    public void getHistoricalSyncStatus(PluginCall call) {
+        String userId = stateStore.getUserId();
+        Map<String, Object> snap = historicalSyncManager.snapshot(userId);
+        int pendingCount = (pendingStore != null && userId != null && !userId.isEmpty())
+            ? pendingStore.listDuePendingForUser(userId, Long.MAX_VALUE, 500).size()
+            : 0;
+        snap.put("pendingQueueCount", pendingCount);
+        snap.put("smsProcessingConsented", stateStore.isSmsProcessingConsented());
+        snap.put("serverAiAnalysisConsented", stateStore.isServerAiAnalysisConsented());
+        call.resolve(toJsObject(snap));
+    }
+
+    @PluginMethod
+    public void resetHistoricalSyncCheckpoint(PluginCall call) {
+        historicalSyncManager.clearCheckpoint();
+        JSObject out = new JSObject();
+        out.put("reset", true);
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void startHistoricalSmsSync(PluginCall call) {
+        final String token = activeBearerToken;
+        final String apiUrl = stateStore.getApiBaseUrl();
+        final String userId = stateStore.getUserId();
+        final String deviceId = stateStore.getDeviceId();
+        final int batchSize = call.getInt("batchSize", HistoricalSmsSyncManager.DEFAULT_BATCH_SIZE);
+        final String lang = call.getString("language", "en");
+
+        if (token == null || token.isEmpty() || apiUrl.isEmpty()) {
+            call.reject("Authentication session required.", "auth_expired");
+            return;
+        }
+        if (deviceId == null || deviceId.isEmpty()) {
+            call.reject("Device is not registered.", "device_not_registered");
+            return;
+        }
+        if (!stateStore.isSmsProcessingConsented()) {
+            call.reject("Enable SMS processing consent before starting historical sync.", "consent_required");
+            return;
+        }
+        if (!HistoricalSmsSyncManager.hasReadSmsPermission(getContext())) {
+            call.reject("READ_SMS permission is required for historical inbox sync.", "permission_required");
+            return;
+        }
+
+        executor.execute(() -> {
+            SmsConsentConfig consent = SmsPermissionAndRoleHelper.buildRuntimeConfig(
+                getContext(),
+                userId,
+                deviceId,
+                stateStore.isSmsProcessingConsented(),
+                stateStore.isFullBodyStorageConsented(),
+                true
+            );
+            boolean serverAi = stateStore.isServerAiAnalysisConsented();
+            HistoricalSmsSyncManager.HistoricalSyncBatchResult readRes =
+                historicalSyncManager.enqueueNextBatch(consent, serverAi, pendingStore, batchSize);
+
+            long nowMs = System.currentTimeMillis();
+            boolean online = SmsDeliveryCoordinator.isNetworkConnected(getContext());
+            PendingSmsSyncWorker worker = new PendingSmsSyncWorker(getContext());
+            PendingSmsSyncWorker.SyncRunSummary syncSummary = worker.drainPendingQueueToRealMessages(
+                userId,
+                deviceId,
+                consent,
+                serverAi,
+                realMessagesClient,
+                apiUrl,
+                token,
+                online,
+                lang,
+                nowMs
+            );
+
+            if (syncSummary.authExpired) {
+                activeBearerToken = null;
+                InMemorySessionBridge.clear();
+                stateStore.recordErrorStatus(
+                    DeviceRegistrationStateStore.ConnectionStatus.AUTH_EXPIRED,
+                    "Session expired during historical SMS sync."
+                );
+            } else if (syncSummary.status == PendingSmsSyncWorker.RunStatus.COMPLETED
+                && (syncSummary.syncedCount > 0 || syncSummary.duplicateSkippedCount > 0)) {
+                stateStore.recordSyncSuccess(nowMs);
+            } else if (!online || syncSummary.rescheduledCount > 0) {
+                PendingSmsSyncWorker.scheduleBackgroundSync(getContext());
+            }
+
+            JSObject out = new JSObject();
+            out.put("scannedCount", readRes.scannedCount);
+            out.put("enqueuedCount", readRes.enqueuedCount);
+            out.put("duplicateSkippedCount", readRes.duplicateSkippedCount + syncSummary.duplicateSkippedCount);
+            out.put("syncedCount", syncSummary.syncedCount);
+            out.put("rescheduledCount", syncSummary.rescheduledCount);
+            out.put("hasMore", readRes.hasMore);
+            out.put("lastSyncedTimestampMs", readRes.lastSyncedTimestampMs);
+            out.put("totalHistoricalEnqueued", readRes.totalHistoricalEnqueued);
+            out.put("syncStatus", syncSummary.status.name());
+            out.put("authExpired", syncSummary.authExpired);
+            if (readRes.error != null) {
+                out.put("error", readRes.error);
+            }
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
     public void requestDefaultSmsRole(PluginCall call) {
         if (SmsPermissionAndRoleHelper.isDefaultSmsApp(getContext())) {
             getPermissionAndRoleStatus(call);
@@ -446,6 +577,9 @@ public class LoanShieldSmsSyncPlugin extends Plugin {
                     String uid = stateStore.getUserId();
                     if (uid != null && !uid.isEmpty() && pendingStore != null) {
                         pendingStore.wipeUserQueue(uid);
+                    }
+                    if (historicalSyncManager != null) {
+                        historicalSyncManager.clearCheckpoint();
                     }
                     PendingSmsSyncWorker.cancelScheduledSync(getContext());
                 }

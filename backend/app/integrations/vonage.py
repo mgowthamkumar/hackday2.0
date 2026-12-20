@@ -138,7 +138,14 @@ class VonageVerifyClient:
             )
 
         error_text = str(data.get("error_text") or "Failed to send OTP.")
-        # Vonage status codes: 1=throttled, 3=invalid params/number, 4=invalid credentials, 10=concurrent verification
+        # Vonage status codes: 1=throttled, 3=invalid params/number, 4=invalid credentials,
+        # 10=concurrent verification, 29=Non White-listed Destination (trial account restriction)
+        if status_code == "29":
+            raise ApiError(
+                "Destination number is not whitelisted on this Vonage trial account. Upgrade Vonage to send OTPs to all users.",
+                code="otp_destination_not_whitelisted",
+                status_code=403,
+            )
         if status_code in {"1", "10"}:
             raise ApiError(error_text, code="otp_rate_limited", status_code=429)
         if status_code == "3":

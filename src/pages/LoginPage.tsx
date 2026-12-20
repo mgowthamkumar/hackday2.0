@@ -91,7 +91,7 @@ export const LoginPage: React.FC = () => {
     const raw = phoneDigits.trim();
     const digits = raw.replace(/\D/g, '');
     const ccDigits = countryCode.replace(/\D/g, '');
-    // Handle pasted full E.164 numbers (e.g. "+91 9363681672") or leading "0" trunk prefix.
+    // Handle pasted full E.164 numbers (e.g. "+91 9876543210") or leading "0" trunk prefix.
     if (raw.startsWith('+') && digits.startsWith(ccDigits)) {
       return `+${digits}`;
     }
@@ -118,13 +118,23 @@ export const LoginPage: React.FC = () => {
       if (context === 'send' && err.code === 'invalid_input') {
         const lower = (err.message || '').toLowerCase();
         if (
+          lower.includes('white-listed') ||
+          lower.includes('whitelisted') ||
+          lower.includes('whitelist') ||
+          lower.includes('trial') ||
+          lower.includes('unverified')
+        ) {
+          return 'SMS delivery to this number is blocked by the Vonage trial account. Upgrade the Vonage account (or add this test number to the Vonage whitelist) to send OTPs to all users.';
+        }
+        if (
           lower.includes('disabled') ||
           lower.includes('provider') ||
           lower.includes('twilio') ||
+          lower.includes('vonage') ||
           lower.includes('not allowed') ||
           lower.includes('unsupported')
         ) {
-          return 'Phone OTP sign-in is currently disabled on Supabase. Enable Phone Auth and configure Twilio in Supabase Dashboard → Authentication → Providers.';
+          return 'Phone OTP delivery is currently unavailable due to SMS provider configuration in Supabase Authentication settings.';
         }
         if (lower.includes('e.164') || lower.includes('invalid phone') || lower.includes('phone number')) {
           return t.auth.errInvalidPhone;
