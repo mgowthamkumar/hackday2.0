@@ -44,27 +44,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     '/link-inspector': t.linkInspector.title,
     '/history': t.history.title,
     '/real-messages': t.realMessages.title,
+    '/demo-messages': t.demoMessages.pageTitle,
     '/login': t.auth.pageTitle,
     '/learn': t.learn.title,
     '/settings': t.settings.title,
   };
   const currentTitle = pageTitleMap[location.pathname] || t.app.name;
 
-  const primaryTabs = [
+  const mobileBottomTabs = [
     { to: '/', label: t.nav.home, icon: Home, end: true },
     { to: '/scanner', label: t.nav.scan, icon: ScanSearch, end: false },
     { to: '/history', label: t.nav.history, icon: History, end: false },
-    { to: '/learn', label: t.nav.learn, icon: BookOpen, end: false },
+    { to: '/real-messages', label: t.realMessages.tabMessages, icon: MessageSquare, end: false },
     { to: '/settings', label: t.nav.settings, icon: Settings, end: false },
   ];
 
   const desktopSideLinks = [
-    primaryTabs[0],
-    primaryTabs[1],
-    primaryTabs[2],
+    { to: '/', label: t.nav.home, icon: Home, end: true },
+    { to: '/scanner', label: t.nav.scan, icon: ScanSearch, end: false },
+    { to: '/history', label: t.nav.history, icon: History, end: false },
     { to: '/real-messages', label: t.nav.realMessageAnalyzer, icon: MessageSquare, end: false },
-    primaryTabs[3],
-    primaryTabs[4],
+    { to: '/learn', label: t.nav.learn, icon: BookOpen, end: false },
+    { to: '/settings', label: t.nav.settings, icon: Settings, end: false },
     { to: '/link-inspector', label: t.nav.linkInspector, icon: Link2, end: false },
   ];
 
@@ -271,7 +272,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         aria-label="Bottom navigation"
         className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-1 py-1.5 backdrop-blur-md md:hidden"
       >
-        {primaryTabs.map((item) => {
+        {mobileBottomTabs.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink

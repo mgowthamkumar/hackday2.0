@@ -459,8 +459,14 @@ export const LoginPage: React.FC = () => {
         </section>
       )}
 
-      {/* Subtle Back to Home link */}
-      <div className="text-center">
+      {/* Subtle Demo Preview & Back to Home links */}
+      <div className="flex flex-col items-center gap-2.5 text-center">
+        <Link
+          to="/demo-messages"
+          className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[#5A3E2B] transition hover:bg-[var(--bg-cream)] dark:text-[#E2D4C0]"
+        >
+          {t.demoMessages.tryDemoBtn}
+        </Link>
         <Link
           to="/"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A3E2B] hover:underline dark:text-[#E2D4C0]"
