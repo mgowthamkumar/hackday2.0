@@ -3,9 +3,9 @@ import {
   ClipboardPaste,
   Link2,
   Lock,
+  MessageSquareText,
   ScanSearch,
   Share2,
-  Smartphone,
   Upload,
   UserCheck,
   X,
@@ -42,7 +42,7 @@ interface SmsImportPanelProps {
 }
 
 const MAX_IMPORT_CHARS = 2000;
-const MAX_SMS_FILE_BYTES = 200 * 1024;
+const MAX_MESSAGE_FILE_BYTES = 200 * 1024;
 
 export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
   open,
@@ -126,7 +126,7 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > MAX_SMS_FILE_BYTES) {
+    if (file.size > MAX_MESSAGE_FILE_BYTES) {
       setLocalError(t.smsImport.errFileRead);
       return;
     }
@@ -190,7 +190,7 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCE5D2] text-[#304024] dark:bg-[#87A96B]/20 dark:text-[#C5D5B4]">
-            <Smartphone className="h-5 w-5" />
+            <MessageSquareText className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -255,20 +255,20 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".txt,.eml,.text,text/plain"
+          accept=".txt,.text,text/plain"
           onChange={handleFileChange}
           className="hidden"
         />
       </div>
 
-      {/* Preserved Original SMS Field */}
+      {/* Preserved Original Message Field */}
       <div className="mt-4 space-y-3">
         <div>
-          <label htmlFor="sms-import-text" className="text-xs font-bold text-[var(--text-ink)]">
+          <label htmlFor="message-import-text" className="text-xs font-bold text-[var(--text-ink)]">
             {t.smsImport.manualLabel}
           </label>
           <textarea
-            id="sms-import-text"
+            id="message-import-text"
             rows={4}
             maxLength={MAX_IMPORT_CHARS}
             value={rawMessage}
@@ -293,14 +293,14 @@ export const SmsImportPanel: React.FC<SmsImportPanelProps> = ({
         {/* Sender Metadata Input (optional) */}
         <div>
           <label
-            htmlFor="sms-import-sender"
+            htmlFor="message-import-sender"
             className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-ink)]"
           >
             <UserCheck className="h-3.5 w-3.5 text-[#5A3E2B] dark:text-[#E2D4C0]" />
             <span>{t.smsImport.senderLabel}</span>
           </label>
           <input
-            id="sms-import-sender"
+            id="message-import-sender"
             type="text"
             maxLength={48}
             value={sender}

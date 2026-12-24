@@ -8,18 +8,21 @@ import {
   clearLocalAuthSession,
   getActiveAccessToken,
   getSupabaseUser,
+  completeGoogleOAuthCallback,
   isSessionExpired,
   logoutSession,
   readAuthSessionMeta,
   refreshSupabaseSession,
-  requestPhoneOtp,
+  requestEmailOtp,
+  startGoogleOAuth,
   setManualSessionToken,
   verifyCoreSession,
-  verifyPhoneOtp,
+  verifyEmailOtp,
 } from '../integrations/authIntegration';
 
 export interface AuthenticatedSessionUser {
   id: string;
+  email: string | null;
   phone: string | null;
 }
 
@@ -62,8 +65,10 @@ export interface AuthContextValue {
   isRestoring: boolean;
   supabaseConfigured: boolean;
   configError: string | null;
-  sendOtp: (phone: string) => Promise<{ otp_requested: true; phone: string }>;
-  verifyOtp: (phone: string, otp: string) => Promise<void>;
+  sendOtp: (email: string) => Promise<{ otp_requested: true; email: string }>;
+  verifyOtp: (email: string, otp: string) => Promise<void>;
+  signInWithGoogle: (redirectTo: string) => Promise<void>;
+  completeGoogleSignIn: () => Promise<void>;
   connectWithToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   handleAuthExpired: () => void;
@@ -126,9 +131,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const refreshed = await refreshSupabaseSession(meta.refresh_token);
           activeToken = refreshed.access_token;
           resolvedUser = refreshed.user?.id
-            ? {
-                id: refreshed.user.id,
-                phone: typeof refreshed.user.phone === 'string' ? refreshed.user.phone : null,
+              ? {
+                  id: refreshed.user.id,
+                  email: typeof refreshed.user.email === 'string' ? refreshed.user.email : null,
+                  phone: typeof refreshed.user.phone === 'string' ? refreshed.user.phone : null,
               }
             : resolvedUser;
         }
@@ -149,6 +155,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const supaUser = await getSupabaseUser({ accessToken: activeToken });
             resolvedUser = {
               id: supaUser.id,
+              email: typeof supaUser.email === 'string' ? supaUser.email : null,
               phone: typeof supaUser.phone === 'string' ? supaUser.phone : null,
             };
           } catch (err) {
@@ -201,21 +208,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [safeConfig.supabaseConfigured]);
 
-  const sendOtp = useCallback(async (phone: string) => {
-    return requestPhoneOtp(phone, { createUser: true });
+  const sendOtp = useCallback(async (email: string) => {
+    return requestEmailOtp(email, { createUser: true });
   }, []);
 
-  const verifyOtp = useCallback(async (phone: string, otp: string) => {
-    const session = await verifyPhoneOtp(phone, otp);
+  const verifyOtp = useCallback(async (email: string, otp: string) => {
+    const session = await verifyEmailOtp(email, otp);
     setAccessToken(session.access_token);
     setUser(
       session.user?.id
         ? {
             id: session.user.id,
-            phone: typeof session.user.phone === 'string' ? session.user.phone : phone,
+            email: typeof session.user.email === 'string' ? session.user.email : email,
+            phone: typeof session.user.phone === 'string' ? session.user.phone : null,
           }
-        : { id: 'authenticated', phone }
+        : { id: 'authenticated', email, phone: null }
     );
+  }, []);
+
+  const signInWithGoogle = useCallback(async (redirectTo: string) => {
+    await startGoogleOAuth(redirectTo);
+  }, []);
+
+  const completeGoogleSignIn = useCallback(async () => {
+    const session = await completeGoogleOAuthCallback();
+    setAccessToken(session.access_token);
+    setUser({
+      id: session.user.id,
+      email: typeof session.user.email === 'string' ? session.user.email : null,
+      phone: typeof session.user.phone === 'string' ? session.user.phone : null,
+    });
   }, []);
 
   const connectWithToken = useCallback(async (rawToken: string) => {
@@ -242,6 +264,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAccessToken(clean);
       setUser({
         id: verified.user_id,
+        email: null,
         phone: verified.phone_number ?? null,
       });
       return;
@@ -282,6 +305,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       configError: safeConfig.configError,
       sendOtp,
       verifyOtp,
+      signInWithGoogle,
+      completeGoogleSignIn,
       connectWithToken,
       signOut,
       handleAuthExpired,
@@ -295,6 +320,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       safeConfig.configError,
       sendOtp,
       verifyOtp,
+      signInWithGoogle,
+      completeGoogleSignIn,
       connectWithToken,
       signOut,
       handleAuthExpired,

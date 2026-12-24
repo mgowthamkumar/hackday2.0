@@ -5,7 +5,9 @@ On-device multilingual fake-loan message and suspicious-link detection platform 
 ## Components
 
 - **Frontend PWA (`src/`)**: React 18 + TypeScript + Vite + Tailwind CSS + local ONNX Runtime Web Worker (`ml/models/loanshield_classifier.onnx`), IndexedDB history, and client-side jsPDF report export.
-- **Android Wrapper (`android/`)**: Capacitor 7 Android project (`ai.loanshield.app`) supporting `ACTION_SEND` (`text/plain`) Share Intent intake from Android Messages without `READ_SMS` permissions. See [backend/docs/ANDROID_INTEGRATION_GUIDE.md](backend/docs/ANDROID_INTEGRATION_GUIDE.md).
+- **Authentication**: Supabase email OTP and Google OAuth sign-in. Message scanning does not require an account.
+- **Manual message import**: Users can paste text, import a plain-text file, or share a selected SMS, WhatsApp, or Gmail message to LoanShield. No Gmail API access or automatic inbox reading is used.
+- **Android Wrapper (`android/`)**: Capacitor 7 Android project (`ai.loanshield.app`) supporting user-initiated `ACTION_SEND` (`text/plain`) Share Intent intake. See [backend/docs/ANDROID_INTEGRATION_GUIDE.md](backend/docs/ANDROID_INTEGRATION_GUIDE.md).
 - **Supporting Backend (`backend/`)**: FastAPI services for BGE embeddings, Scikit-learn SMS classification, PostgreSQL + pgvector semantic search, URL security, Unified AI Risk Engine, and AI Explainability & Evaluation. See [backend/README.md](backend/README.md).
 
 ## Android Setup & Build

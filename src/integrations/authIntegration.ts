@@ -1,8 +1,8 @@
 /**
  * LoanShield AI — Supabase Auth & Core Session Integration
  *
- * Uses Supabase Auth public REST endpoints directly (no new npm dependency and
- * never imports `@supabase/server` into the browser bundle) paired with the
+ * Uses Supabase Auth public REST endpoints for email OTP and the browser SDK for
+ * Google OAuth, paired with the
  * Core FastAPI backend endpoints:
  *   - POST /api/v1/auth/verify   (JWKS-verified identity & profile)
  *   - POST /api/v1/auth/logout   (Supabase session sign-out)
@@ -13,9 +13,11 @@
  *   - Access tokens are kept strictly in volatile `sessionStorage` via
  *     `backendRiskClient`'s existing helpers — NEVER persisted in `localStorage`.
  *   - OTP values and passwords are never stored or logged.
- *   - Authentication alone NEVER implies SMS-processing consent.
+ *   - OAuth sessions and PKCE verifier are limited to sessionStorage.
+ *   - Authentication alone NEVER implies message-processing consent.
  */
 
+import { createClient } from '@supabase/supabase-js';
 import {
   clearSessionAuthToken,
   getSessionAuthToken,
@@ -52,17 +54,149 @@ export interface CoreAuthOptions {
   signal?: AbortSignal;
 }
 
-const E164_PHONE_RE = /^\+[1-9]\d{7,14}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_RE = /^\d{4,10}$/;
+const GOOGLE_OAUTH_STORAGE_KEY = 'loanshield_google_oauth_session';
 
 export const AUTH_SESSION_META_KEY = 'loanshield_auth_session_meta';
 export const AUTH_CHANGED_EVENT = 'loanshield:auth-changed';
+
+let googleOAuthClient: ReturnType<typeof createClient> | null = null;
+let googleOAuthCallbackPromise: Promise<SupabaseAuthSession> | null = null;
+
+function getGoogleOAuthClient(): ReturnType<typeof createClient> {
+  if (googleOAuthClient) return googleOAuthClient;
+  if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') {
+    throw new ApiClientError({
+      code: 'not_configured',
+      message: 'Google sign-in is only available in the browser.',
+    });
+  }
+
+  const config = getIntegrationConfig();
+  if (!config.supabaseUrl || !config.supabaseAnonKey) {
+    throw new ApiClientError({
+      code: 'not_configured',
+      message: 'Supabase authentication is not configured.',
+    });
+  }
+
+  googleOAuthClient = createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      flowType: 'pkce',
+      persistSession: true,
+      storage: sessionStorage,
+      storageKey: GOOGLE_OAUTH_STORAGE_KEY,
+    },
+  });
+  return googleOAuthClient;
+}
+
+function getOAuthCallbackParams(): URLSearchParams {
+  const params = new URLSearchParams(window.location.search);
+  const hashQueryIndex = window.location.hash.indexOf('?');
+  if (hashQueryIndex >= 0) {
+    new URLSearchParams(window.location.hash.slice(hashQueryIndex + 1)).forEach((value, key) => {
+      if (!params.has(key)) params.set(key, value);
+    });
+  }
+  return params;
+}
+
+export function hasGoogleOAuthCallback(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = getOAuthCallbackParams();
+  return params.has('code') || params.has('error');
+}
+
+function clearOAuthCallbackParams(): void {
+  const route = window.location.hash.split('?')[0];
+  window.history.replaceState(null, '', `${window.location.pathname}${route || '#/login'}`);
+}
+
+/** Starts the Supabase-managed Google OAuth authorization-code PKCE flow. */
+export async function startGoogleOAuth(redirectTo: string): Promise<void> {
+  const client = getGoogleOAuthClient();
+  const loginHint = import.meta.env.VITE_GOOGLE_LOGIN_HINT?.trim();
+  const { error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: 'select_account',
+        ...(loginHint ? { login_hint: loginHint } : {}),
+      },
+    },
+  });
+  if (error) {
+    throw new ApiClientError({ code: 'network_error', message: error.message });
+  }
+}
+
+/** Exchanges the OAuth callback code and transfers the session into app auth state. */
+async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
+  const params = getOAuthCallbackParams();
+  const providerError = params.get('error_description') || params.get('error');
+  if (providerError) {
+    clearOAuthCallbackParams();
+    throw new ApiClientError({
+      code: 'auth_required',
+      message: providerError,
+    });
+  }
+
+  const code = params.get('code');
+  if (!code) {
+    throw new ApiClientError({
+      code: 'auth_required',
+      message: 'Google sign-in did not return an authorization code.',
+    });
+  }
+
+  try {
+    const { data, error } = await getGoogleOAuthClient().auth.exchangeCodeForSession(code);
+    if (error) throw error;
+    if (!data.session) {
+      throw new Error('Google sign-in did not return a session.');
+    }
+
+    const session = data.session as SupabaseAuthSession;
+    setSessionAuthToken(session.access_token);
+    persistAuthSessionMeta(session);
+    clearOAuthCallbackParams();
+    emitAuthChanged();
+    return session;
+  } catch (error) {
+    clearOAuthCallbackParams();
+    if (error instanceof ApiClientError) throw error;
+    throw new ApiClientError({
+      code: 'auth_required',
+      message: error instanceof Error ? error.message : 'Google sign-in could not be completed.',
+    });
+  }
+}
+
+export function completeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
+  if (googleOAuthCallbackPromise) return googleOAuthCallbackPromise;
+  googleOAuthCallbackPromise = exchangeGoogleOAuthCallback().finally(() => {
+    googleOAuthCallbackPromise = null;
+  });
+  return googleOAuthCallbackPromise;
+}
+
+export async function clearGoogleOAuthSession(): Promise<void> {
+  if (!googleOAuthClient) return;
+  await googleOAuthClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
+}
 
 export interface StoredAuthSessionMeta {
   refresh_token: string | null;
   expires_at: number | null;
   user: {
     id: string;
+    email: string | null;
     phone: string | null;
   } | null;
 }
@@ -92,9 +226,10 @@ export function persistAuthSessionMeta(session: SupabaseAuthSession): void {
         : null,
       expires_at: expiresAt,
       user: session.user?.id
-        ? {
-            id: session.user.id,
-            phone: typeof session.user.phone === 'string' ? session.user.phone : null,
+          ? {
+              id: session.user.id,
+              email: typeof session.user.email === 'string' ? session.user.email : null,
+              phone: typeof session.user.phone === 'string' ? session.user.phone : null,
           }
         : null,
     };
@@ -121,6 +256,7 @@ export function readAuthSessionMeta(): StoredAuthSessionMeta | null {
         parsed.user && typeof parsed.user.id === 'string'
           ? {
               id: parsed.user.id,
+              email: typeof parsed.user.email === 'string' ? parsed.user.email : null,
               phone: typeof parsed.user.phone === 'string' ? parsed.user.phone : null,
             }
           : null,
@@ -274,47 +410,47 @@ async function supabaseAuthRequest<T>(
   }
 }
 
-export function normalizePhoneE164(rawPhone: string): string {
-  const cleaned = rawPhone.replace(/[\s()-]+/g, '').trim();
-  if (!E164_PHONE_RE.test(cleaned)) {
+export function normalizeEmail(rawEmail: string): string {
+  const email = rawEmail.trim();
+  if (email.length > 254 || !EMAIL_RE.test(email)) {
     throw new ApiClientError({
       code: 'invalid_input',
-      message: 'Phone number must be in valid E.164 format (e.g. +919876543210).',
+      message: 'Please enter a valid email address.',
     });
   }
-  return cleaned;
+  return email;
 }
 
 /**
- * Requests a phone OTP via Supabase Auth (`POST /auth/v1/otp`).
+ * Requests an email OTP via Supabase Auth (`POST /auth/v1/otp`).
  * Set `createUser: true` for registration + login, `false` for existing-user login only.
  */
-export async function requestPhoneOtp(
-  phone: string,
+export async function requestEmailOtp(
+  email: string,
   options: SupabaseAuthOptions & { createUser?: boolean } = {}
-): Promise<{ otp_requested: true; phone: string }> {
-  const normalizedPhone = normalizePhoneE164(phone);
+): Promise<{ otp_requested: true; email: string }> {
+  const normalizedEmail = normalizeEmail(email);
   await supabaseAuthRequest<Record<string, unknown>>('/auth/v1/otp', {
     ...options,
     method: 'POST',
     body: {
-      phone: normalizedPhone,
+      email: normalizedEmail,
       create_user: options.createUser ?? true,
     },
   });
-  return { otp_requested: true, phone: normalizedPhone };
+  return { otp_requested: true, email: normalizedEmail };
 }
 
 /**
- * Verifies a phone SMS OTP with Supabase Auth (`POST /auth/v1/verify`) and stores
+ * Verifies an email OTP with Supabase Auth (`POST /auth/v1/verify`) and stores
  * the resulting access token strictly in volatile `sessionStorage`.
  */
-export async function verifyPhoneOtp(
-  phone: string,
+export async function verifyEmailOtp(
+  email: string,
   token: string,
   options: SupabaseAuthOptions = {}
 ): Promise<SupabaseAuthSession> {
-  const normalizedPhone = normalizePhoneE164(phone);
+  const normalizedEmail = normalizeEmail(email);
   const cleanedOtp = token.trim();
   if (!OTP_RE.test(cleanedOtp)) {
     throw new ApiClientError({
@@ -327,9 +463,9 @@ export async function verifyPhoneOtp(
     ...options,
     method: 'POST',
     body: {
-      phone: normalizedPhone,
+      email: normalizedEmail,
       token: cleanedOtp,
-      type: 'sms',
+      type: 'email',
     },
   });
 
@@ -441,6 +577,7 @@ export function getActiveAccessToken(): string | null {
 export function clearLocalAuthSession(): void {
   clearSessionAuthToken();
   clearAuthSessionMeta();
+  void clearGoogleOAuthSession();
   emitAuthChanged();
 }
 

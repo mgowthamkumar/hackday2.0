@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -6,25 +6,15 @@ import {
   CheckCircle2,
   Loader2,
   LogOut,
+  Mail,
   RefreshCw,
   ShieldCheck,
-  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
 import { ApiClientError } from '../integrations/apiClient';
-
-const COUNTRY_CODES = [
-  { code: '+91', label: '+91 India' },
-  { code: '+1', label: '+1 US / Canada' },
-  { code: '+44', label: '+44 UK' },
-  { code: '+65', label: '+65 Singapore' },
-  { code: '+60', label: '+60 Malaysia' },
-  { code: '+971', label: '+971 UAE' },
-  { code: '+61', label: '+61 Australia' },
-  { code: '+94', label: '+94 Sri Lanka' },
-];
+import { hasGoogleOAuthCallback } from '../integrations/authIntegration';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 const OTP_LENGTH = 6;
@@ -49,6 +39,8 @@ export const LoginPage: React.FC = () => {
     configError,
     sendOtp,
     verifyOtp,
+    signInWithGoogle,
+    completeGoogleSignIn,
     signOut,
   } = useAuth();
   const navigate = useNavigate();
@@ -59,12 +51,12 @@ export const LoginPage: React.FC = () => {
     return sanitizeRedirectTarget(state?.from);
   }, [location.state]);
 
-  const [countryCode, setCountryCode] = useState('+91');
-  const [phoneDigits, setPhoneDigits] = useState('');
-  const [fullPhone, setFullPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [targetEmail, setTargetEmail] = useState('');
   const [otpInput, setOtpInput] = useState('');
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [step, setStep] = useState<'email' | 'otp'>('email');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
@@ -76,7 +68,7 @@ export const LoginPage: React.FC = () => {
       console.warn(
         configError
           ? '[LoanShield Auth] Invalid client authentication configuration.'
-          : '[LoanShield Auth] Phone OTP client configuration is missing.'
+          : '[LoanShield Auth] Email OTP client configuration is missing.'
       );
     }
   }, [authUnavailable, configError]);
@@ -87,24 +79,13 @@ export const LoginPage: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [resendTimer]);
 
-  const combinedPhone = useMemo(() => {
-    const raw = phoneDigits.trim();
-    const digits = raw.replace(/\D/g, '');
-    const ccDigits = countryCode.replace(/\D/g, '');
-    // Handle pasted full E.164 numbers (e.g. "+91 9876543210") or leading "0" trunk prefix.
-    if (raw.startsWith('+') && digits.startsWith(ccDigits)) {
-      return `+${digits}`;
+  const mapFriendlyError = useCallback((err: unknown, context: 'send' | 'verify' | 'google'): string => {
+    if (context === 'google') {
+      return err instanceof ApiClientError && err.code === 'not_configured'
+        ? t.auth.googleNotConfigured
+        : t.auth.googleError;
     }
-    const stripped =
-      countryCode === '+91' && digits.length === 11 && digits.startsWith('0')
-        ? digits.slice(1)
-        : digits.length > 10 && digits.startsWith(ccDigits)
-          ? digits.slice(ccDigits.length)
-          : digits;
-    return `${countryCode}${stripped}`;
-  }, [countryCode, phoneDigits]);
 
-  const mapFriendlyError = (err: unknown, context: 'send' | 'verify'): string => {
     if (err instanceof ApiClientError) {
       if (err.code === 'not_configured') return t.auth.unavailableMsg;
       if (err.code === 'offline') return t.auth.errOffline;
@@ -117,32 +98,53 @@ export const LoginPage: React.FC = () => {
       }
       if (context === 'send' && err.code === 'invalid_input') {
         const lower = (err.message || '').toLowerCase();
-        if (
-          lower.includes('white-listed') ||
-          lower.includes('whitelisted') ||
-          lower.includes('whitelist') ||
-          lower.includes('trial') ||
-          lower.includes('unverified')
-        ) {
-          return 'SMS delivery to this number is blocked by the Vonage trial account. Upgrade the Vonage account (or add this test number to the Vonage whitelist) to send OTPs to all users.';
-        }
-        if (
-          lower.includes('disabled') ||
-          lower.includes('provider') ||
-          lower.includes('twilio') ||
-          lower.includes('vonage') ||
-          lower.includes('not allowed') ||
-          lower.includes('unsupported')
-        ) {
-          return 'Phone OTP delivery is currently unavailable due to SMS provider configuration in Supabase Authentication settings.';
-        }
-        if (lower.includes('e.164') || lower.includes('invalid phone') || lower.includes('phone number')) {
-          return t.auth.errInvalidPhone;
+        if (lower.includes('email')) {
+          return t.auth.errInvalidEmail;
         }
         return err.message || t.auth.errGeneric;
       }
     }
     return t.auth.errGeneric;
+  }, [t.auth]);
+
+  useEffect(() => {
+    if (!hasGoogleOAuthCallback()) return;
+    let active = true;
+    setBusy(true);
+    setGoogleBusy(true);
+    setError(null);
+    void completeGoogleSignIn()
+      .then(() => {
+        if (!active) return;
+        pushToast(t.auth.loginSuccessToast, 'success');
+        navigate(redirectTo, { replace: true });
+      })
+      .catch((err: unknown) => {
+        if (active) setError(mapFriendlyError(err, 'google'));
+      })
+      .finally(() => {
+        if (active) {
+          setBusy(false);
+          setGoogleBusy(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [completeGoogleSignIn, mapFriendlyError, navigate, pushToast, redirectTo, t.auth.loginSuccessToast]);
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    setSuccessMsg(null);
+    setBusy(true);
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogle(`${window.location.origin}${window.location.pathname}#/login`);
+    } catch (err) {
+      setError(mapFriendlyError(err, 'google'));
+      setBusy(false);
+      setGoogleBusy(false);
+    }
   };
 
   const handleSendOtp = async (isResend = false) => {
@@ -154,16 +156,16 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
-    const targetPhone = isResend && fullPhone ? fullPhone : combinedPhone;
-    if (!/^\+[1-9]\d{7,14}$/.test(targetPhone)) {
-      setError(t.auth.errInvalidPhone);
+    const target = (isResend && targetEmail ? targetEmail : email).trim();
+    if (target.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      setError(t.auth.errInvalidEmail);
       return;
     }
 
     setBusy(true);
     try {
-      const res = await sendOtp(targetPhone);
-      setFullPhone(res.phone);
+      const res = await sendOtp(target);
+      setTargetEmail(res.email);
       setStep('otp');
       setResendTimer(RESEND_COOLDOWN_SECONDS);
       const msg = isResend ? t.auth.otpResentSuccess : t.auth.otpSentSuccess;
@@ -192,7 +194,7 @@ export const LoginPage: React.FC = () => {
 
     setBusy(true);
     try {
-      await verifyOtp(fullPhone || combinedPhone, cleanOtp);
+      await verifyOtp(targetEmail || email, cleanOtp);
       setOtpInput('');
       pushToast(t.auth.loginSuccessToast, 'success');
       navigate(redirectTo, { replace: true });
@@ -212,7 +214,7 @@ export const LoginPage: React.FC = () => {
     setSuccessMsg(null);
     try {
       await signOut();
-      setStep('phone');
+      setStep('email');
       setOtpInput('');
       setResendTimer(0);
       pushToast(t.auth.loggedOutToast, 'info');
@@ -242,7 +244,7 @@ export const LoginPage: React.FC = () => {
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
           {step === 'otp' && !isAuthenticated
-            ? `${t.auth.otpSentTo} ${fullPhone}`
+            ? `${t.auth.otpSentTo} ${targetEmail}`
             : t.auth.subheading}
         </p>
       </div>
@@ -255,11 +257,11 @@ export const LoginPage: React.FC = () => {
             <h2 className="font-editorial text-2xl text-[#5A3E2B] dark:text-[#F8F6EF]">
               {t.auth.alreadySignedInTitle}
             </h2>
-            {(user?.phone || user?.id) && (
+            {(user?.email || user?.phone || user?.id) && (
               <p className="mt-1 text-sm text-[var(--text-muted)]">
                 {t.auth.signedInAs}{' '}
                 <span className="font-technical font-semibold text-[var(--text-ink)]">
-                  {user.phone || user.id}
+                  {user.email || user.phone || user.id}
                 </span>
               </p>
             )}
@@ -318,8 +320,8 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {/* STEP 1: Phone Number Entry */}
-          {step === 'phone' ? (
+          {/* STEP 1: Email Entry */}
+          {step === 'email' ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -327,47 +329,62 @@ export const LoginPage: React.FC = () => {
               }}
               className="space-y-4"
             >
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={busy || authUnavailable}
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[var(--bg-cream)] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#F8F6EF]"
+              >
+                {googleBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 48 48">
+                    <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6l6.5 5c3.8-3.5 6.1-8.6 6.1-14.7Z" />
+                    <path fill="#34A853" d="M24 44c5.4 0 9.9-1.8 13.2-4.8l-6.5-5c-1.8 1.2-4 2-6.7 2-5.2 0-9.6-3.5-11.2-8.2l-6.7 5.2C8.9 39.6 15.9 44 24 44Z" />
+                    <path fill="#FBBC05" d="M12.8 28c-.4-1.2-.6-2.6-.6-4s.2-2.8.6-4l-6.7-5.2C4.7 17.6 4 20.7 4 24s.7 6.4 2.1 9.2l6.7-5.2Z" />
+                    <path fill="#EA4335" d="M24 11.8c2.9 0 5.5 1 7.5 3l5.7-5.7C33.9 5.7 29.4 4 24 4 15.9 4 8.9 8.4 6.1 14.8l6.7 5.2c1.6-4.7 6-8.2 11.2-8.2Z" />
+                  </svg>
+                )}
+                <span>{googleBusy ? t.auth.googleLoading : t.auth.googleBtn}</span>
+              </button>
+
+              <div className="flex items-center gap-3 py-1" aria-hidden="true">
+                <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+                <span className="text-xs text-[var(--text-muted)]">{t.auth.emailContinueTitle}</span>
+                <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+              </div>
+
               <div className="space-y-1.5">
                 <label
-                  htmlFor="login-phone-input"
+                  htmlFor="login-email-input"
                   className="block text-sm font-semibold text-[#252A22] dark:text-[#F8F6EF]"
                 >
-                  {t.auth.phoneLabel}
+                  {t.auth.emailLabel}
                 </label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <select
-                    value={countryCode}
-                    onChange={(e) => setCountryCode(e.target.value)}
-                    aria-label={t.auth.countryCodeLabel}
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="login-email-input"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.auth.emailPlaceholder}
                     disabled={busy || authUnavailable}
-                    className="min-h-[48px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-semibold text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF] sm:w-36"
-                  >
-                    {COUNTRY_CODES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="relative flex-1">
-                    <Smartphone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-                    <input
-                      id="login-phone-input"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel-national"
-                      value={phoneDigits}
-                      onChange={(e) => setPhoneDigits(e.target.value)}
-                      placeholder={t.auth.phonePlaceholder}
-                      disabled={busy || authUnavailable}
-                      className="min-h-[48px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pl-10 pr-3 font-technical text-sm text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF]"
-                    />
-                  </div>
+                    required
+                    maxLength={254}
+                    className="min-h-[48px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pl-10 pr-3 text-sm text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF]"
+                  />
                 </div>
               </div>
 
               <button
                 type="submit"
-                disabled={busy || authUnavailable || !phoneDigits.trim()}
+                disabled={busy || authUnavailable || !email.trim()}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#87A96B] px-5 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[#77995b] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -426,14 +443,15 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={busy}
                   onClick={() => {
-                    setStep('phone');
+                    setStep('email');
                     setOtpInput('');
+                    setTargetEmail('');
                     setError(null);
                     setSuccessMsg(null);
                   }}
                   className="min-h-[42px] px-2 text-xs font-semibold text-[#5A3E2B] underline underline-offset-2 transition hover:text-[#3d291b] dark:text-[#E2D4C0]"
                 >
-                  {t.auth.changeNumberBtn}
+                  {t.auth.changeEmailBtn}
                 </button>
               </div>
             </form>

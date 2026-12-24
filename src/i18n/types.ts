@@ -324,8 +324,8 @@ export interface TranslationDictionary {
     saveApiUrlBtn: string;
     apiUrlSavedToast: string;
     apiUrlInvalidErr: string;
-    phoneLabel: string;
-    phonePlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
     sendOtpBtn: string;
     otpLabel: string;
     otpPlaceholder: string;
@@ -441,9 +441,13 @@ export interface TranslationDictionary {
     pageTitle: string;
     heading: string;
     subheading: string;
-    countryCodeLabel: string;
-    phoneLabel: string;
-    phonePlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    googleBtn: string;
+    googleLoading: string;
+    googleError: string;
+    googleNotConfigured: string;
+    emailContinueTitle: string;
     continueBtn: string;
     sendingOtpBtn: string;
     otpStepTitle: string;
@@ -454,7 +458,7 @@ export interface TranslationDictionary {
     verifyingOtpBtn: string;
     resendOtpBtn: string;
     resendCountdown: string;
-    changeNumberBtn: string;
+    changeEmailBtn: string;
     otpSentSuccess: string;
     otpResentSuccess: string;
     loginSuccessToast: string;
@@ -465,7 +469,7 @@ export interface TranslationDictionary {
     signedInAs: string;
     backToHomeBtn: string;
     unavailableMsg: string;
-    errInvalidPhone: string;
+    errInvalidEmail: string;
     errInvalidOtp: string;
     errInvalidOrExpiredOtp: string;
     errOffline: string;

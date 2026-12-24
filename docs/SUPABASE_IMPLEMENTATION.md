@@ -9,7 +9,7 @@
 
 LoanShield AI separates public client access, privileged server-side access, and direct database connectivity:
 
-- **Supabase Auth (Phone OTP):** Handles registration, OTP delivery, OTP verification, session issuance, token refresh, and logout. OTP codes are **never** stored in the application database.
+- **Supabase Auth (Email OTP):** The current web/mobile client requests and verifies email OTPs, then uses Supabase-issued sessions for protected backend requests. OTP codes are **never** stored in the application database.
 - **PostgreSQL + RLS (`public` schema):** 9 core tables protected by least-privilege `GRANT`/`REVOKE`, Row Level Security (RLS), and composite foreign keys that enforce cross-user ownership consistency at the database layer.
 - **Private Schema (`app_private`):** Holds internal trigger functions (`set_updated_at`, `prevent_audit_log_mutation`, `prevent_consent_mutation`, `handle_new_auth_user`, `sync_auth_user_phone`). `app_private` is **not** exposed via PostgREST/Data API.
 - **Python Foundation (`backend/supabase_core/`):** Centralized config, safe logging/redaction, SDK client factories, JWKS/JWT verifier, phone-auth wrapper, RLS-scoped repositories, and FastAPI-dependency-compatible interfaces.
@@ -26,15 +26,27 @@ LoanShield AI separates public client access, privileged server-side access, and
 
 ---
 
-## 3. Phone OTP Provider Setup
+## 3. Email OTP Setup
 
-1. Open **Authentication → Providers → Phone** in the Supabase Dashboard.
-2. Enable **Phone Sign-In**.
-3. Configure a supported SMS provider (e.g., Twilio, MessageBird, Vonage, or Textlocal) with valid API credentials and sender ID.
-4. For automated development/staging testing, optionally configure **Test Phone Numbers and OTPs** in Supabase Auth settings (never enable static test OTPs in production).
-5. Tune **SMS OTP Expiry**, **Rate Limits**, and **Minimum Interval** to prevent abuse.
+1. Open **Authentication → Providers → Email** in the Supabase Dashboard and enable email sign-in.
+2. Configure the confirmation / magic-link email templates to include the OTP token placeholder (`{{ .Token }}`), because this client asks users to enter a six-digit code.
+3. For production delivery, configure a reliable SMTP provider and verify the sender domain. Supabase's default email delivery is intended for limited testing and may enforce low send limits.
+4. Configure allowed redirect URLs if the project also uses magic links elsewhere; the current login flow verifies an email OTP in-app and does not depend on a magic-link redirect.
+5. Tune email OTP expiry, rate limits, and minimum resend interval to prevent abuse.
 
-> **Important:** Phone authentication **does not** grant SMS-processing consent. Explicit consent must be recorded separately in `public.consent_records`.
+> **Important:** Email authentication does not grant consent to analyze a message. Message analysis remains user-initiated through paste, Android share, or local text-file import, and any backend analysis requires separate explicit consent.
+
+### Google OAuth Setup
+
+Google sign-in uses Supabase Auth's OAuth authorization-code PKCE flow. Configure the provider outside the source tree:
+
+1. Create a **Web application** OAuth client in Google Cloud. Add the deployed app origin (and the Vite localhost origin for development) to **Authorized JavaScript origins**.
+2. Add the Supabase project's Auth callback URL, `https://<project-ref>.supabase.co/auth/v1/callback`, to Google's **Authorized redirect URIs**.
+3. In **Supabase Dashboard → Authentication → Providers → Google**, enable Google and enter the Google Client ID and Client Secret.
+4. In **Supabase Dashboard → Authentication → URL Configuration**, allow the app's login callback URL, such as `http://localhost:5173/#/login`, and the production app URL.
+5. Keep the OAuth scopes to the defaults needed for sign-in (`openid`, email, profile). The app does not request Gmail mailbox access.
+
+`VITE_GOOGLE_LOGIN_HINT` is optional and only prefills the Google account picker. It is not an access-control rule. To restrict sign-in to one account, configure an appropriate server-side policy; a client-side email check is not an authorization boundary.
 
 ---
 
@@ -128,7 +140,7 @@ erDiagram
 
 ## 8. Authentication Verification Flow
 
-1. User calls `SupabasePhoneAuthService.request_otp(phone)` / `verify_otp(phone, otp)` → delegates directly to Supabase Auth.
+1. The client calls `requestEmailOtp(email)` / `verifyEmailOtp(email, otp)` against Supabase Auth (`/auth/v1/otp`, then `/auth/v1/verify` with `type: "email"`).
 2. Client sends `Authorization: Bearer <access_token>` to FastAPI.
 3. FastAPI calls `resolve_authenticated_user(authorization_header)` (via `JwtVerifier`):
    - Parses `alg` and `kid` header.
@@ -158,7 +170,7 @@ No HTTP routes are defined in this task. Implementation 02 can consume these mod
 
 - `config.py`: `load_settings()`, `SupabaseSettings`, `PublicSupabaseConfig`, `AdminSupabaseConfig`, `DatabaseConfig`, `JwtConfig`.
 - `clients.py`: `create_public_client()`, `create_user_client()`, `create_admin_client()`, cached getters.
-- `auth.py`: `JwtVerifier`, `AuthenticatedUser`, `AuthSession`, `SupabasePhoneAuthService`, `extract_bearer_token()`.
+- `auth.py`: `JwtVerifier`, `AuthenticatedUser`, `AuthSession`, backend auth helpers, and `extract_bearer_token()`. The PWA's current email OTP flow calls Supabase Auth directly from `src/integrations/authIntegration.ts`.
 - `repositories.py`: `UsersRepository`, `DevicesRepository`, `ConsentRepository`, `MessagesRepository`, `ScanResultsRepository`, `SpamReportsRepository`, `BlockedSendersRepository`, `UserFeedbackRepository`, `AuditLogsRepository`.
 - `dependencies.py`: `get_supabase_settings()`, `get_jwt_verifier()`, `get_public_supabase_client()`, `get_admin_supabase_client()`, `get_phone_auth_service()`, `resolve_authenticated_user()`, `get_user_supabase_client_for_token()`, `build_repository_bundle()`, `RepositoryBundle`.
 - `exceptions.py`: Typed errors with `.code`, `.status_code`, and `.to_public_dict()`.
@@ -172,7 +184,7 @@ No HTTP routes are defined in this task. Implementation 02 can consume these mod
 | Control | Provided By | Details |
 | --- | --- | --- |
 | Encryption at rest & TLS in transit | Supabase infrastructure defaults | Standard managed disk encryption and HTTPS endpoints (not custom-implemented here) |
-| Phone OTP storage & delivery | Supabase Auth | Zero OTP codes stored in `public` tables |
+| Email OTP storage & delivery | Supabase Auth | Zero OTP codes stored in `public` tables |
 | Sender & device pseudonymization | This application + SQL CHECKs | SHA-256 hex digests (`^[a-f0-9]{64}$`) |
 | Message minimization & OTP stripping | This application | `store_preview=False` by default; likely OTP messages always stripped |
 | Explicit consent & revocation history | This application + PostgreSQL | Append-only `consent_records` + `ConsentRequiredError` gate |
@@ -205,5 +217,5 @@ python -m unittest backend/tests/test_supabase_core.py -v
 ## 13. Known Limitations & Remaining Live Checks
 
 - Docker Desktop daemon was not running during Implementation 01, so `supabase start`, `supabase db reset`, `supabase db advisors`, and `supabase/tests/rls_and_constraints_test.sql` could **not** be executed against a live PostgreSQL instance in this session.
-- Real Supabase project credentials (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`) and SMS OTP provider credentials are not yet configured, so live OTP delivery and `TestLiveSupabaseIntegration` remain pending.
+- A production SMTP sender is not verified here, so live email OTP delivery and `TestLiveSupabaseIntegration` remain pending. Do not configure phone OTP as a fallback for the client login flow.
 - `public.scam_pattern_embeddings` awaits final schema sign-off with Member 2 (`backend-ai`).

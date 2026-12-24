@@ -344,9 +344,9 @@ export const RealMessagesPage: React.FC = () => {
             {t.realMessages.title}
           </h1>
           <p className="mt-1 text-base text-[var(--text-muted)]">{t.realMessages.subtitle}</p>
-          {user?.phone && (
+          {(user?.email || user?.phone) && (
             <p className="mt-1 font-technical text-xs text-[var(--text-muted)]">
-              {t.auth.signedInAs} {user.phone}
+              {t.auth.signedInAs} {user.email || user.phone}
             </p>
           )}
         </div>
