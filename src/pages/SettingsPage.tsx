@@ -15,6 +15,7 @@ import {
   setSessionAuthToken,
   validateBackendApiUrl,
 } from '../services/backendRiskClient';
+import { getIntegrationConfig, setCoreApiUrl } from '../integrations/apiClient';
 import { clearAllLocalPreferences } from '../services/storageService';
 import { TextSizeMode, ThemeMode, UILanguage } from '../types/analysis';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -57,6 +58,14 @@ export const SettingsPage: React.FC = () => {
   const [checkingBackend, setCheckingBackend] = useState(false);
   const [backendStatus, setBackendStatus] = useState<BackendEvalStatus | null>(null);
   const [backendError, setBackendError] = useState<string | null>(null);
+  const [coreApiUrlInput, setCoreApiUrlInput] = useState(() => {
+    try {
+      return getIntegrationConfig().coreApiUrl;
+    } catch {
+      return '';
+    }
+  });
+  const [coreApiConfigError, setCoreApiConfigError] = useState<string | null>(null);
   const [apiUrlInput, setApiUrlInput] = useState(() => getConfiguredBackendUrl());
   const [authTokenInput, setAuthTokenInput] = useState(() => getSessionAuthToken() || '');
   const [apiConfigError, setApiConfigError] = useState<string | null>(null);
@@ -102,6 +111,16 @@ export const SettingsPage: React.FC = () => {
       pushToast(t.settings.backendConfigSavedToast, 'success');
     } catch {
       setApiConfigError(t.settings.backendUrlInvalidErr);
+    }
+  };
+
+  const handleSaveCoreApiUrl = () => {
+    try {
+      setCoreApiUrl(coreApiUrlInput);
+      setCoreApiConfigError(null);
+      pushToast(t.settings.coreApiUrlSavedToast, 'success');
+    } catch {
+      setCoreApiConfigError(t.settings.backendUrlInvalidErr);
     }
   };
 
@@ -472,6 +491,40 @@ export const SettingsPage: React.FC = () => {
             <Lock className="h-3.5 w-3.5" />
             <span>{t.settings.androidPrivacyBadge}</span>
           </p>
+
+          <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div>
+              <label htmlFor="settings-core-api-url" className="block font-bold text-[var(--text-ink)]">
+                {t.settings.coreApiUrlLabel}
+              </label>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                {t.settings.coreApiUrlHint}
+              </p>
+              <input
+                id="settings-core-api-url"
+                type="url"
+                value={coreApiUrlInput}
+                onChange={(e) => {
+                  setCoreApiUrlInput(e.target.value);
+                  if (coreApiConfigError) setCoreApiConfigError(null);
+                }}
+                placeholder={t.settings.coreApiUrlPlaceholder}
+                className="mt-2 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-technical text-xs text-[var(--text-ink)]"
+              />
+            </div>
+            {coreApiConfigError && (
+              <div role="alert" className="text-[11px] font-semibold text-[#B5372C] dark:text-[#F28D83]">
+                {coreApiConfigError}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleSaveCoreApiUrl}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#87A96B] px-3 py-1.5 text-xs font-bold text-[#252A22]"
+            >
+              {t.settings.saveCoreApiUrlBtn}
+            </button>
+          </div>
 
           <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
             <div>

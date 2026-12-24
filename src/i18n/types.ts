@@ -298,6 +298,11 @@ export interface TranslationDictionary {
     backendEvalUnavailable: string;
     backendEvalHint: string;
     androidPrivacyBadge: string;
+    coreApiUrlLabel: string;
+    coreApiUrlPlaceholder: string;
+    coreApiUrlHint: string;
+    saveCoreApiUrlBtn: string;
+    coreApiUrlSavedToast: string;
     backendApiUrlLabel: string;
     backendApiUrlPlaceholder: string;
     backendTokenLabel: string;
