@@ -531,6 +531,8 @@ export const en: TranslationDictionary = {
     googleError: 'Google sign-in could not be completed. Try again or use email OTP.',
     googleNotConfigured: 'Google sign-in needs the Google provider enabled in your Supabase Auth settings.',
     emailContinueTitle: 'or continue with email code',
+    configMissingMsg: 'Supabase client config is missing. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or their VITE_ versions) in the root .env, then restart Vite.',
+    configInvalidMsg: 'Supabase client config is invalid. Use only a public publishable/anon key, never a service-role or secret key.',
     continueBtn: 'Continue',
     sendingOtpBtn: 'Sending OTP...',
     otpStepTitle: 'Check your email',

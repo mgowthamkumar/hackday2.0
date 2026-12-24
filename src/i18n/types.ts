@@ -448,6 +448,8 @@ export interface TranslationDictionary {
     googleError: string;
     googleNotConfigured: string;
     emailContinueTitle: string;
+    configMissingMsg: string;
+    configInvalidMsg: string;
     continueBtn: string;
     sendingOtpBtn: string;
     otpStepTitle: string;

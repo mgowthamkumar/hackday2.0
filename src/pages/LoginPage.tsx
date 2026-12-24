@@ -295,7 +295,7 @@ export const LoginPage: React.FC = () => {
               className="flex items-start gap-2.5 rounded-xl border border-[#D5851F]/40 bg-[#D5851F]/12 p-3.5 text-sm text-[#704006] dark:bg-[#D5851F]/20 dark:text-[#F7E7CE]"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D5851F]" />
-              <span>{t.auth.unavailableMsg}</span>
+              <span>{configError ? t.auth.configInvalidMsg : t.auth.configMissingMsg}</span>
             </div>
           )}
 

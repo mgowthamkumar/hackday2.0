@@ -531,6 +531,8 @@ export const hi: TranslationDictionary = {
     googleError: 'Google साइन-इन पूरा नहीं हुआ। फिर कोशिश करें या ईमेल OTP इस्तेमाल करें।',
     googleNotConfigured: 'Supabase Auth सेटिंग में Google provider चालू करना होगा।',
     emailContinueTitle: 'या ईमेल कोड से जारी रखें',
+    configMissingMsg: 'Supabase config नहीं है। Root .env में SUPABASE_URL और SUPABASE_PUBLISHABLE_KEY (या VITE_ वाले नाम) सेट करके Vite दोबारा शुरू करें।',
+    configInvalidMsg: 'Supabase config गलत है। केवल public publishable/anon key रखें, service-role या secret key नहीं।',
     continueBtn: 'जारी रखें',
     sendingOtpBtn: 'OTP भेजा जा रहा है...',
     otpStepTitle: 'अपना ईमेल देखें',

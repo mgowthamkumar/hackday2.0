@@ -531,6 +531,8 @@ export const ta: TranslationDictionary = {
     googleError: 'Google உள்நுழைவை முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது மின்னஞ்சல் OTP-ஐப் பயன்படுத்தவும்.',
     googleNotConfigured: 'Supabase Auth அமைப்புகளில் Google வழங்குநரை இயக்க வேண்டும்.',
     emailContinueTitle: 'அல்லது மின்னஞ்சல் குறியீட்டால் தொடரவும்',
+    configMissingMsg: 'Supabase அமைப்பு இல்லை. Root .env-இல் SUPABASE_URL மற்றும் SUPABASE_PUBLISHABLE_KEY அல்லது VITE_ பெயர்களை அமைத்து Vite-ஐ மீண்டும் தொடங்கவும்.',
+    configInvalidMsg: 'Supabase அமைப்பு தவறானது. பொதுப் publishable/anon key-ஐ மட்டும் பயன்படுத்தவும்; service-role அல்லது secret key-ஐ பயன்படுத்த வேண்டாம்.',
     continueBtn: 'தொடர்க',
     sendingOtpBtn: 'OTP அனுப்பப்படுகிறது...',
     otpStepTitle: 'உங்கள் மின்னஞ்சலைப் பார்க்கவும்',
