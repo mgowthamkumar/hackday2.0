@@ -84,6 +84,8 @@ class AppSettings(BaseSettings):
     rate_limit_analytics_per_minute: int = Field(default=60, ge=1)
     rate_limit_history_per_minute: int = Field(default=60, ge=1)
     rate_limit_unauth_ip_per_minute: int = Field(default=30, ge=1)
+    rate_limit_email_otp_max_sends: int = Field(default=4, ge=1, le=20)
+    rate_limit_email_otp_window_seconds: int = Field(default=3600, ge=60, le=86400)
 
     # Optional external AI service hook (Member 2 integration)
     ai_service_url: Optional[str] = Field(default=None)
@@ -168,7 +170,21 @@ class AppSettings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        from urllib.parse import urlparse
+
+        origins: list[str] = []
+        for raw in self.cors_origins.split(","):
+            cleaned = raw.strip().rstrip("/")
+            if not cleaned:
+                continue
+            parsed = urlparse(cleaned)
+            if parsed.scheme in {"http", "https"} and parsed.netloc and parsed.path:
+                origin = f"{parsed.scheme}://{parsed.netloc}"
+            else:
+                origin = cleaned
+            if origin not in origins:
+                origins.append(origin)
+        return origins
 
     @property
     def fail_closed_scope_set(self) -> frozenset[str]:

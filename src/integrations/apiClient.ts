@@ -297,9 +297,10 @@ function mapStatusToError(
       ...base,
       code: 'rate_limited',
       message:
-        retryAfterSeconds != null
+        serverMsg ||
+        (retryAfterSeconds != null
           ? `Rate limit exceeded. Retry after ${retryAfterSeconds}s.`
-          : serverMsg || 'Rate limit exceeded. Please wait before retrying.',
+          : 'Rate limit exceeded. Please wait before retrying.'),
     });
   }
   if (status === 503) {

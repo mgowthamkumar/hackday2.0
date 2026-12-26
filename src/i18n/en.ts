@@ -566,6 +566,11 @@ export const en: TranslationDictionary = {
     errInvalidOrExpiredOtp: 'That code is invalid or has expired. Please try again.',
     errOffline: 'You appear to be offline. Please check your internet connection.',
     errTooManyAttempts: 'Too many attempts. Please wait a moment and try again.',
+    errOtpLimitReached: 'OTP send limit reached (max 4 times per hour). Please wait {m} min or use Sign in with Google.',
+    errRateLimitedWait: 'Please wait {s}s before requesting another code.',
+    errEmailProvider: 'The email service could not send the code right now (provider limit or error). Please try again later or use Sign in with Google.',
+    errBackendUnreachable: 'Unable to reach the sign-in server right now. Check your connection or use Sign in with Google.',
+    otpAttemptsLeft: '{remaining} of {max} OTP requests left',
     errGeneric: 'Unable to complete verification. Please try again.',
   },
   demoMessages: {

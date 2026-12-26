@@ -483,6 +483,11 @@ export interface TranslationDictionary {
     errInvalidOrExpiredOtp: string;
     errOffline: string;
     errTooManyAttempts: string;
+    errOtpLimitReached: string;
+    errRateLimitedWait: string;
+    errEmailProvider: string;
+    errBackendUnreachable: string;
+    otpAttemptsLeft: string;
     errGeneric: string;
   };
   demoMessages: {

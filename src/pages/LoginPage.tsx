@@ -14,9 +14,15 @@ import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAppStore } from '../stores/appStore';
 import { ApiClientError } from '../integrations/apiClient';
-import { hasGoogleOAuthCallback } from '../integrations/authIntegration';
+import {
+  EMAIL_OTP_RESEND_COOLDOWN_SECONDS,
+  MAX_EMAIL_OTP_SENDS,
+  getEmailOtpSendQuota,
+  hasGoogleOAuthCallback,
+  recordEmailOtpSend,
+  syncEmailOtpLimitReached,
+} from '../integrations/authIntegration';
 
-const RESEND_COOLDOWN_SECONDS = 30;
 const OTP_LENGTH = 6;
 
 function sanitizeRedirectTarget(raw: unknown): string {
@@ -60,8 +66,16 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
+  const [quotaVersion, setQuotaVersion] = useState(0);
 
   const authUnavailable = !supabaseConfigured || Boolean(configError);
+  const activeOtpEmail = (step === 'otp' && targetEmail ? targetEmail : email).trim();
+  const otpQuota = useMemo(
+    () => getEmailOtpSendQuota(activeOtpEmail),
+    // quotaVersion intentionally refreshes sessionStorage-backed send quota
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeOtpEmail, quotaVersion]
+  );
 
   useEffect(() => {
     if (import.meta.env.DEV && authUnavailable) {
@@ -89,9 +103,21 @@ export const LoginPage: React.FC = () => {
     if (err instanceof ApiClientError) {
       if (err.code === 'not_configured') return t.auth.unavailableMsg;
       if (err.code === 'offline') return t.auth.errOffline;
-      if (err.code === 'rate_limited') return t.auth.errTooManyAttempts;
-      if (err.code === 'network_error' || err.code === 'timeout' || err.code === 'server_error') {
-        return t.auth.unavailableMsg;
+      if (err.code === 'rate_limited') {
+        if (err.serverErrorCode === 'otp_send_limit_reached') {
+          const mins = Math.max(1, Math.ceil((err.retryAfterSeconds ?? 3600) / 60));
+          return t.auth.errOtpLimitReached.replace('{m}', String(mins));
+        }
+        if (err.retryAfterSeconds && err.retryAfterSeconds > 0) {
+          return t.auth.errRateLimitedWait.replace('{s}', String(err.retryAfterSeconds));
+        }
+        return t.auth.errTooManyAttempts;
+      }
+      if (err.code === 'server_error' || err.code === 'service_unavailable') {
+        return t.auth.errEmailProvider;
+      }
+      if (err.code === 'network_error' || err.code === 'timeout') {
+        return t.auth.errBackendUnreachable;
       }
       if (context === 'verify' && (err.code === 'auth_expired' || err.code === 'invalid_input')) {
         return t.auth.errInvalidOrExpiredOtp;
@@ -162,16 +188,35 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
+    const currentQuota = getEmailOtpSendQuota(target);
+    if (currentQuota.limitReached) {
+      const mins = Math.max(1, Math.ceil(currentQuota.retryAfterSeconds / 60));
+      setQuotaVersion((v) => v + 1);
+      setError(t.auth.errOtpLimitReached.replace('{m}', String(mins)));
+      return;
+    }
+
     setBusy(true);
     try {
       const res = await sendOtp(target);
+      recordEmailOtpSend(res.email);
+      setQuotaVersion((v) => v + 1);
       setTargetEmail(res.email);
       setStep('otp');
-      setResendTimer(RESEND_COOLDOWN_SECONDS);
+      setResendTimer(EMAIL_OTP_RESEND_COOLDOWN_SECONDS);
       const msg = isResend ? t.auth.otpResentSuccess : t.auth.otpSentSuccess;
       setSuccessMsg(msg);
       pushToast(msg, 'success');
     } catch (err) {
+      if (err instanceof ApiClientError && err.code === 'rate_limited') {
+        if (err.serverErrorCode === 'otp_send_limit_reached') {
+          syncEmailOtpLimitReached(target, err.retryAfterSeconds ?? 3600);
+          setQuotaVersion((v) => v + 1);
+        } else {
+          const waitSec = Math.max(1, Math.min(3600, err.retryAfterSeconds ?? EMAIL_OTP_RESEND_COOLDOWN_SECONDS));
+          setResendTimer((prev) => Math.max(prev, waitSec));
+        }
+      }
       if (import.meta.env.DEV) {
         console.warn('[LoanShield Auth] OTP request failed:', err instanceof ApiClientError ? err.code : 'unknown');
       }
@@ -384,12 +429,19 @@ export const LoginPage: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={busy || authUnavailable || !email.trim()}
+                disabled={busy || authUnavailable || !email.trim() || otpQuota.limitReached}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#87A96B] px-5 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[#77995b] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>{busy ? t.auth.sendingOtpBtn : t.auth.continueBtn}</span>
               </button>
+              {activeOtpEmail && otpQuota.sent > 0 && (
+                <p className="text-center text-xs text-[var(--text-muted)]">
+                  {t.auth.otpAttemptsLeft
+                    .replace('{remaining}', String(otpQuota.remaining))
+                    .replace('{max}', String(MAX_EMAIL_OTP_SENDS))}
+                </p>
+              )}
             </form>
           ) : (
             /* STEP 2: 6-Digit OTP Verification */
@@ -427,15 +479,19 @@ export const LoginPage: React.FC = () => {
               <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="button"
-                  disabled={busy || resendTimer > 0}
+                  disabled={busy || resendTimer > 0 || otpQuota.limitReached}
                   onClick={() => handleSendOtp(true)}
                   className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[#252A22] transition hover:bg-[var(--bg-cream)] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#F8F6EF]"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
                   <span>
-                    {resendTimer > 0
-                      ? t.auth.resendCountdown.replace('{s}', String(resendTimer))
-                      : t.auth.resendOtpBtn}
+                    {otpQuota.limitReached
+                      ? t.auth.otpAttemptsLeft
+                          .replace('{remaining}', '0')
+                          .replace('{max}', String(MAX_EMAIL_OTP_SENDS))
+                      : resendTimer > 0
+                        ? t.auth.resendCountdown.replace('{s}', String(resendTimer))
+                        : t.auth.resendOtpBtn}
                   </span>
                 </button>
 
@@ -454,6 +510,11 @@ export const LoginPage: React.FC = () => {
                   {t.auth.changeEmailBtn}
                 </button>
               </div>
+              <p className="text-center text-xs text-[var(--text-muted)]">
+                {t.auth.otpAttemptsLeft
+                  .replace('{remaining}', String(otpQuota.remaining))
+                  .replace('{max}', String(MAX_EMAIL_OTP_SENDS))}
+              </p>
             </form>
           )}
         </section>

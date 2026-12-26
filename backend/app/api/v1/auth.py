@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
 import time
 from typing import Annotated, Any, Optional
 
@@ -9,13 +11,18 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import RedirectResponse
 
 from backend.app.config import AppSettings
+from backend.app.core.exceptions import ApiError
+from backend.app.core.middleware import RateLimiter
+from backend.app.core.rate_limiter import AsyncRateLimiter
 from backend.app.dependencies import (
     enforce_auth_verify_rate_limit,
     enforce_unauth_ip_rate_limit,
+    get_async_rate_limiter,
     get_bearer_token,
     get_cache_service,
     get_current_user,
     get_data_adapter,
+    get_rate_limiter,
     get_settings,
     get_supabase_auth_proxy,
     get_vonage_client,
@@ -53,6 +60,7 @@ from backend.supabase_core import AuthenticatedUser
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 _service = AuthService()
+_EMAIL_FORMAT_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
 @router.post("/verify", response_model=AuthVerifyResponse)
@@ -137,11 +145,46 @@ async def send_email_otp(
     _ip_rl: Annotated[None, Depends(enforce_unauth_ip_rate_limit)],
     settings: Annotated[AppSettings, Depends(get_settings)],
     proxy: Annotated[SupabaseAuthProxyClient, Depends(get_supabase_auth_proxy)],
+    async_limiter: Annotated[AsyncRateLimiter, Depends(get_async_rate_limiter)],
+    legacy_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> EmailOtpSendResponse:
-    """Send an email OTP through the backend using a non-localhost HTTPS callback URL."""
+    """Send an email OTP through the backend (max 4 sends per email per window)."""
+    clean_email = payload.email.strip()
+    if len(clean_email) > 254 or not _EMAIL_FORMAT_RE.match(clean_email):
+        raise ApiError("Please enter a valid email address.", code="invalid_email", status_code=400)
+
+    if settings.rate_limit_enabled:
+        email_hash = hashlib.sha256(clean_email.lower().encode("utf-8")).hexdigest()[:32]
+        max_sends = settings.rate_limit_email_otp_max_sends
+        window_seconds = settings.rate_limit_email_otp_window_seconds
+        if settings.redis_enabled and settings.redis_rate_limit_enabled:
+            allowed, retry_after = await async_limiter.check(
+                scope="email_otp_send",
+                identity=f"email:{email_hash}",
+                limit=max_sends,
+                window_seconds=window_seconds,
+            )
+        else:
+            allowed, retry_after = legacy_limiter.allow(
+                f"email_otp_send:email:{email_hash}",
+                limit=max_sends,
+                window_seconds=window_seconds,
+            )
+        if not allowed:
+            raise ApiError(
+                f"OTP send limit reached (max {max_sends} attempts). Please wait before requesting another code.",
+                code="otp_send_limit_reached",
+                status_code=429,
+                details={
+                    "max_sends": max_sends,
+                    "retry_after_seconds": retry_after,
+                },
+                headers={"Retry-After": str(retry_after)},
+            )
+
     callback_url = resolve_backend_callback_url(request, settings)
     sent_email = await proxy.send_email_otp(
-        payload.email,
+        clean_email,
         create_user=payload.create_user,
         redirect_to=callback_url,
     )
@@ -149,6 +192,8 @@ async def send_email_otp(
         otp_requested=True,
         email=sent_email,
         redirect_to=callback_url,
+        max_sends=settings.rate_limit_email_otp_max_sends,
+        cooldown_seconds=60,
     )
 
 

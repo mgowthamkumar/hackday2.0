@@ -40,6 +40,7 @@ DEFAULT_FRONTEND_URL = "https://mgowthamkumar.github.io/hackday2.0/"
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
 _EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 _OTP_RE = re.compile(r"^\d{4,10}$")
+_RETRY_AFTER_MSG_RE = re.compile(r"after\s+(\d+)\s*second", re.IGNORECASE)
 _EPHEMERAL_STATE_KEY = secrets.token_bytes(32)
 
 
@@ -337,18 +338,47 @@ class SupabaseAuthProxyClient:
         return data
 
     @staticmethod
-    def _raise_gotrue_error(res: httpx.Response, *, default_msg: str) -> None:
+    def _parse_retry_after(res: httpx.Response, message: str) -> int:
+        header = (res.headers.get("retry-after") or "").strip()
+        if header.isdigit():
+            return max(1, min(3600, int(header)))
+        match = _RETRY_AFTER_MSG_RE.search(message)
+        if match:
+            return max(1, min(3600, int(match.group(1))))
+        return 60
+
+    @classmethod
+    def _raise_gotrue_error(cls, res: httpx.Response, *, default_msg: str) -> None:
         msg = default_msg
+        provider_code: Optional[str] = None
         try:
             body = res.json()
             if isinstance(body, dict):
                 msg = str(body.get("msg") or body.get("message") or body.get("error_description") or default_msg)
+                raw_code = body.get("error_code") or body.get("code")
+                if isinstance(raw_code, str) and raw_code.strip():
+                    provider_code = raw_code.strip()[:64]
         except ValueError:
             pass
         if res.status_code == 429:
-            raise ApiError(msg, code="rate_limited", status_code=429)
+            retry_after = cls._parse_retry_after(res, msg)
+            details: dict[str, Any] = {"retry_after_seconds": retry_after}
+            if provider_code:
+                details["provider_code"] = provider_code
+            raise ApiError(
+                msg,
+                code="rate_limited",
+                status_code=429,
+                details=details,
+                headers={"Retry-After": str(retry_after)},
+            )
         if res.status_code in {401, 403}:
             raise ApiError(msg, code="invalid_or_expired_otp", status_code=401)
         if res.status_code in {400, 422}:
             raise ApiError(msg, code="auth_request_rejected", status_code=400)
-        raise ApiError(msg, code="auth_provider_error", status_code=502)
+        raise ApiError(
+            msg,
+            code="auth_provider_error",
+            status_code=502,
+            details={"provider_code": provider_code} if provider_code else None,
+        )

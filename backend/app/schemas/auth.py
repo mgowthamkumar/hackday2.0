@@ -76,6 +76,8 @@ class EmailOtpSendResponse(BaseModel):
     otp_requested: bool = True
     email: str
     redirect_to: str
+    max_sends: int = 4
+    cooldown_seconds: int = 60
 
 
 class EmailOtpVerifyRequest(BaseModel):

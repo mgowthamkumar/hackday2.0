@@ -69,6 +69,115 @@ export const DEFAULT_PRODUCTION_SITE_URL = 'https://mgowthamkumar.github.io/hack
 export const AUTH_SESSION_META_KEY = 'loanshield_auth_session_meta';
 export const AUTH_CHANGED_EVENT = 'loanshield:auth-changed';
 
+export const MAX_EMAIL_OTP_SENDS = 4;
+export const EMAIL_OTP_WINDOW_MS = 60 * 60 * 1000;
+export const EMAIL_OTP_RESEND_COOLDOWN_SECONDS = 60;
+const OTP_SEND_LOG_KEY = 'loanshield_otp_send_log_v1';
+
+export interface OtpSendQuota {
+  sent: number;
+  remaining: number;
+  limitReached: boolean;
+  retryAfterSeconds: number;
+}
+
+function hashEmailKey(rawEmail: string): string {
+  const input = rawEmail.trim().toLowerCase();
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `e_${(hash >>> 0).toString(16)}`;
+}
+
+function readOtpSendLog(): Record<string, number[]> {
+  try {
+    if (typeof sessionStorage === 'undefined') return {};
+    const raw = sessionStorage.getItem(OTP_SEND_LOG_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as Record<string, number[]>;
+  } catch {
+    return {};
+  }
+}
+
+function writeOtpSendLog(log: Record<string, number[]>): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(OTP_SEND_LOG_KEY, JSON.stringify(log));
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+function computeQuotaFromTimestamps(timestamps: number[], now: number): OtpSendQuota {
+  const active = timestamps
+    .filter((ts) => typeof ts === 'number' && Number.isFinite(ts) && now - ts < EMAIL_OTP_WINDOW_MS)
+    .sort((a, b) => a - b);
+  const sent = active.length;
+  const remaining = Math.max(0, MAX_EMAIL_OTP_SENDS - sent);
+  const limitReached = sent >= MAX_EMAIL_OTP_SENDS;
+  const retryAfterSeconds =
+    limitReached && active.length > 0
+      ? Math.max(1, Math.ceil((active[0] + EMAIL_OTP_WINDOW_MS - now) / 1000))
+      : 0;
+  return { sent, remaining, limitReached, retryAfterSeconds };
+}
+
+export function getEmailOtpSendQuota(email: string, now = Date.now()): OtpSendQuota {
+  const cleaned = email.trim().toLowerCase();
+  if (!cleaned) {
+    return { sent: 0, remaining: MAX_EMAIL_OTP_SENDS, limitReached: false, retryAfterSeconds: 0 };
+  }
+  const key = hashEmailKey(cleaned);
+  const log = readOtpSendLog();
+  const active = Array.isArray(log[key])
+    ? log[key].filter((ts) => typeof ts === 'number' && Number.isFinite(ts) && now - ts < EMAIL_OTP_WINDOW_MS)
+    : [];
+  if (Array.isArray(log[key]) && active.length !== log[key].length) {
+    log[key] = active;
+    writeOtpSendLog(log);
+  }
+  return computeQuotaFromTimestamps(active, now);
+}
+
+export function recordEmailOtpSend(email: string, now = Date.now()): OtpSendQuota {
+  const cleaned = email.trim().toLowerCase();
+  if (!cleaned) {
+    return { sent: 0, remaining: MAX_EMAIL_OTP_SENDS, limitReached: false, retryAfterSeconds: 0 };
+  }
+  const key = hashEmailKey(cleaned);
+  const log = readOtpSendLog();
+  const active = Array.isArray(log[key])
+    ? log[key].filter((ts) => typeof ts === 'number' && Number.isFinite(ts) && now - ts < EMAIL_OTP_WINDOW_MS)
+    : [];
+  active.push(now);
+  log[key] = active.slice(-MAX_EMAIL_OTP_SENDS);
+  writeOtpSendLog(log);
+  return computeQuotaFromTimestamps(log[key], now);
+}
+
+export function syncEmailOtpLimitReached(
+  email: string,
+  retryAfterSeconds = Math.floor(EMAIL_OTP_WINDOW_MS / 1000),
+  now = Date.now()
+): OtpSendQuota {
+  const cleaned = email.trim().toLowerCase();
+  if (!cleaned) {
+    return { sent: MAX_EMAIL_OTP_SENDS, remaining: 0, limitReached: true, retryAfterSeconds };
+  }
+  const key = hashEmailKey(cleaned);
+  const log = readOtpSendLog();
+  const clampedRetry = Math.max(1, Math.min(Math.floor(EMAIL_OTP_WINDOW_MS / 1000), retryAfterSeconds));
+  const syntheticOldest = now - EMAIL_OTP_WINDOW_MS + clampedRetry * 1000;
+  log[key] = Array.from({ length: MAX_EMAIL_OTP_SENDS }, (_, i) => syntheticOldest + i);
+  writeOtpSendLog(log);
+  return computeQuotaFromTimestamps(log[key], now);
+}
+
 let googleOAuthClient: ReturnType<typeof createClient> | null = null;
 let googleOAuthCallbackPromise: Promise<SupabaseAuthSession> | null = null;
 
@@ -498,13 +607,20 @@ async function supabaseAuthRequest<T>(
 
     if (!res.ok) {
       let msg = '';
+      let providerCode: string | null = null;
       try {
         const errBody = (await res.json()) as {
           msg?: string;
           message?: string;
           error_description?: string;
+          error_code?: string;
+          code?: string;
         };
         msg = errBody.msg || errBody.message || errBody.error_description || '';
+        const rawCode = errBody.error_code || errBody.code;
+        if (typeof rawCode === 'string' && rawCode.trim()) {
+          providerCode = rawCode.trim();
+        }
       } catch {
         msg = '';
       }
@@ -514,13 +630,24 @@ async function supabaseAuthRequest<T>(
         throw new ApiClientError({
           code: 'auth_expired',
           status: res.status,
+          serverErrorCode: providerCode,
           message: msg || 'Authentication failed or OTP/session expired.',
         });
       }
       if (res.status === 429) {
+        const retryHeader = res.headers.get('Retry-After');
+        let retryAfterSeconds: number | null = null;
+        if (retryHeader && /^\d+$/.test(retryHeader.trim())) {
+          retryAfterSeconds = Math.max(1, Math.min(3600, Number(retryHeader.trim())));
+        } else {
+          const match = msg.match(/after\s+(\d+)\s*second/i);
+          retryAfterSeconds = match ? Math.max(1, Math.min(3600, Number(match[1]))) : 60;
+        }
         throw new ApiClientError({
           code: 'rate_limited',
           status: 429,
+          serverErrorCode: providerCode,
+          retryAfterSeconds,
           message: msg || 'Too many authentication attempts. Please wait and retry.',
         });
       }
@@ -528,12 +655,14 @@ async function supabaseAuthRequest<T>(
         throw new ApiClientError({
           code: 'invalid_input',
           status: res.status,
+          serverErrorCode: providerCode,
           message: msg || 'Invalid authentication request.',
         });
       }
       throw new ApiClientError({
         code: 'server_error',
         status: res.status,
+        serverErrorCode: providerCode,
         message: msg || `Supabase Auth returned HTTP ${res.status}.`,
       });
     }

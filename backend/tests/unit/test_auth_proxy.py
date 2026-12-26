@@ -14,8 +14,10 @@ from fastapi.testclient import TestClient
 from backend.app.api.v1 import auth as auth_router
 from backend.app.config import AppSettings
 from backend.app.core.exceptions import register_exception_handlers
+from backend.app.core.middleware import InMemorySlidingWindowRateLimiter
 from backend.app.dependencies import (
     enforce_unauth_ip_rate_limit,
+    get_rate_limiter,
     get_settings,
     get_supabase_auth_proxy,
 )
@@ -185,3 +187,80 @@ def test_backend_google_oauth_pkce_round_trip() -> None:
     )
     assert bad_cb.status_code == 302
     assert bad_cb.headers["location"].startswith("https://mgowthamkumar.github.io/hackday2.0/#/login?error=")
+
+
+def test_email_otp_enforces_4_send_limit_per_email() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/auth/v1/otp":
+            return httpx.Response(200, json={})
+        return httpx.Response(404)
+
+    cfg = _prod_settings(redis_enabled=False, redis_rate_limit_enabled=False)
+    limiter = InMemorySlidingWindowRateLimiter()
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(auth_router.router, prefix="/api/v1")
+    app.dependency_overrides[enforce_unauth_ip_rate_limit] = lambda: None
+    app.dependency_overrides[get_settings] = lambda: cfg
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+    app.dependency_overrides[get_supabase_auth_proxy] = lambda: SupabaseAuthProxyClient(
+        supabase_url=cfg.supabase_url,
+        supabase_anon_key=cfg.supabase_anon_key,
+        transport=httpx.MockTransport(handler),
+    )
+    tc = TestClient(app)
+
+    for i in range(4):
+        res = tc.post("/api/v1/auth/email/otp/send", json={"email": "Alice@Example.com"})
+        assert res.status_code == 200, f"send {i + 1} failed: {res.text}"
+        assert res.json()["max_sends"] == 4
+        assert res.json()["cooldown_seconds"] == 60
+
+    # 5th attempt (case-insensitive normalized email) is blocked with 429 + Retry-After
+    blocked = tc.post("/api/v1/auth/email/otp/send", json={"email": "alice@example.com"})
+    assert blocked.status_code == 429
+    assert blocked.json()["error_code"] == "otp_send_limit_reached"
+    assert int(blocked.headers["retry-after"]) >= 1
+
+    # Invalid email does not consume quota; separate user still allowed
+    invalid = tc.post("/api/v1/auth/email/otp/send", json={"email": "not-an-email"})
+    assert invalid.status_code == 400
+    other = tc.post("/api/v1/auth/email/otp/send", json={"email": "bob@example.com"})
+    assert other.status_code == 200
+
+
+def test_supabase_429_preserves_retry_after_and_cors_strips_path() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/auth/v1/otp":
+            return httpx.Response(
+                429,
+                json={"msg": "For security purposes, you can only request this after 47 seconds.", "error_code": "over_email_send_rate_limit"},
+            )
+        return httpx.Response(404)
+
+    cfg = _prod_settings(
+        redis_enabled=False,
+        redis_rate_limit_enabled=False,
+        cors_origins="https://mgowthamkumar.github.io/hackday2.0/,https://hackday2-0.vercel.app/",
+    )
+    assert cfg.cors_origin_list == ["https://mgowthamkumar.github.io", "https://hackday2-0.vercel.app"]
+
+    limiter = InMemorySlidingWindowRateLimiter()
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(auth_router.router, prefix="/api/v1")
+    app.dependency_overrides[enforce_unauth_ip_rate_limit] = lambda: None
+    app.dependency_overrides[get_settings] = lambda: cfg
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+    app.dependency_overrides[get_supabase_auth_proxy] = lambda: SupabaseAuthProxyClient(
+        supabase_url=cfg.supabase_url,
+        supabase_anon_key=cfg.supabase_anon_key,
+        transport=httpx.MockTransport(handler),
+    )
+    tc = TestClient(app)
+
+    res = tc.post("/api/v1/auth/email/otp/send", json={"email": "user@example.com"})
+    assert res.status_code == 429
+    assert res.headers["retry-after"] == "47"
+    assert res.json()["error_code"] == "rate_limited"
+    assert res.json()["details"]["provider_code"] == "over_email_send_rate_limit"
