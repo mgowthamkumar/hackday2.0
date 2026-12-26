@@ -71,6 +71,8 @@ export interface AuthContextValue {
   supabaseConfigured: boolean;
   backendConfigured: boolean;
   configError: string | null;
+  oauthError: string | null;
+  clearOAuthError: () => void;
   sendOtp: (email: string) => Promise<{ otp_requested: true; email: string }>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   signInWithGoogle: (redirectTo: string) => Promise<void>;
@@ -90,10 +92,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<AuthenticatedSessionUser | null>(
     () => readAuthSessionMeta()?.user ?? null
   );
+  const [oauthError, setOAuthError] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState<boolean>(() => {
     const tok = getActiveAccessToken();
     const meta = readAuthSessionMeta();
-    return Boolean(tok || meta?.refresh_token);
+    return Boolean(tok || meta?.refresh_token || hasGoogleOAuthCallback());
   });
 
   const syncFromStorage = useCallback(() => {
@@ -119,6 +122,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const session = await completeGoogleOAuthCallback();
           if (!cancelled) {
+            setOAuthError(null);
             setAccessToken(session.access_token);
             setUser({
               id: session.user.id,
@@ -126,13 +130,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               phone: typeof session.user.phone === 'string' ? session.user.phone : null,
             });
             const returnRoute = consumeOAuthReturnRoute();
-            if (typeof window !== 'undefined' && returnRoute && returnRoute !== '/') {
-              window.location.hash = `#${returnRoute}`;
+            if (typeof window !== 'undefined') {
+              const currentHashRoute = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
+              if (currentHashRoute !== returnRoute) {
+                window.location.hash = `#${returnRoute}`;
+              }
             }
           }
           return;
-        } catch {
-          // Leave user signed out; LoginPage surfaces OAuth error details if mounted.
+        } catch (err) {
+          if (!cancelled) {
+            setOAuthError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
+          }
+          return;
         } finally {
           if (!cancelled) setIsRestoring(false);
         }
@@ -355,6 +365,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   }, []);
 
+  const clearOAuthError = useCallback(() => {
+    setOAuthError(null);
+  }, []);
+
   const handleAuthExpired = useCallback(() => {
     clearLocalAuthSession();
     setAccessToken(null);
@@ -370,6 +384,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       supabaseConfigured: safeConfig.supabaseConfigured,
       backendConfigured: safeConfig.backendConfigured,
       configError: safeConfig.configError,
+      oauthError,
+      clearOAuthError,
       sendOtp,
       verifyOtp,
       signInWithGoogle,
@@ -386,6 +402,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       safeConfig.supabaseConfigured,
       safeConfig.backendConfigured,
       safeConfig.configError,
+      oauthError,
+      clearOAuthError,
       sendOtp,
       verifyOtp,
       signInWithGoogle,

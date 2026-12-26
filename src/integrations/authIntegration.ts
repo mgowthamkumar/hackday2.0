@@ -72,7 +72,30 @@ export const AUTH_CHANGED_EVENT = 'loanshield:auth-changed';
 export const MAX_EMAIL_OTP_SENDS = 4;
 export const EMAIL_OTP_WINDOW_MS = 60 * 60 * 1000;
 export const EMAIL_OTP_RESEND_COOLDOWN_SECONDS = 60;
+export const AUTH_BACKEND_TIMEOUT_MS = 45000;
 const OTP_SEND_LOG_KEY = 'loanshield_otp_send_log_v1';
+let warmUpSent = false;
+
+/** Fire-and-forget /health ping to wake a sleeping Render backend before the user clicks Continue. */
+export function warmUpAuthBackend(): void {
+  if (warmUpSent || typeof fetch !== 'function') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  try {
+    const cfg = getIntegrationConfig();
+    if (!cfg.coreApiUrl) return;
+    const baseUrl = validateApiBaseUrl(cfg.coreApiUrl);
+    warmUpSent = true;
+    void fetch(`${baseUrl}/health`, {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+    }).catch(() => {
+      warmUpSent = false;
+    });
+  } catch {
+    warmUpSent = false;
+  }
+}
 
 export interface OtpSendQuota {
   sent: number;
@@ -381,7 +404,10 @@ async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
       if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
         supaUser = await getSupabaseUser({ accessToken: implicitAccessToken });
       } else if (cfg.coreApiUrl) {
-        const verified = await verifyCoreSession({ authToken: implicitAccessToken });
+        const verified = await verifyCoreSession({
+          authToken: implicitAccessToken,
+          timeoutMs: AUTH_BACKEND_TIMEOUT_MS,
+        });
         if (!verified.authenticated) {
           throw new ApiClientError({
             code: 'auth_expired',
@@ -766,7 +792,7 @@ export async function requestEmailOtp(
           redirect_to: redirectUrl,
         },
         fetchImpl: options.fetchImpl,
-        timeoutMs: options.timeoutMs,
+        timeoutMs: options.timeoutMs ?? AUTH_BACKEND_TIMEOUT_MS,
         signal: options.signal,
       });
       return { otp_requested: true, email: normalizedEmail };
@@ -822,7 +848,7 @@ export async function verifyEmailOtp(
           token: cleanedOtp,
         },
         fetchImpl: options.fetchImpl,
-        timeoutMs: options.timeoutMs,
+        timeoutMs: options.timeoutMs ?? AUTH_BACKEND_TIMEOUT_MS,
         signal: options.signal,
       });
     } catch (err) {

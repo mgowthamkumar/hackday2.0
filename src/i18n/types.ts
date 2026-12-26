@@ -487,6 +487,7 @@ export interface TranslationDictionary {
     errRateLimitedWait: string;
     errEmailProvider: string;
     errBackendUnreachable: string;
+    errServerWakingUp: string;
     otpAttemptsLeft: string;
     errGeneric: string;
   };

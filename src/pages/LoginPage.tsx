@@ -18,12 +18,13 @@ import {
   EMAIL_OTP_RESEND_COOLDOWN_SECONDS,
   MAX_EMAIL_OTP_SENDS,
   getEmailOtpSendQuota,
-  hasGoogleOAuthCallback,
   recordEmailOtpSend,
   syncEmailOtpLimitReached,
+  warmUpAuthBackend,
 } from '../integrations/authIntegration';
 
-const OTP_LENGTH = 6;
+const OTP_MIN_LENGTH = 6;
+const OTP_MAX_LENGTH = 8;
 
 function sanitizeRedirectTarget(raw: unknown): string {
   if (typeof raw !== 'string') return '/';
@@ -44,10 +45,11 @@ export const LoginPage: React.FC = () => {
     supabaseConfigured,
     backendConfigured,
     configError,
+    oauthError,
+    clearOAuthError,
     sendOtp,
     verifyOtp,
     signInWithGoogle,
-    completeGoogleSignIn,
     signOut,
   } = useAuth();
   const navigate = useNavigate();
@@ -89,6 +91,12 @@ export const LoginPage: React.FC = () => {
   }, [authUnavailable, configError]);
 
   useEffect(() => {
+    if (backendConfigured) {
+      warmUpAuthBackend();
+    }
+  }, [backendConfigured]);
+
+  useEffect(() => {
     if (resendTimer <= 0) return;
     const id = window.setTimeout(() => setResendTimer((prev) => Math.max(0, prev - 1)), 1000);
     return () => window.clearTimeout(id);
@@ -117,7 +125,10 @@ export const LoginPage: React.FC = () => {
       if (err.code === 'server_error' || err.code === 'service_unavailable') {
         return t.auth.errEmailProvider;
       }
-      if (err.code === 'network_error' || err.code === 'timeout') {
+      if (err.code === 'timeout') {
+        return t.auth.errServerWakingUp;
+      }
+      if (err.code === 'network_error') {
         return t.auth.errBackendUnreachable;
       }
       if (context === 'verify' && (err.code === 'auth_expired' || err.code === 'invalid_input')) {
@@ -135,30 +146,10 @@ export const LoginPage: React.FC = () => {
   }, [t.auth]);
 
   useEffect(() => {
-    if (!hasGoogleOAuthCallback()) return;
-    let active = true;
-    setBusy(true);
-    setGoogleBusy(true);
-    setError(null);
-    void completeGoogleSignIn()
-      .then(() => {
-        if (!active) return;
-        pushToast(t.auth.loginSuccessToast, 'success');
-        navigate(redirectTo, { replace: true });
-      })
-      .catch((err: unknown) => {
-        if (active) setError(mapFriendlyError(err, 'google'));
-      })
-      .finally(() => {
-        if (active) {
-          setBusy(false);
-          setGoogleBusy(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [completeGoogleSignIn, mapFriendlyError, navigate, pushToast, redirectTo, t.auth.loginSuccessToast]);
+    if (!oauthError) return;
+    setError(t.auth.googleError);
+    clearOAuthError();
+  }, [clearOAuthError, oauthError, t.auth.googleError]);
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -233,7 +224,7 @@ export const LoginPage: React.FC = () => {
     setSuccessMsg(null);
 
     const cleanOtp = otpInput.replace(/\D/g, '');
-    if (cleanOtp.length !== OTP_LENGTH) {
+    if (cleanOtp.length < OTP_MIN_LENGTH || cleanOtp.length > OTP_MAX_LENGTH) {
       setError(t.auth.errInvalidOtp);
       return;
     }
@@ -459,18 +450,18 @@ export const LoginPage: React.FC = () => {
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={OTP_LENGTH}
+                  maxLength={OTP_MAX_LENGTH}
                   value={otpInput}
-                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH))}
+                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, OTP_MAX_LENGTH))}
                   placeholder={t.auth.otpPlaceholder}
                   disabled={busy}
-                  className="min-h-[52px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-center font-technical text-xl tracking-[0.4em] text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF]"
+                  className="min-h-[52px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-center font-technical text-xl tracking-[0.35em] text-[#252A22] focus:border-[#87A96B] focus:outline-none disabled:opacity-60 dark:text-[#F8F6EF]"
                 />
               </div>
 
               <button
                 type="submit"
-                disabled={busy || otpInput.length !== OTP_LENGTH}
+                disabled={busy || otpInput.length < OTP_MIN_LENGTH || otpInput.length > OTP_MAX_LENGTH}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#87A96B] px-5 py-3 text-sm font-bold text-[#252A22] transition hover:bg-[#77995b] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
