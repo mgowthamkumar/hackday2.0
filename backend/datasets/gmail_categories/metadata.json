@@ -1,0 +1,38 @@
+{
+  "dataset_version": "gmail-v1.0",
+  "source_type": "synthetic_only_no_private_gmail_data",
+  "categories": 16,
+  "total_rows": 480,
+  "split_counts": {
+    "train": 288,
+    "val": 96,
+    "test": 96
+  },
+  "per_category_counts": {
+    "website_login_security": 30,
+    "google_security": 30,
+    "otp_verification": 30,
+    "banking_finance": 30,
+    "shopping_ecommerce": 30,
+    "social_media": 30,
+    "work_professional": 30,
+    "education_academic": 30,
+    "travel_booking": 30,
+    "subscription_billing": 30,
+    "government_official": 30,
+    "personal_general": 30,
+    "promotions_marketing": 30,
+    "spam_unwanted": 30,
+    "suspicious_fraud": 30,
+    "documents_attachments": 30
+  },
+  "duplicates_found": 0,
+  "label_conflicts_found": 0,
+  "security_label_distribution": {
+    "SAFE": 339,
+    "LOW_RISK": 81,
+    "MODERATE_RISK": 30,
+    "CRITICAL_RISK": 29,
+    "HIGH_RISK": 1
+  }
+}

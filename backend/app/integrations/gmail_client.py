@@ -87,6 +87,9 @@ class ParsedGmailMessage:
     received_at: datetime
     urls: list[str] = field(default_factory=list)
     sender_mismatch: bool = False
+    auth_results: dict[str, str] = field(default_factory=dict)
+    is_unread: bool = False
+    attachment_names: list[str] = field(default_factory=list)
 
 
 def decode_base64url(data: Optional[str]) -> str:
@@ -116,10 +119,27 @@ def strip_html_to_text(raw_html: str) -> str:
         return _WHITESPACE_RE.sub(" ", re.sub(r"<[^>]+>", " ", html.unescape(raw_html))).strip()
 
 
-def _extract_body_parts(payload: dict[str, Any]) -> tuple[list[str], list[str], bool]:
-    """Recursively gather text/plain, text/html fragments and attachment presence."""
+_AUTH_TOKEN_RE = re.compile(r"\b(spf|dkim|dmarc)\s*=\s*(pass|fail|softfail|neutral|none|temperror|permerror)\b", re.IGNORECASE)
+
+
+def _parse_auth_results(raw_header: Optional[str]) -> dict[str, str]:
+    """Parse SPF, DKIM, and DMARC verdicts from an Authentication-Results header."""
+    if not raw_header:
+        return {}
+    parsed: dict[str, str] = {}
+    for mechanism, verdict in _AUTH_TOKEN_RE.findall(raw_header):
+        key = mechanism.lower()
+        val = verdict.lower()
+        if key not in parsed:
+            parsed[key] = val
+    return parsed
+
+
+def _extract_body_parts(payload: dict[str, Any]) -> tuple[list[str], list[str], bool, list[str]]:
+    """Recursively gather text/plain, text/html fragments, attachment presence and names."""
     plain_parts: list[str] = []
     html_parts: list[str] = []
+    attachment_names: list[str] = []
     has_attachments = False
 
     mime_type = str(payload.get("mimeType") or "").lower()
@@ -127,6 +147,8 @@ def _extract_body_parts(payload: dict[str, Any]) -> tuple[list[str], list[str], 
     body = payload.get("body") or {}
     if filename or body.get("attachmentId"):
         has_attachments = True
+        if filename:
+            attachment_names.append(filename[:160])
 
     data = body.get("data")
     if isinstance(data, str) and data.strip() and not filename:
@@ -139,13 +161,14 @@ def _extract_body_parts(payload: dict[str, Any]) -> tuple[list[str], list[str], 
 
     for child in payload.get("parts") or []:
         if isinstance(child, dict):
-            cp, ch, ca = _extract_body_parts(child)
+            cp, ch, ca, cn = _extract_body_parts(child)
             plain_parts.extend(cp)
             html_parts.extend(ch)
             if ca:
                 has_attachments = True
+            attachment_names.extend(cn)
 
-    return plain_parts, html_parts, has_attachments
+    return plain_parts, html_parts, has_attachments, attachment_names[:20]
 
 
 def _extract_urls(text: str) -> list[str]:
@@ -223,7 +246,7 @@ def parse_gmail_message(raw_msg: dict[str, Any]) -> ParsedGmailMessage:
         else None
     )
 
-    plain_parts, html_parts, has_attachments = _extract_body_parts(payload)
+    plain_parts, html_parts, has_attachments, attachment_names = _extract_body_parts(payload)
     body_text = "\n\n".join(p.strip() for p in plain_parts if p.strip())
     if not body_text and html_parts:
         body_text = strip_html_to_text("\n".join(html_parts))
@@ -251,6 +274,10 @@ def parse_gmail_message(raw_msg: dict[str, Any]) -> ParsedGmailMessage:
         and not sender_domain.endswith(f".{reply_to_domain}")
     )
 
+    label_ids = raw_msg.get("labelIds") or []
+    is_unread = any(str(lbl).upper() == "UNREAD" for lbl in label_ids) if isinstance(label_ids, list) else False
+    auth_results = _parse_auth_results(headers.get("authentication-results"))
+
     return ParsedGmailMessage(
         gmail_message_id=msg_id,
         thread_id=thread_id,
@@ -265,6 +292,9 @@ def parse_gmail_message(raw_msg: dict[str, Any]) -> ParsedGmailMessage:
         received_at=_parse_received_at(raw_msg, headers),
         urls=urls,
         sender_mismatch=sender_mismatch,
+        auth_results=auth_results,
+        is_unread=is_unread,
+        attachment_names=attachment_names,
     )
 
 

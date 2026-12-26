@@ -1,0 +1,582 @@
+{
+  "dataset_version": "gmail-v1.0",
+  "model_version": "gmail-nb-v1.0",
+  "train_rows": 288,
+  "val_summary": {
+    "sample_count": 96,
+    "accuracy": 0.8021,
+    "macro_f1": 0.7979,
+    "weighted_f1": 0.7979,
+    "threat_detection": {
+      "tp": 6,
+      "fp": 0,
+      "tn": 90,
+      "fn": 0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0
+    },
+    "adversarial_pairs": {
+      "otp_verification_vs_otp_theft": {
+        "total": 7,
+        "correct": 7,
+        "accuracy": 1.0
+      },
+      "banking_finance_vs_fake_bank": {
+        "total": 7,
+        "correct": 6,
+        "accuracy": 0.8571
+      },
+      "google_security_vs_google_impersonation": {
+        "total": 7,
+        "correct": 7,
+        "accuracy": 1.0
+      },
+      "promotions_vs_spam": {
+        "total": 12,
+        "correct": 9,
+        "accuracy": 0.75
+      }
+    }
+  },
+  "test": {
+    "split": "test",
+    "dataset_version": "gmail-v1.0",
+    "model_version": "gmail-nb-v1.0",
+    "sample_count": 96,
+    "accuracy": 0.8958,
+    "macro_precision": 0.9073,
+    "macro_recall": 0.8958,
+    "macro_f1": 0.8944,
+    "weighted_precision": 0.9073,
+    "weighted_recall": 0.8958,
+    "weighted_f1": 0.8944,
+    "threat_detection": {
+      "tp": 6,
+      "fp": 2,
+      "tn": 88,
+      "fn": 0,
+      "false_positive_rate": 0.0222,
+      "false_negative_rate": 0.0
+    },
+    "adversarial_pairs": {
+      "otp_verification_vs_otp_theft": {
+        "total": 7,
+        "correct": 7,
+        "accuracy": 1.0
+      },
+      "banking_finance_vs_fake_bank": {
+        "total": 7,
+        "correct": 7,
+        "accuracy": 1.0
+      },
+      "google_security_vs_google_impersonation": {
+        "total": 6,
+        "correct": 6,
+        "accuracy": 1.0
+      },
+      "promotions_vs_spam": {
+        "total": 12,
+        "correct": 9,
+        "accuracy": 0.75
+      }
+    },
+    "per_category": {
+      "website_login_security": {
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "support": 6
+      },
+      "google_security": {
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571,
+        "support": 6
+      },
+      "otp_verification": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "banking_finance": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "shopping_ecommerce": {
+        "precision": 0.8333,
+        "recall": 0.8333,
+        "f1": 0.8333,
+        "support": 6
+      },
+      "social_media": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "work_professional": {
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "support": 6
+      },
+      "education_academic": {
+        "precision": 0.6,
+        "recall": 0.5,
+        "f1": 0.5455,
+        "support": 6
+      },
+      "travel_booking": {
+        "precision": 0.8333,
+        "recall": 0.8333,
+        "f1": 0.8333,
+        "support": 6
+      },
+      "subscription_billing": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "government_official": {
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571,
+        "support": 6
+      },
+      "personal_general": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "promotions_marketing": {
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "support": 6
+      },
+      "spam_unwanted": {
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 6
+      },
+      "suspicious_fraud": {
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571,
+        "support": 6
+      },
+      "documents_attachments": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      }
+    },
+    "confusion_matrix_labels": [
+      "website_login_security",
+      "google_security",
+      "otp_verification",
+      "banking_finance",
+      "shopping_ecommerce",
+      "social_media",
+      "work_professional",
+      "education_academic",
+      "travel_booking",
+      "subscription_billing",
+      "government_official",
+      "personal_general",
+      "promotions_marketing",
+      "spam_unwanted",
+      "suspicious_fraud",
+      "documents_attachments"
+    ],
+    "confusion_matrix": [
+      [
+        5,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6
+      ]
+    ],
+    "misclassified": [
+      {
+        "dataset_id": "gm-websit-28-d850e716",
+        "true_category": "website_login_security",
+        "true_subcategory": "account_recovery",
+        "pred_category": "google_security",
+        "pred_subcategory": "device_verification",
+        "risk_score": 8,
+        "confidence": 0.815
+      },
+      {
+        "dataset_id": "gm-shoppi-26-69a2fc18",
+        "true_category": "shopping_ecommerce",
+        "true_subcategory": "shipping",
+        "pred_category": "education_academic",
+        "pred_subcategory": "college_notice",
+        "risk_score": 8,
+        "confidence": 0.322
+      },
+      {
+        "dataset_id": "gm-work_p-28-33d02002",
+        "true_category": "work_professional",
+        "true_subcategory": "hr_notice",
+        "pred_category": "google_security",
+        "pred_subcategory": "password_change",
+        "risk_score": 8,
+        "confidence": 0.564
+      },
+      {
+        "dataset_id": "gm-educat-26-df349b71",
+        "true_category": "education_academic",
+        "true_subcategory": "exam_schedule",
+        "pred_category": "travel_booking",
+        "pred_subcategory": "flight",
+        "risk_score": 8,
+        "confidence": 0.791
+      },
+      {
+        "dataset_id": "gm-educat-27-47fd3ca9",
+        "true_category": "education_academic",
+        "true_subcategory": "exam_result",
+        "pred_category": "government_official",
+        "pred_subcategory": "application_status",
+        "risk_score": 8,
+        "confidence": 0.594
+      },
+      {
+        "dataset_id": "gm-educat-30-fd203103",
+        "true_category": "education_academic",
+        "true_subcategory": "certificate",
+        "pred_category": "government_official",
+        "pred_subcategory": "tax_notice",
+        "risk_score": 8,
+        "confidence": 0.704
+      },
+      {
+        "dataset_id": "gm-travel-30-74da47e2",
+        "true_category": "travel_booking",
+        "true_subcategory": "cancellation",
+        "pred_category": "shopping_ecommerce",
+        "pred_subcategory": "refund",
+        "risk_score": 8,
+        "confidence": 0.733
+      },
+      {
+        "dataset_id": "gm-promot-28-dc9d8e9d",
+        "true_category": "promotions_marketing",
+        "true_subcategory": "product_launch",
+        "pred_category": "education_academic",
+        "pred_subcategory": "course_update",
+        "risk_score": 8,
+        "confidence": 0.753
+      },
+      {
+        "dataset_id": "gm-spam_u-27-710be9a3",
+        "true_category": "spam_unwanted",
+        "true_subcategory": "misleading_promo",
+        "pred_category": "suspicious_fraud",
+        "pred_subcategory": "payment_fraud",
+        "risk_score": 78,
+        "confidence": 0.598
+      },
+      {
+        "dataset_id": "gm-spam_u-29-0fd690a0",
+        "true_category": "spam_unwanted",
+        "true_subcategory": "bulk_spam",
+        "pred_category": "suspicious_fraud",
+        "pred_subcategory": "fake_loan_offer",
+        "risk_score": 78,
+        "confidence": 0.741
+      }
+    ]
+  }
+}

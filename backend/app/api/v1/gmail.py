@@ -29,6 +29,7 @@ from backend.app.integrations.redis_manager import RedisConnectionManager
 from backend.app.integrations.supabase import SupabaseDataAdapter, get_admin_client_if_configured
 from backend.app.schemas.gmail import (
     GmailAnalyticsResponse,
+    GmailCategoriesResponse,
     GmailCategoryFilter,
     GmailDisconnectResponse,
     GmailMessageDeleteResponse,
@@ -36,6 +37,9 @@ from backend.app.schemas.gmail import (
     GmailMessageListResponse,
     GmailOAuthStartRequest,
     GmailOAuthStartResponse,
+    GmailReclassifyRequest,
+    GmailReclassifyResponse,
+    GmailSecurityFilter,
     GmailStatusResponse,
     GmailSyncRequest,
     GmailSyncResponse,
@@ -163,6 +167,34 @@ async def sync_gmail_inbox(
     )
 
 
+@router.get("/categories", response_model=GmailCategoriesResponse)
+def get_gmail_categories(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    adapter: Annotated[SupabaseDataAdapter, Depends(get_data_adapter)],
+    service: Annotated[GmailService, Depends(get_gmail_service)],
+    _rl: Annotated[None, Depends(enforce_history_rate_limit)],
+) -> GmailCategoriesResponse:
+    """Return the 16 canonical Gmail categories with real user message & unread counts."""
+    return service.get_categories(user_id=user.id, adapter=adapter)
+
+
+@router.post("/reclassify", response_model=GmailReclassifyResponse)
+async def reclassify_gmail_messages(
+    payload: GmailReclassifyRequest,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    adapter: Annotated[SupabaseDataAdapter, Depends(get_data_adapter)],
+    service: Annotated[GmailService, Depends(get_gmail_service)],
+    _rl: Annotated[None, Depends(enforce_sms_sync_rate_limit)],
+) -> GmailReclassifyResponse:
+    """Re-run dual-axis classification on pending/unclassified user-owned Gmail messages."""
+    return await service.reclassify_messages(
+        user_id=user.id,
+        adapter=adapter,
+        force=payload.force,
+        batch_size=payload.batch_size,
+    )
+
+
 @router.get("/analytics", response_model=GmailAnalyticsResponse)
 def get_gmail_analytics(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
@@ -181,6 +213,8 @@ def list_gmail_messages(
     service: Annotated[GmailService, Depends(get_gmail_service)],
     _rl: Annotated[None, Depends(enforce_history_rate_limit)],
     category: GmailCategoryFilter = Query(default="ALL"),
+    primary_category: Optional[str] = Query(default=None, max_length=64),
+    security_filter: Optional[GmailSecurityFilter] = Query(default=None),
     q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -190,6 +224,8 @@ def list_gmail_messages(
         user_id=user.id,
         adapter=adapter,
         category=category,
+        primary_category=primary_category,
+        security_filter=security_filter,
         search_query=q,
         limit=limit,
         offset=offset,

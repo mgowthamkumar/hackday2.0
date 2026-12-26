@@ -1,5 +1,5 @@
 /**
- * LoanShield AI — Real Gmail Inbox Sync & AI Analysis Integration Client
+ * LoanShield AI — Real Gmail Inbox Sync & 16-Category AI Analysis Integration Client
  *
  * Calls the Core FastAPI `/api/v1/gmail/*` endpoints strictly via `apiRequest`
  * (HTTPS enforced, volatile `sessionStorage` Bearer JWT, zero Google tokens in browser).
@@ -17,6 +17,16 @@ export type GmailClassification =
   | 'SPAM'
   | 'PENDING_ANALYSIS';
 export type GmailCategoryFilter = 'ALL' | GmailClassification;
+export type GmailSecurityClassification =
+  | 'SAFE'
+  | 'LOW_RISK'
+  | 'MODERATE_RISK'
+  | 'SUSPICIOUS'
+  | 'HIGH_RISK'
+  | 'CRITICAL_RISK'
+  | 'NEEDS_REVIEW'
+  | 'PENDING_ANALYSIS';
+export type GmailSecurityFilter = 'ALL' | GmailSecurityClassification;
 export type GmailAnalysisStatus = 'complete' | 'partial' | 'pending' | 'unavailable' | 'failed';
 
 export interface GmailStatusResponse {
@@ -34,6 +44,42 @@ export interface GmailSyncResponse {
   failed_count: number;
   has_more: boolean;
   last_synced_at: string | null;
+}
+
+export interface GmailReclassifyResponse {
+  processed_count: number;
+  updated_count: number;
+  failed_count: number;
+  pending_remaining: number;
+}
+
+export interface GmailCategoryInfo {
+  key: string;
+  label: string;
+  short_label: string;
+  description: string;
+  count: number;
+  unread_count: number;
+}
+
+export interface GmailCategoriesResponse {
+  categories: GmailCategoryInfo[];
+  total_messages: number;
+  total_unread: number;
+  dataset_version: string;
+}
+
+export interface GmailDatasetMatchInfo {
+  matched_dataset_id?: string | null;
+  matched_category?: string | null;
+  similarity?: number | null;
+  dataset_version?: string | null;
+  engine?: string | null;
+  top_candidates?: Array<{
+    dataset_id: string;
+    primary_category: string;
+    similarity: number;
+  }>;
 }
 
 export interface GmailMessageListItem {
@@ -54,6 +100,13 @@ export interface GmailMessageListItem {
   suspicious_sender: boolean;
   suspicious_link_count: number;
   model_version: string;
+  primary_category?: string | null;
+  subcategory?: string | null;
+  security_classification?: GmailSecurityClassification | null;
+  ai_confidence?: number | null;
+  is_unread?: boolean;
+  needs_review?: boolean;
+  dataset_version?: string | null;
 }
 
 export interface GmailMessageDetailResponse extends GmailMessageListItem {
@@ -63,6 +116,9 @@ export interface GmailMessageDetailResponse extends GmailMessageListItem {
   explanation_summary: string | null;
   recommended_actions: string[];
   ai_failure_reason: string | null;
+  dataset_match_info?: GmailDatasetMatchInfo;
+  extracted_urls?: string[];
+  auth_results?: Record<string, string>;
 }
 
 export interface GmailCategoryCounts {
@@ -80,6 +136,9 @@ export interface GmailMessageListResponse {
   offset: number;
   has_more: boolean;
   category_counts: GmailCategoryCounts;
+  primary_category_counts?: Record<string, number>;
+  unread_counts?: Record<string, number>;
+  security_counts?: Record<string, number>;
 }
 
 export interface GmailAnalyticsResponse {
@@ -92,6 +151,11 @@ export interface GmailAnalyticsResponse {
   average_risk_score: number;
   last_synced_at: string | null;
   gmail_email: string | null;
+  critical_risk_count?: number;
+  needs_review_count?: number;
+  unread_count?: number;
+  primary_category_counts?: Record<string, number>;
+  risk_distribution?: Record<string, number>;
 }
 
 export interface GmailRequestOptions {
@@ -109,6 +173,19 @@ export async function getGmailStatus(
   return apiRequest<GmailStatusResponse>({
     target: 'core',
     path: '/api/v1/gmail/status',
+    method: 'GET',
+    requireAuth: true,
+    timeoutMs: options.timeoutMs ?? 25000,
+    ...options,
+  });
+}
+
+export async function getGmailCategories(
+  options: GmailRequestOptions = {}
+): Promise<GmailCategoriesResponse> {
+  return apiRequest<GmailCategoriesResponse>({
+    target: 'core',
+    path: '/api/v1/gmail/categories',
     method: 'GET',
     requireAuth: true,
     timeoutMs: options.timeoutMs ?? 25000,
@@ -164,8 +241,26 @@ export async function syncGmailInbox(
     path: '/api/v1/gmail/sync',
     method: 'POST',
     body: {
-      max_results: params.maxResults ?? 15,
+      max_results: params.maxResults ?? 10,
       load_more: Boolean(params.loadMore),
+    },
+    requireAuth: true,
+    timeoutMs: options.timeoutMs ?? GMAIL_SYNC_TIMEOUT_MS,
+    ...options,
+  });
+}
+
+export async function reclassifyGmailMessages(
+  params: { force?: boolean; batchSize?: number } = {},
+  options: GmailRequestOptions = {}
+): Promise<GmailReclassifyResponse> {
+  return apiRequest<GmailReclassifyResponse>({
+    target: 'core',
+    path: '/api/v1/gmail/reclassify',
+    method: 'POST',
+    body: {
+      force: Boolean(params.force),
+      batch_size: params.batchSize ?? 20,
     },
     requireAuth: true,
     timeoutMs: options.timeoutMs ?? GMAIL_SYNC_TIMEOUT_MS,
@@ -176,6 +271,8 @@ export async function syncGmailInbox(
 export async function listGmailMessages(
   params: {
     category?: GmailCategoryFilter;
+    primaryCategory?: string | null;
+    securityFilter?: GmailSecurityFilter | null;
     q?: string | null;
     limit?: number;
     offset?: number;
@@ -188,6 +285,14 @@ export async function listGmailMessages(
     method: 'GET',
     query: {
       category: params.category ?? 'ALL',
+      primary_category:
+        params.primaryCategory && params.primaryCategory !== 'ALL'
+          ? params.primaryCategory
+          : null,
+      security_filter:
+        params.securityFilter && params.securityFilter !== 'ALL'
+          ? params.securityFilter
+          : null,
       q: params.q?.trim() ? params.q.trim().slice(0, 120) : null,
       limit: params.limit ?? 20,
       offset: params.offset ?? 0,
