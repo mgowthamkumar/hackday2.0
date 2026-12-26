@@ -6,8 +6,10 @@ import {
 import {
   AUTH_CHANGED_EVENT,
   clearLocalAuthSession,
+  consumeOAuthReturnRoute,
   getActiveAccessToken,
   getSupabaseUser,
+  hasGoogleOAuthCallback,
   completeGoogleOAuthCallback,
   isSessionExpired,
   logoutSession,
@@ -107,6 +109,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let cancelled = false;
 
     const restoreSession = async () => {
+      // Exchange Google OAuth callback codes globally so clean server redirect URLs
+      // (without `#/login` fragments) work regardless of which route mounts first.
+      if (hasGoogleOAuthCallback()) {
+        try {
+          const session = await completeGoogleOAuthCallback();
+          if (!cancelled) {
+            setAccessToken(session.access_token);
+            setUser({
+              id: session.user.id,
+              email: typeof session.user.email === 'string' ? session.user.email : null,
+              phone: typeof session.user.phone === 'string' ? session.user.phone : null,
+            });
+            const returnRoute = consumeOAuthReturnRoute();
+            if (typeof window !== 'undefined' && returnRoute && returnRoute !== '/') {
+              window.location.hash = `#${returnRoute}`;
+            }
+          }
+          return;
+        } catch {
+          // Leave user signed out; LoginPage surfaces OAuth error details if mounted.
+        } finally {
+          if (!cancelled) setIsRestoring(false);
+        }
+      }
+
       const storedToken = getActiveAccessToken();
       const meta = readAuthSessionMeta();
 

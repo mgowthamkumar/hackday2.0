@@ -484,6 +484,8 @@ export const hi: TranslationDictionary = {
     deviceUpdatedToast: 'डिवाइस सिंक स्थिति अपडेट की गई।',
     actionErrorToast: 'कार्रवाई पूरी नहीं हो सकी। किसी संदेश को सुरक्षित चिह्नित नहीं किया गया।',
     loadErrorTitle: 'रियल संदेश लोड नहीं हो सके',
+    manualImportBtn: 'Gmail संदेश की मैन्युअल जाँच करें',
+    manualImportHint: 'Gmail में एक संदेश खोलकर LoanShield पर शेयर या कॉपी करें। इनबॉक्स अपने-आप नहीं पढ़ा जाता और Gmail लेबल आयात नहीं होते।',
     analyticsTitle: 'सिंक संदेश विश्लेषण',
     analyticsSubtitle: 'आपके प्रमाणित बैकएंड रिकॉर्ड से गणना किए गए वास्तविक आँकड़े।',
     totalMessages: 'कुल संदेश',

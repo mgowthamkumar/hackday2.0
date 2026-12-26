@@ -57,12 +57,90 @@ export interface CoreAuthOptions {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_RE = /^\d{4,10}$/;
 const GOOGLE_OAUTH_STORAGE_KEY = 'loanshield_google_oauth_session';
+const OAUTH_RETURN_ROUTE_KEY = 'loanshield_oauth_return_to';
+const LOCAL_DEV_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Default deployed server callback URL used when no explicit `VITE_AUTH_REDIRECT_URL`
+ * is provided and the app runs on a local host. Never falls back to localhost.
+ */
+export const DEFAULT_PRODUCTION_SITE_URL = 'https://mgowthamkumar.github.io/hackday2.0/';
 
 export const AUTH_SESSION_META_KEY = 'loanshield_auth_session_meta';
 export const AUTH_CHANGED_EVENT = 'loanshield:auth-changed';
 
 let googleOAuthClient: ReturnType<typeof createClient> | null = null;
 let googleOAuthCallbackPromise: Promise<SupabaseAuthSession> | null = null;
+
+function sanitizeInternalRoute(raw?: string | null): string {
+  if (!raw || typeof raw !== 'string') return '/';
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/login')) {
+    return '/';
+  }
+  return trimmed;
+}
+
+export function saveOAuthReturnRoute(route: string): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(OAUTH_RETURN_ROUTE_KEY, sanitizeInternalRoute(route));
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+export function consumeOAuthReturnRoute(): string {
+  try {
+    if (typeof sessionStorage === 'undefined') return '/';
+    const saved = sessionStorage.getItem(OAUTH_RETURN_ROUTE_KEY);
+    sessionStorage.removeItem(OAUTH_RETURN_ROUTE_KEY);
+    return sanitizeInternalRoute(saved);
+  } catch {
+    return '/';
+  }
+}
+
+function normalizeServerCallbackUrl(rawUrl: string): string {
+  const parsed = new URL(rawUrl.trim());
+  if (parsed.protocol !== 'https:' || LOCAL_DEV_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new ApiClientError({
+      code: 'insecure_protocol',
+      message:
+        'VITE_AUTH_REDIRECT_URL must be an HTTPS server URL (localhost is not allowed for server-level Google login).',
+    });
+  }
+  const pathname = parsed.pathname.endsWith('/') ? parsed.pathname : `${parsed.pathname}/`;
+  return `${parsed.origin}${pathname}`;
+}
+
+/**
+ * Resolves the exact clean HTTPS callback URL sent to Supabase OAuth (no `#/login`
+ * fragment, never `localhost`), preventing Supabase from falling back to `http://localhost:3000`.
+ */
+export function resolveGoogleOAuthRedirectUrl(): string {
+  const envRedirect =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? (import.meta.env.VITE_AUTH_REDIRECT_URL as string | undefined)?.trim()
+      : undefined;
+  if (envRedirect) {
+    return normalizeServerCallbackUrl(envRedirect);
+  }
+
+  if (typeof window !== 'undefined') {
+    const isHttps = window.location.protocol === 'https:';
+    const isLocal = LOCAL_DEV_HOSTS.has(window.location.hostname.toLowerCase());
+    if (isHttps && !isLocal) {
+      const pathname = window.location.pathname.endsWith('/')
+        ? window.location.pathname
+        : `${window.location.pathname}/`;
+      return `${window.location.origin}${pathname}`;
+    }
+  }
+
+  return DEFAULT_PRODUCTION_SITE_URL;
+}
 
 function getGoogleOAuthClient(): ReturnType<typeof createClient> {
   if (googleOAuthClient) return googleOAuthClient;
@@ -96,9 +174,15 @@ function getGoogleOAuthClient(): ReturnType<typeof createClient> {
 
 function getOAuthCallbackParams(): URLSearchParams {
   const params = new URLSearchParams(window.location.search);
-  const hashQueryIndex = window.location.hash.indexOf('?');
+  const rawHash = window.location.hash || '';
+  const hashQueryIndex = rawHash.indexOf('?');
   if (hashQueryIndex >= 0) {
-    new URLSearchParams(window.location.hash.slice(hashQueryIndex + 1)).forEach((value, key) => {
+    new URLSearchParams(rawHash.slice(hashQueryIndex + 1)).forEach((value, key) => {
+      if (!params.has(key)) params.set(key, value);
+    });
+  } else if (rawHash.startsWith('#') && !rawHash.startsWith('#/')) {
+    // Handle Supabase email confirmation / magic-link fragments like #access_token=...&type=email
+    new URLSearchParams(rawHash.slice(1)).forEach((value, key) => {
       if (!params.has(key)) params.set(key, value);
     });
   }
@@ -108,22 +192,42 @@ function getOAuthCallbackParams(): URLSearchParams {
 export function hasGoogleOAuthCallback(): boolean {
   if (typeof window === 'undefined') return false;
   const params = getOAuthCallbackParams();
-  return params.has('code') || params.has('error');
+  return params.has('code') || params.has('access_token') || params.has('error');
 }
 
 function clearOAuthCallbackParams(): void {
-  const route = window.location.hash.split('?')[0];
-  window.history.replaceState(null, '', `${window.location.pathname}${route || '#/login'}`);
+  const rawHash = window.location.hash || '';
+  const route = rawHash.startsWith('#/') ? rawHash.split('?')[0] : '#/';
+  window.history.replaceState(null, '', `${window.location.pathname}${route || '#/'}`);
 }
 
-/** Starts the Supabase-managed Google OAuth authorization-code PKCE flow. */
-export async function startGoogleOAuth(redirectTo: string): Promise<void> {
+/**
+ * Starts the Supabase-managed Google OAuth authorization-code PKCE flow strictly on
+ * a server-level HTTPS origin (never redirects back to localhost).
+ *
+ * Accepts an internal app route (e.g. `/real-messages` or `/`) to return to after
+ * sign-in, keeping the OAuth `redirectTo` URL clean without hash fragments.
+ */
+export async function startGoogleOAuth(returnRoute: string = '/'): Promise<void> {
+  const callbackUrl = resolveGoogleOAuthRedirectUrl();
+  const callbackOrigin = new URL(callbackUrl).origin;
+
+  // PKCE stores its code verifier in same-origin sessionStorage. If Google Sign-In
+  // is clicked from localhost, redirect to the hosted server login page first so both
+  // initiation and callback run cleanly on the same HTTPS server origin.
+  if (typeof window !== 'undefined' && window.location.origin !== callbackOrigin) {
+    window.location.assign(`${callbackUrl}#/login`);
+    return;
+  }
+
+  saveOAuthReturnRoute(returnRoute);
+
   const client = getGoogleOAuthClient();
   const loginHint = import.meta.env.VITE_GOOGLE_LOGIN_HINT?.trim();
   const { error } = await client.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo,
+      redirectTo: callbackUrl,
       queryParams: {
         prompt: 'select_account',
         ...(loginHint ? { login_hint: loginHint } : {}),
@@ -145,6 +249,36 @@ async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
       code: 'auth_required',
       message: providerError,
     });
+  }
+
+  // Handle Supabase email confirmation / magic-link implicit redirect (#access_token=...)
+  const implicitAccessToken = params.get('access_token');
+  if (implicitAccessToken) {
+    try {
+      const supaUser = await getSupabaseUser({ accessToken: implicitAccessToken });
+      const expiresInRaw = Number(params.get('expires_in') || '3600');
+      const expiresIn = Number.isFinite(expiresInRaw) && expiresInRaw > 0 ? expiresInRaw : 3600;
+      const session: SupabaseAuthSession = {
+        access_token: implicitAccessToken,
+        refresh_token: params.get('refresh_token') || undefined,
+        token_type: params.get('token_type') || 'bearer',
+        expires_in: expiresIn,
+        expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+        user: supaUser,
+      };
+      setSessionAuthToken(session.access_token);
+      persistAuthSessionMeta(session);
+      clearOAuthCallbackParams();
+      emitAuthChanged();
+      return session;
+    } catch (error) {
+      clearOAuthCallbackParams();
+      if (error instanceof ApiClientError) throw error;
+      throw new ApiClientError({
+        code: 'auth_required',
+        message: error instanceof Error ? error.message : 'Email confirmation sign-in could not be completed.',
+      });
+    }
   }
 
   const code = params.get('code');
@@ -427,10 +561,18 @@ export function normalizeEmail(rawEmail: string): string {
  */
 export async function requestEmailOtp(
   email: string,
-  options: SupabaseAuthOptions & { createUser?: boolean } = {}
+  options: SupabaseAuthOptions & { createUser?: boolean; emailRedirectTo?: string } = {}
 ): Promise<{ otp_requested: true; email: string }> {
   const normalizedEmail = normalizeEmail(email);
-  await supabaseAuthRequest<Record<string, unknown>>('/auth/v1/otp', {
+  // Always attach a clean non-localhost HTTPS redirect_to so Supabase's "Confirm address"
+  // email link redirects to the deployed environment instead of http://localhost:3000.
+  const rawRedirect = options.emailRedirectTo?.trim();
+  const redirectUrl = rawRedirect
+    ? normalizeServerCallbackUrl(rawRedirect)
+    : resolveGoogleOAuthRedirectUrl();
+  const otpPath = `/auth/v1/otp?redirect_to=${encodeURIComponent(redirectUrl)}`;
+
+  await supabaseAuthRequest<Record<string, unknown>>(otpPath, {
     ...options,
     method: 'POST',
     body: {

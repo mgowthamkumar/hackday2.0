@@ -401,6 +401,8 @@ export interface TranslationDictionary {
     deviceUpdatedToast: string;
     actionErrorToast: string;
     loadErrorTitle: string;
+    manualImportBtn: string;
+    manualImportHint: string;
     analyticsTitle: string;
     analyticsSubtitle: string;
     totalMessages: string;

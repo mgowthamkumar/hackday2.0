@@ -484,6 +484,8 @@ export const en: TranslationDictionary = {
     deviceUpdatedToast: 'Device sync status updated.',
     actionErrorToast: 'Action could not be completed. No message was marked safe.',
     loadErrorTitle: 'Could not load Real Messages',
+    manualImportBtn: 'Scan a Gmail message manually',
+    manualImportHint: 'Open Gmail, share or copy one message into LoanShield, and analyze it locally. This does not read your inbox or import Gmail labels.',
     analyticsTitle: 'Synced Message Analytics',
     analyticsSubtitle: 'Live totals computed from your authenticated backend records.',
     totalMessages: 'Total Messages',

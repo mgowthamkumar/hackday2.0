@@ -397,10 +397,14 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
         message: `Backend request timed out after ${timeoutMs}ms.`,
       });
     }
+    const configurationHint =
+      options.target === 'core'
+        ? 'Set the Core FastAPI URL to your Render backend, not the Vercel frontend, in Settings → Advanced.'
+        : 'Check the optional Risk Engine URL in Settings → Advanced.';
     throw new ApiClientError({
       code: 'network_error',
       requestId,
-      message: `Unable to reach the LoanShield AI backend service (${baseUrl}). Check CORS_ORIGINS on Render, network connectivity, or VITE_API_BASE_URL.`,
+      message: `Unable to reach the LoanShield AI backend service (${baseUrl}). ${configurationHint} Also verify Render CORS_ORIGINS and network connectivity.`,
     });
   } finally {
     clearTimeout(timer);

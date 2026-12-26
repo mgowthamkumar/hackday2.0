@@ -139,7 +139,7 @@ export const LoginPage: React.FC = () => {
     setBusy(true);
     setGoogleBusy(true);
     try {
-      await signInWithGoogle(`${window.location.origin}${window.location.pathname}#/login`);
+      await signInWithGoogle(redirectTo);
     } catch (err) {
       setError(mapFriendlyError(err, 'google'));
       setBusy(false);

@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_ANON_KEY?: string;
   /** Optional Google account picker hint; not an authorization restriction. */
   readonly VITE_GOOGLE_LOGIN_HINT?: string;
+  /** Optional explicit HTTPS server URL for OAuth callbacks (never localhost). */
+  readonly VITE_AUTH_REDIRECT_URL?: string;
 }
 
 interface ImportMeta {

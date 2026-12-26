@@ -474,6 +474,17 @@ export const RealMessagesPage: React.FC = () => {
                       <p className="mt-0.5 text-xs">{loadError}</p>
                     </div>
                   </div>
+                  <p className="mt-3 max-w-2xl text-xs text-[var(--text-muted)]">
+                    {t.realMessages.manualImportHint}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/scanner')}
+                    className="mt-3 inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-bold text-[var(--text-ink)] transition hover:border-[#87A96B] hover:bg-[#DCE5D2]/60"
+                  >
+                    <MessageSquareText className="h-4 w-4 text-[#5A3E2B]" aria-hidden="true" />
+                    {t.realMessages.manualImportBtn}
+                  </button>
                 </section>
               )}
 
