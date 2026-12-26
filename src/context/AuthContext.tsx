@@ -33,6 +33,7 @@ interface SafeConfigState {
   supabaseUrl: string;
   supabaseAnonKey: string;
   supabaseConfigured: boolean;
+  backendConfigured: boolean;
   configError: string | null;
 }
 
@@ -44,6 +45,7 @@ function readSafeConfig(): SafeConfigState {
       supabaseUrl: cfg.supabaseUrl,
       supabaseAnonKey: cfg.supabaseAnonKey,
       supabaseConfigured: Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey),
+      backendConfigured: Boolean(cfg.coreApiUrl),
       configError: null,
     };
   } catch (err) {
@@ -52,10 +54,11 @@ function readSafeConfig(): SafeConfigState {
       supabaseUrl: '',
       supabaseAnonKey: '',
       supabaseConfigured: false,
+      backendConfigured: false,
       configError:
         err instanceof ApiClientError
           ? err.message
-          : 'Invalid Supabase client configuration.',
+          : 'Invalid authentication client configuration.',
     };
   }
 }
@@ -66,6 +69,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isRestoring: boolean;
   supabaseConfigured: boolean;
+  backendConfigured: boolean;
   configError: string | null;
   sendOtp: (email: string) => Promise<{ otp_requested: true; email: string }>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
@@ -176,7 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        // Validate against Supabase Auth when online and configured
+        // Validate against Supabase Auth or Core FastAPI when online and configured
         if (safeConfig.supabaseConfigured && !isOffline) {
           try {
             const supaUser = await getSupabaseUser({ accessToken: activeToken });
@@ -196,6 +200,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               return;
             }
             // Network/temporary failure: preserve existing unexpired token until next online call
+          }
+        } else if (safeConfig.backendConfigured && !isOffline) {
+          if (meta?.expires_at && isSessionExpired(meta.expires_at, 0)) {
+            clearLocalAuthSession();
+            if (!cancelled) {
+              setAccessToken(null);
+              setUser(null);
+              setIsRestoring(false);
+            }
+            return;
+          }
+          try {
+            const verified = await verifyCoreSession({ authToken: activeToken });
+            if (!verified.authenticated) {
+              throw new ApiClientError({
+                code: 'auth_expired',
+                status: 401,
+                message: 'Session expired.',
+              });
+            }
+            resolvedUser = {
+              id: verified.user_id,
+              email: resolvedUser?.email ?? null,
+              phone: verified.phone_number ?? resolvedUser?.phone ?? null,
+            };
+          } catch (err) {
+            if (err instanceof ApiClientError && err.code === 'auth_expired') {
+              clearLocalAuthSession();
+              if (!cancelled) {
+                setAccessToken(null);
+                setUser(null);
+                setIsRestoring(false);
+              }
+              return;
+            }
           }
         } else if (meta?.expires_at && isSessionExpired(meta.expires_at, 0)) {
           clearLocalAuthSession();
@@ -233,7 +272,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       cancelled = true;
     };
-  }, [safeConfig.supabaseConfigured]);
+  }, [safeConfig.backendConfigured, safeConfig.supabaseConfigured]);
 
   const sendOtp = useCallback(async (email: string) => {
     return requestEmailOtp(email, { createUser: true });
@@ -329,6 +368,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isAuthenticated: Boolean(accessToken),
       isRestoring,
       supabaseConfigured: safeConfig.supabaseConfigured,
+      backendConfigured: safeConfig.backendConfigured,
       configError: safeConfig.configError,
       sendOtp,
       verifyOtp,
@@ -344,6 +384,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       accessToken,
       isRestoring,
       safeConfig.supabaseConfigured,
+      safeConfig.backendConfigured,
       safeConfig.configError,
       sendOtp,
       verifyOtp,

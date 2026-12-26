@@ -42,6 +42,7 @@ export const LoginPage: React.FC = () => {
     isAuthenticated,
     isRestoring,
     supabaseConfigured,
+    backendConfigured,
     configError,
     sendOtp,
     verifyOtp,
@@ -68,7 +69,7 @@ export const LoginPage: React.FC = () => {
   const [resendTimer, setResendTimer] = useState(0);
   const [quotaVersion, setQuotaVersion] = useState(0);
 
-  const authUnavailable = !supabaseConfigured || Boolean(configError);
+  const authUnavailable = (!supabaseConfigured && !backendConfigured) || Boolean(configError);
   const activeOtpEmail = (step === 'otp' && targetEmail ? targetEmail : email).trim();
   const otpQuota = useMemo(
     () => getEmailOtpSendQuota(activeOtpEmail),

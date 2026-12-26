@@ -372,11 +372,49 @@ async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
     });
   }
 
-  // Handle Supabase email confirmation / magic-link implicit redirect (#access_token=...)
+  // Handle backend OAuth PKCE or Supabase implicit redirect (#access_token=...)
   const implicitAccessToken = params.get('access_token');
   if (implicitAccessToken) {
     try {
-      const supaUser = await getSupabaseUser({ accessToken: implicitAccessToken });
+      const cfg = getIntegrationConfig();
+      let supaUser: SupabaseAuthUser;
+      if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+        supaUser = await getSupabaseUser({ accessToken: implicitAccessToken });
+      } else if (cfg.coreApiUrl) {
+        const verified = await verifyCoreSession({ authToken: implicitAccessToken });
+        if (!verified.authenticated) {
+          throw new ApiClientError({
+            code: 'auth_expired',
+            status: 401,
+            message: 'Session token could not be verified by the backend.',
+          });
+        }
+        // Display-only claim lookup strictly AFTER backend JWKS verification succeeded.
+        let verifiedEmail: string | null = null;
+        try {
+          const payloadB64 = implicitAccessToken.split('.')[1];
+          if (payloadB64) {
+            const norm = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
+            const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+            const parsed = JSON.parse(atob(padded)) as { email?: unknown };
+            if (typeof parsed.email === 'string' && parsed.email.includes('@')) {
+              verifiedEmail = parsed.email;
+            }
+          }
+        } catch {
+          verifiedEmail = null;
+        }
+        supaUser = {
+          id: verified.user_id,
+          email: verifiedEmail,
+          phone: verified.phone_number ?? null,
+        };
+      } else {
+        throw new ApiClientError({
+          code: 'not_configured',
+          message: 'No authentication backend is configured.',
+        });
+      }
       const expiresInRaw = Number(params.get('expires_in') || '3600');
       const expiresIn = Number.isFinite(expiresInRaw) && expiresInRaw > 0 ? expiresInRaw : 3600;
       const session: SupabaseAuthSession = {
