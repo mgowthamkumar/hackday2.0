@@ -250,7 +250,7 @@ class SupabaseAuthProxyClient:
                 "provider": "google",
                 "redirect_to": redirect_to,
                 "code_challenge": code_challenge,
-                "code_challenge_method": "s256",
+                "code_challenge_method": "S256",
                 "prompt": "select_account",
             }
         )

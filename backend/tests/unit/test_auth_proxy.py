@@ -160,7 +160,7 @@ def test_backend_google_oauth_pkce_round_trip() -> None:
     assert loc.netloc == "proj.supabase.co"
     assert qs["provider"] == ["google"]
     assert qs["redirect_to"] == ["https://hackday2-0.onrender.com/api/v1/auth/oauth/callback"]
-    assert qs["code_challenge_method"] == ["s256"]
+    assert qs["code_challenge_method"] == ["S256"]
     assert PKCE_COOKIE_NAME in start_res.cookies
 
     cb_res = tc.get(

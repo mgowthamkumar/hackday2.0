@@ -147,7 +147,7 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (!oauthError) return;
-    setError(t.auth.googleError);
+    setError(oauthError || t.auth.googleError);
     clearOAuthError();
   }, [clearOAuthError, oauthError, t.auth.googleError]);
 

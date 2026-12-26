@@ -478,6 +478,16 @@ async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
     });
   }
 
+  // If Supabase fell back to the frontend Site URL with ?code=... (instead of Render's
+  // callback URL), forward the code to Render where the HttpOnly PKCE cookie lives.
+  const cfg = getIntegrationConfig();
+  if ((!cfg.supabaseUrl || !cfg.supabaseAnonKey) && cfg.coreApiUrl && typeof window !== 'undefined') {
+    const backendUrl = validateApiBaseUrl(cfg.coreApiUrl);
+    const forwardUrl = `${backendUrl}/api/v1/auth/oauth/callback?code=${encodeURIComponent(code)}`;
+    window.location.replace(forwardUrl);
+    return new Promise<SupabaseAuthSession>(() => {});
+  }
+
   try {
     const { data, error } = await getGoogleOAuthClient().auth.exchangeCodeForSession(code);
     if (error) throw error;

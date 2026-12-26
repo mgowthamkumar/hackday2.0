@@ -12,6 +12,7 @@ from fastapi.responses import RedirectResponse
 
 from backend.app.config import AppSettings
 from backend.app.core.exceptions import ApiError
+from backend.app.core.logging import get_app_logger
 from backend.app.core.middleware import RateLimiter
 from backend.app.core.rate_limiter import AsyncRateLimiter
 from backend.app.dependencies import (
@@ -61,6 +62,7 @@ from backend.supabase_core import AuthenticatedUser
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 _service = AuthService()
 _EMAIL_FORMAT_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+_oauth_logger = get_app_logger("loanshield.api.auth.oauth")
 
 
 @router.post("/verify", response_model=AuthVerifyResponse)
@@ -274,16 +276,22 @@ async def handle_oauth_callback_backend(
         return resp
 
     if error or error_description:
+        _oauth_logger.warning("Google OAuth callback received provider error.")
         return _clear_and_redirect(
             build_frontend_error_redirect(frontend_url, error_description or error or "Authentication failed.")
         )
 
     if not code:
+        _oauth_logger.warning("Google OAuth callback missing authorization code.")
         return _clear_and_redirect(
             build_frontend_error_redirect(frontend_url, "Missing authorization code from sign-in provider.")
         )
 
     if not state or not state.get("v"):
+        _oauth_logger.warning(
+            "Google OAuth callback missing/invalid PKCE cookie (cookie_present=%s).",
+            bool(cookie_val),
+        )
         return _clear_and_redirect(
             build_frontend_error_redirect(
                 frontend_url,
@@ -293,7 +301,20 @@ async def handle_oauth_callback_backend(
 
     try:
         session = await proxy.exchange_pkce_code(code, str(state["v"]))
-    except Exception:
+    except ApiError as exc:
+        _oauth_logger.warning(
+            "Google OAuth PKCE exchange failed (status=%s, code=%s).",
+            exc.status_code,
+            exc.code,
+        )
+        return _clear_and_redirect(
+            build_frontend_error_redirect(
+                frontend_url,
+                f"Sign-in code exchange failed ({exc.status_code}: {exc.code}). Please try again.",
+            )
+        )
+    except Exception as exc:
+        _oauth_logger.warning("Google OAuth PKCE exchange error (%s).", type(exc).__name__)
         return _clear_and_redirect(
             build_frontend_error_redirect(frontend_url, "Sign-in code exchange failed. Please try again.")
         )
