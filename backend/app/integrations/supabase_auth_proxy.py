@@ -374,11 +374,12 @@ class SupabaseAuthProxyClient:
             )
         if res.status_code in {401, 403}:
             raise ApiError(msg, code="invalid_or_expired_otp", status_code=401)
-        if res.status_code in {400, 422}:
-            raise ApiError(msg, code="auth_request_rejected", status_code=400)
+        if res.status_code in {400, 404, 422}:
+            code = f"auth_rejected_{provider_code}" if provider_code else "auth_request_rejected"
+            raise ApiError(msg, code=code[:64], status_code=400)
         raise ApiError(
             msg,
-            code="auth_provider_error",
+            code=f"auth_provider_{provider_code}"[:64] if provider_code else "auth_provider_error",
             status_code=502,
             details={"provider_code": provider_code} if provider_code else None,
         )

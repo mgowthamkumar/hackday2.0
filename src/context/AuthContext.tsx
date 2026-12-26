@@ -141,6 +141,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (err) {
           if (!cancelled) {
             setOAuthError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
+            if (typeof window !== 'undefined') {
+              const currentHashRoute = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
+              if (currentHashRoute !== '/login') {
+                window.location.hash = '#/login';
+              }
+            }
           }
           return;
         } finally {
