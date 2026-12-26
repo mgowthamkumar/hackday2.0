@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Optional
+import time
+from typing import Annotated, Any, Optional
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Query, Request
+from fastapi.responses import RedirectResponse
 
 from backend.app.config import AppSettings
 from backend.app.dependencies import (
@@ -15,14 +17,31 @@ from backend.app.dependencies import (
     get_current_user,
     get_data_adapter,
     get_settings,
+    get_supabase_auth_proxy,
     get_vonage_client,
 )
 from backend.app.integrations.supabase import SupabaseDataAdapter
+from backend.app.integrations.supabase_auth_proxy import (
+    PKCE_COOKIE_NAME,
+    PKCE_TTL_SECONDS,
+    SupabaseAuthProxyClient,
+    build_frontend_error_redirect,
+    build_frontend_session_redirect,
+    generate_pkce_pair,
+    resolve_backend_callback_url,
+    resolve_frontend_url,
+    sanitize_return_route,
+    sign_pkce_state,
+    verify_pkce_state,
+)
 from backend.app.integrations.vonage import VonageVerifyClient
 from backend.app.schemas.auth import (
     AuthLogoutRequest,
     AuthLogoutResponse,
     AuthVerifyResponse,
+    EmailOtpSendRequest,
+    EmailOtpSendResponse,
+    EmailOtpVerifyRequest,
     OtpSendRequest,
     OtpSendResponse,
     OtpVerifyRequest,
@@ -108,4 +127,132 @@ async def verify_phone_otp(
         verified=result.verified,
         request_id=result.request_id,
         provider="vonage",
+    )
+
+
+@router.post("/email/otp/send", response_model=EmailOtpSendResponse)
+async def send_email_otp(
+    payload: EmailOtpSendRequest,
+    request: Request,
+    _ip_rl: Annotated[None, Depends(enforce_unauth_ip_rate_limit)],
+    settings: Annotated[AppSettings, Depends(get_settings)],
+    proxy: Annotated[SupabaseAuthProxyClient, Depends(get_supabase_auth_proxy)],
+) -> EmailOtpSendResponse:
+    """Send an email OTP through the backend using a non-localhost HTTPS callback URL."""
+    callback_url = resolve_backend_callback_url(request, settings)
+    sent_email = await proxy.send_email_otp(
+        payload.email,
+        create_user=payload.create_user,
+        redirect_to=callback_url,
+    )
+    return EmailOtpSendResponse(
+        otp_requested=True,
+        email=sent_email,
+        redirect_to=callback_url,
+    )
+
+
+@router.post("/email/otp/verify")
+async def verify_email_otp_backend(
+    payload: EmailOtpVerifyRequest,
+    _ip_rl: Annotated[None, Depends(enforce_unauth_ip_rate_limit)],
+    proxy: Annotated[SupabaseAuthProxyClient, Depends(get_supabase_auth_proxy)],
+) -> dict[str, Any]:
+    """Verify an email OTP code server-to-server (zero browser redirect, never hits localhost)."""
+    return await proxy.verify_email_otp(payload.email, payload.token)
+
+
+@router.get("/oauth/google/start")
+async def start_google_oauth_backend(
+    request: Request,
+    _ip_rl: Annotated[None, Depends(enforce_unauth_ip_rate_limit)],
+    settings: Annotated[AppSettings, Depends(get_settings)],
+    proxy: Annotated[SupabaseAuthProxyClient, Depends(get_supabase_auth_proxy)],
+    return_to: str = Query(default="/", max_length=200),
+    frontend_url: Optional[str] = Query(default=None, max_length=300),
+) -> RedirectResponse:
+    """Initiate Google OAuth PKCE purely on the backend (signed HttpOnly cookie)."""
+    safe_frontend = resolve_frontend_url(settings, preferred=frontend_url)
+    safe_return = sanitize_return_route(return_to)
+    callback_url = resolve_backend_callback_url(request, settings)
+
+    verifier, challenge = generate_pkce_pair()
+    state_cookie = sign_pkce_state(
+        {
+            "v": verifier,
+            "r": safe_return,
+            "f": safe_frontend,
+            "exp": time.time() + PKCE_TTL_SECONDS,
+        },
+        settings,
+    )
+    authorize_url = proxy.build_google_authorize_url(
+        redirect_to=callback_url,
+        code_challenge=challenge,
+    )
+
+    response = RedirectResponse(url=authorize_url, status_code=302)
+    response.set_cookie(
+        key=PKCE_COOKIE_NAME,
+        value=state_cookie,
+        max_age=PKCE_TTL_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=settings.is_production or request.url.scheme == "https",
+        path="/",
+    )
+    return response
+
+
+@router.get("/oauth/callback")
+async def handle_oauth_callback_backend(
+    request: Request,
+    _ip_rl: Annotated[None, Depends(enforce_unauth_ip_rate_limit)],
+    settings: Annotated[AppSettings, Depends(get_settings)],
+    proxy: Annotated[SupabaseAuthProxyClient, Depends(get_supabase_auth_proxy)],
+    code: Optional[str] = Query(default=None, max_length=512),
+    error: Optional[str] = Query(default=None, max_length=200),
+    error_description: Optional[str] = Query(default=None, max_length=300),
+) -> RedirectResponse:
+    """Exchange OAuth PKCE code on the server and redirect strictly to the HTTPS frontend."""
+    cookie_val = request.cookies.get(PKCE_COOKIE_NAME)
+    state = verify_pkce_state(cookie_val, settings)
+    frontend_url = resolve_frontend_url(
+        settings,
+        preferred=str(state.get("f")) if state and state.get("f") else None,
+    )
+    return_route = sanitize_return_route(str(state.get("r")) if state else "/")
+
+    def _clear_and_redirect(url: str) -> RedirectResponse:
+        resp = RedirectResponse(url=url, status_code=302)
+        resp.delete_cookie(key=PKCE_COOKIE_NAME, path="/")
+        return resp
+
+    if error or error_description:
+        return _clear_and_redirect(
+            build_frontend_error_redirect(frontend_url, error_description or error or "Authentication failed.")
+        )
+
+    if not code:
+        return _clear_and_redirect(
+            build_frontend_error_redirect(frontend_url, "Missing authorization code from sign-in provider.")
+        )
+
+    if not state or not state.get("v"):
+        return _clear_and_redirect(
+            build_frontend_error_redirect(
+                frontend_url,
+                "Sign-in session expired. Please start Sign in with Google again.",
+            )
+        )
+
+    try:
+        session = await proxy.exchange_pkce_code(code, str(state["v"]))
+    except Exception:
+        return _clear_and_redirect(
+            build_frontend_error_redirect(frontend_url, "Sign-in code exchange failed. Please try again.")
+        )
+
+    return _clear_and_redirect(
+        build_frontend_session_redirect(frontend_url, session, return_route=return_route)
     )

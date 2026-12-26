@@ -19,6 +19,7 @@ from backend.app.integrations.ai_client import (
     HttpAIServiceClient,
     UnavailableAIServiceClient,
 )
+from backend.app.integrations.supabase_auth_proxy import SupabaseAuthProxyClient
 from backend.app.integrations.vonage import VonageVerifyClient
 from backend.app.integrations.redis_manager import RedisConnectionManager
 from backend.app.integrations.supabase import (
@@ -144,6 +145,15 @@ def get_vonage_client(
         api_key=settings.vonage_api_key,
         api_secret=settings.vonage_api_secret,
         brand=settings.vonage_brand_name,
+    )
+
+
+def get_supabase_auth_proxy(
+    settings: Annotated[AppSettings, Depends(get_settings)],
+) -> SupabaseAuthProxyClient:
+    return SupabaseAuthProxyClient(
+        supabase_url=settings.supabase_url,
+        supabase_anon_key=settings.supabase_anon_key,
     )
 
 

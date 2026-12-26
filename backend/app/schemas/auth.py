@@ -62,3 +62,24 @@ class OtpVerifyResponse(BaseModel):
     request_id: str
     provider: Literal["vonage"] = "vonage"
     message: str = "Phone number verified via Vonage."
+
+
+class EmailOtpSendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=5, max_length=254)
+    create_user: bool = True
+    redirect_to: Optional[str] = Field(default=None, max_length=300)
+
+
+class EmailOtpSendResponse(BaseModel):
+    otp_requested: bool = True
+    email: str
+    redirect_to: str
+
+
+class EmailOtpVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=5, max_length=254)
+    token: str = Field(min_length=4, max_length=10, pattern=r"^\d{4,10}$")

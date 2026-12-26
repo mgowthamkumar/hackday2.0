@@ -47,6 +47,14 @@ class AppSettings(BaseSettings):
     supabase_jwks_cache_ttl_seconds: int = Field(default=600, gt=0)
     supabase_jwt_secret: Optional[str] = Field(default=None, repr=False)
     supabase_auth_verify_remote: bool = Field(default=False)
+    frontend_app_url: Optional[str] = Field(
+        default=None,
+        description="Public HTTPS frontend URL used for server-side OAuth/email redirects (never localhost).",
+    )
+    auth_callback_url: Optional[str] = Field(
+        default=None,
+        description="Optional explicit HTTPS backend callback URL (e.g. https://hackday2-0.onrender.com/api/v1/auth/oauth/callback).",
+    )
 
     # Security / CORS / Request limits
     cors_origins: str = Field(

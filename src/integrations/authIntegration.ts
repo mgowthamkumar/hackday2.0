@@ -209,25 +209,37 @@ function clearOAuthCallbackParams(): void {
  * sign-in, keeping the OAuth `redirectTo` URL clean without hash fragments.
  */
 export async function startGoogleOAuth(returnRoute: string = '/'): Promise<void> {
-  const callbackUrl = resolveGoogleOAuthRedirectUrl();
-  const callbackOrigin = new URL(callbackUrl).origin;
+  const frontendCallbackUrl = resolveGoogleOAuthRedirectUrl();
+  saveOAuthReturnRoute(returnRoute);
 
-  // PKCE stores its code verifier in same-origin sessionStorage. If Google Sign-In
-  // is clicked from localhost, redirect to the hosted server login page first so both
-  // initiation and callback run cleanly on the same HTTPS server origin.
-  if (typeof window !== 'undefined' && window.location.origin !== callbackOrigin) {
-    window.location.assign(`${callbackUrl}#/login`);
-    return;
+  // Prefer the backend-driven server-side OAuth PKCE process when VITE_API_BASE_URL is configured
+  // (keeps PKCE verifier in a signed HttpOnly server cookie and never redirects back to localhost).
+  const cfg = getIntegrationConfig();
+  if (cfg.coreApiUrl) {
+    const backendUrl = validateApiBaseUrl(cfg.coreApiUrl);
+    const params = new URLSearchParams({
+      return_to: sanitizeInternalRoute(returnRoute),
+      frontend_url: frontendCallbackUrl,
+    });
+    if (typeof window !== 'undefined') {
+      window.location.assign(`${backendUrl}/api/v1/auth/oauth/google/start?${params.toString()}`);
+      return;
+    }
   }
 
-  saveOAuthReturnRoute(returnRoute);
+  // Fallback direct Supabase PKCE flow if no Core backend URL is configured.
+  const callbackOrigin = new URL(frontendCallbackUrl).origin;
+  if (typeof window !== 'undefined' && window.location.origin !== callbackOrigin) {
+    window.location.assign(`${frontendCallbackUrl}#/login`);
+    return;
+  }
 
   const client = getGoogleOAuthClient();
   const loginHint = import.meta.env.VITE_GOOGLE_LOGIN_HINT?.trim();
   const { error } = await client.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: callbackUrl,
+      redirectTo: frontendCallbackUrl,
       queryParams: {
         prompt: 'select_account',
         ...(loginHint ? { login_hint: loginHint } : {}),
@@ -266,6 +278,10 @@ async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
         expires_at: Math.floor(Date.now() / 1000) + expiresIn,
         user: supaUser,
       };
+      const callbackReturnTo = params.get('return_to');
+      if (callbackReturnTo) {
+        saveOAuthReturnRoute(callbackReturnTo);
+      }
       setSessionAuthToken(session.access_token);
       persistAuthSessionMeta(session);
       clearOAuthCallbackParams();
@@ -564,14 +580,38 @@ export async function requestEmailOtp(
   options: SupabaseAuthOptions & { createUser?: boolean; emailRedirectTo?: string } = {}
 ): Promise<{ otp_requested: true; email: string }> {
   const normalizedEmail = normalizeEmail(email);
-  // Always attach a clean non-localhost HTTPS redirect_to so Supabase's "Confirm address"
-  // email link redirects to the deployed environment instead of http://localhost:3000.
   const rawRedirect = options.emailRedirectTo?.trim();
   const redirectUrl = rawRedirect
     ? normalizeServerCallbackUrl(rawRedirect)
     : resolveGoogleOAuthRedirectUrl();
-  const otpPath = `/auth/v1/otp?redirect_to=${encodeURIComponent(redirectUrl)}`;
 
+  // Route through Core backend process when configured (unless test injects explicit supabaseUrl).
+  const cfg = getIntegrationConfig();
+  if (cfg.coreApiUrl && !options.supabaseUrl) {
+    try {
+      await apiRequest<{ otp_requested: boolean; email: string }>({
+        target: 'core',
+        path: '/api/v1/auth/email/otp/send',
+        method: 'POST',
+        body: {
+          email: normalizedEmail,
+          create_user: options.createUser ?? true,
+          redirect_to: redirectUrl,
+        },
+        fetchImpl: options.fetchImpl,
+        timeoutMs: options.timeoutMs,
+        signal: options.signal,
+      });
+      return { otp_requested: true, email: normalizedEmail };
+    } catch (err) {
+      // Fall back to direct Supabase REST only if backend hasn't deployed the new route yet (404).
+      if (!(err instanceof ApiClientError && err.code === 'not_found')) {
+        throw err;
+      }
+    }
+  }
+
+  const otpPath = `/auth/v1/otp?redirect_to=${encodeURIComponent(redirectUrl)}`;
   await supabaseAuthRequest<Record<string, unknown>>(otpPath, {
     ...options,
     method: 'POST',
@@ -601,15 +641,41 @@ export async function verifyEmailOtp(
     });
   }
 
-  const session = await supabaseAuthRequest<SupabaseAuthSession>('/auth/v1/verify', {
-    ...options,
-    method: 'POST',
-    body: {
-      email: normalizedEmail,
-      token: cleanedOtp,
-      type: 'email',
-    },
-  });
+  // Verify server-to-server via Core backend when configured (zero browser redirect ever).
+  let session: SupabaseAuthSession | null = null;
+  const cfg = getIntegrationConfig();
+  if (cfg.coreApiUrl && !options.supabaseUrl) {
+    try {
+      session = await apiRequest<SupabaseAuthSession>({
+        target: 'core',
+        path: '/api/v1/auth/email/otp/verify',
+        method: 'POST',
+        body: {
+          email: normalizedEmail,
+          token: cleanedOtp,
+        },
+        fetchImpl: options.fetchImpl,
+        timeoutMs: options.timeoutMs,
+        signal: options.signal,
+      });
+    } catch (err) {
+      if (!(err instanceof ApiClientError && err.code === 'not_found')) {
+        throw err;
+      }
+    }
+  }
+
+  if (!session) {
+    session = await supabaseAuthRequest<SupabaseAuthSession>('/auth/v1/verify', {
+      ...options,
+      method: 'POST',
+      body: {
+        email: normalizedEmail,
+        token: cleanedOtp,
+        type: 'email',
+      },
+    });
+  }
 
   if (!session?.access_token) {
     throw new ApiClientError({
