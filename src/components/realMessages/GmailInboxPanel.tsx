@@ -136,6 +136,9 @@ export const GmailInboxPanel: React.FC<{
         if (err.code === 'auth_expired' && err.serverErrorCode !== 'gmail_auth_expired') {
           onAuthExpired();
         }
+        if (err.code === 'network_error' || err.code === 'timeout') {
+          return 'Gmail sync timed out or the server restarted mid-request. Please click Retry or Sync Gmail again.';
+        }
         return err.message;
       }
       return 'Unable to reach Gmail sync service. Please retry.';
@@ -176,7 +179,7 @@ export const GmailInboxPanel: React.FC<{
       setError(null);
       setSyncSummary(null);
       try {
-        const res = await syncGmailInbox({ maxResults: 15, loadMore });
+        const res = await syncGmailInbox({ maxResults: 10, loadMore });
         const summary = `Synced ${res.synced_count} new email(s)${
           res.skipped_count > 0 ? `, skipped ${res.skipped_count} duplicate(s)` : ''
         }${res.failed_count > 0 ? `, ${res.failed_count} failed` : ''}.`;

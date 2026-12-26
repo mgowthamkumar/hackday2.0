@@ -42,7 +42,7 @@ class GmailDisconnectResponse(BaseModel):
 class GmailSyncRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    max_results: int = Field(default=15, ge=1, le=50)
+    max_results: int = Field(default=10, ge=1, le=50)
     load_more: bool = False
 
 

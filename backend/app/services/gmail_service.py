@@ -10,6 +10,7 @@ Reuses existing LoanShield AI infrastructure with zero duplication:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import secrets
@@ -466,50 +467,76 @@ class GmailService:
             except Exception as exc:
                 raise _map_db_error(exc, context="gmail_check_duplicates") from exc
 
+        new_ids = [gm_id for gm_id in msg_ids if gm_id not in existing_ids]
+        skipped = len(msg_ids) - len(new_ids)
         synced = 0
-        skipped = 0
         failed = 0
-        for gm_id in msg_ids:
-            if gm_id in existing_ids:
-                skipped += 1
+        auth_expired_error: Optional[ApiError] = None
+
+        # Fetch and analyze concurrently (bounded to 5) so sync finishes fast on Render.
+        sem = asyncio.Semaphore(5)
+
+        async def _fetch_and_analyze(gm_id: str) -> tuple[Optional[dict[str, Any]], Optional[ApiError]]:
+            async with sem:
+                try:
+                    parsed = await self._gmail.get_message_full(access_token, gm_id)
+                    analysis = await self._analyze_gmail_message(parsed, user_id=user_id)
+                    row_id = derive_idempotent_message_id(user_id, f"gmail:{parsed.gmail_message_id}")
+                    body_ct = (
+                        self._crypto.encrypt(parsed.body_text, user_id=user_id, message_id=row_id)
+                        if parsed.body_text
+                        else None
+                    )
+                    insert_row = {
+                        "id": str(row_id),
+                        "user_id": str(user_id),
+                        "gmail_message_id": parsed.gmail_message_id,
+                        "thread_id": parsed.thread_id,
+                        "sender_name": parsed.sender_name,
+                        "sender_email": parsed.sender_email,
+                        "sender_domain": parsed.sender_domain,
+                        "subject": parsed.subject,
+                        "snippet": parsed.snippet,
+                        "body_ciphertext": body_ct,
+                        "has_attachments": parsed.has_attachments,
+                        "received_at": parsed.received_at.isoformat(),
+                        "analyzed_at": _utc_now().isoformat() if analysis["analysis_status"] != "pending" else None,
+                        **analysis,
+                    }
+                    return insert_row, None
+                except ApiError as exc:
+                    return None, exc
+                except Exception as exc:
+                    logger.warning("Failed to fetch/analyze Gmail message (%s).", type(exc).__name__)
+                    return None, ApiError("Message sync error.", code="gmail_message_error", status_code=500)
+
+        results = await asyncio.gather(*(_fetch_and_analyze(gm_id) for gm_id in new_ids))
+        for insert_row, err in results:
+            if err is not None:
+                if err.code == "gmail_auth_expired" and auth_expired_error is None:
+                    auth_expired_error = err
+                failed += 1
+                continue
+            if insert_row is None:
+                failed += 1
                 continue
             try:
-                parsed = await self._gmail.get_message_full(access_token, gm_id)
-                analysis = await self._analyze_gmail_message(parsed, user_id=user_id)
-                row_id = derive_idempotent_message_id(user_id, f"gmail:{parsed.gmail_message_id}")
-                body_ct = (
-                    self._crypto.encrypt(parsed.body_text, user_id=user_id, message_id=row_id)
-                    if parsed.body_text
-                    else None
-                )
-                insert_row = {
-                    "id": str(row_id),
-                    "user_id": str(user_id),
-                    "gmail_message_id": parsed.gmail_message_id,
-                    "thread_id": parsed.thread_id,
-                    "sender_name": parsed.sender_name,
-                    "sender_email": parsed.sender_email,
-                    "sender_domain": parsed.sender_domain,
-                    "subject": parsed.subject,
-                    "snippet": parsed.snippet,
-                    "body_ciphertext": body_ct,
-                    "has_attachments": parsed.has_attachments,
-                    "received_at": parsed.received_at.isoformat(),
-                    "analyzed_at": _utc_now().isoformat() if analysis["analysis_status"] != "pending" else None,
-                    **analysis,
-                }
                 adapter.client.table("gmail_messages").upsert(
                     insert_row, on_conflict="user_id,gmail_message_id"
                 ).execute()
                 synced += 1
-            except ApiError as exc:
-                if exc.code == "gmail_auth_expired":
-                    self._mark_connection_error(user_id=user_id, adapter=adapter, status="auth_expired", error=exc.message)
-                    raise
-                failed += 1
             except Exception as exc:
-                logger.warning("Failed to ingest Gmail message (%s).", type(exc).__name__)
+                logger.warning("Failed to upsert Gmail message (%s).", type(exc).__name__)
                 failed += 1
+
+        if auth_expired_error is not None and synced == 0:
+            self._mark_connection_error(
+                user_id=user_id,
+                adapter=adapter,
+                status="auth_expired",
+                error=auth_expired_error.message,
+            )
+            raise auth_expired_error
 
         now_iso = _utc_now().isoformat()
         update_fields: dict[str, Any] = {
@@ -617,14 +644,17 @@ class GmailService:
 
         # 1. Reuse configured HTTP AI service (Member 2 Unified AI Risk Engine on Render)
         try:
-            result = await self._ai.analyze_message(
-                text,
-                {
-                    "user_id": str(user_id),
-                    "source": "gmail",
-                    "sender_domain": msg.sender_domain,
-                    "include_semantic_search": False,
-                },
+            result = await asyncio.wait_for(
+                self._ai.analyze_message(
+                    text,
+                    {
+                        "user_id": str(user_id),
+                        "source": "gmail",
+                        "sender_domain": msg.sender_domain,
+                        "include_semantic_search": False,
+                    },
+                ),
+                timeout=8.0,
             )
             classification, risk_score = _map_ai_result_to_gmail_class(
                 result,
@@ -650,46 +680,48 @@ class GmailService:
             }
         except Exception as exc:
             http_err = type(exc).__name__
-            logger.warning("HTTP AI analysis unavailable for Gmail message (%s); trying LocalRiskAdapter.", http_err)
+            logger.warning("HTTP AI analysis unavailable for Gmail message (%s).", http_err)
 
-        # 2. Reuse local Member 2 Risk Adapter when available
-        try:
-            from backend.app.integrations.local_risk_adapter import LocalRiskAdapter
+        # 2. Only load in-process LocalRiskAdapter when no external AI_SERVICE_URL is configured
+        #    (avoids loading heavy ML models / OOM-crashing Render's Core web worker on a timeout).
+        if not self._settings.ai_service_url:
+            try:
+                from backend.app.integrations.local_risk_adapter import LocalRiskAdapter
 
-            local = LocalRiskAdapter(include_semantic_search=False).assess_real_message(
-                text,
-                user_id=str(user_id),
-                include_semantic_search=False,
-            )
-            if not local.is_pending:
-                cls_map = {
-                    "SAFE": "SAFE",
-                    "SUSPICIOUS": "SUSPICIOUS",
-                    "SPAM": "HIGH_RISK" if local.risk_score >= 70 else "SPAM",
-                    "PENDING_ANALYSIS": "PENDING_ANALYSIS",
-                }
-                classification: GmailClassification = cls_map.get(local.classification, "SUSPICIOUS")  # type: ignore[assignment]
-                score = local.risk_score
-                if (suspicious_links or suspicious_sender) and classification == "SAFE":
-                    classification = "SUSPICIOUS"
-                    score = max(score, 30)
-                reasons = list(local.detection_reasons)
-                if suspicious_sender:
-                    reasons.insert(0, f"Reply-To domain ({msg.reply_to_domain}) does not match sender domain ({msg.sender_domain}).")
-                return {
-                    "classification": classification,
-                    "risk_score": score,
-                    "analysis_status": local.analysis_status,
-                    "detection_reasons": reasons[:25],
-                    "suspicious_links": suspicious_links,
-                    "suspicious_sender": suspicious_sender,
-                    "explanation_summary": local.explanation_summary,
-                    "recommended_actions": local.recommended_actions or _default_actions(classification),
-                    "model_version": local.model_version[:64],
-                    "ai_failure_reason": None,
-                }
-        except Exception as exc:
-            logger.warning("LocalRiskAdapter unavailable for Gmail message (%s).", type(exc).__name__)
+                local = LocalRiskAdapter(include_semantic_search=False).assess_real_message(
+                    text,
+                    user_id=str(user_id),
+                    include_semantic_search=False,
+                )
+                if not local.is_pending:
+                    cls_map = {
+                        "SAFE": "SAFE",
+                        "SUSPICIOUS": "SUSPICIOUS",
+                        "SPAM": "HIGH_RISK" if local.risk_score >= 70 else "SPAM",
+                        "PENDING_ANALYSIS": "PENDING_ANALYSIS",
+                    }
+                    classification: GmailClassification = cls_map.get(local.classification, "SUSPICIOUS")  # type: ignore[assignment]
+                    score = local.risk_score
+                    if (suspicious_links or suspicious_sender) and classification == "SAFE":
+                        classification = "SUSPICIOUS"
+                        score = max(score, 30)
+                    reasons = list(local.detection_reasons)
+                    if suspicious_sender:
+                        reasons.insert(0, f"Reply-To domain ({msg.reply_to_domain}) does not match sender domain ({msg.sender_domain}).")
+                    return {
+                        "classification": classification,
+                        "risk_score": score,
+                        "analysis_status": local.analysis_status,
+                        "detection_reasons": reasons[:25],
+                        "suspicious_links": suspicious_links,
+                        "suspicious_sender": suspicious_sender,
+                        "explanation_summary": local.explanation_summary,
+                        "recommended_actions": local.recommended_actions or _default_actions(classification),
+                        "model_version": local.model_version[:64],
+                        "ai_failure_reason": None,
+                    }
+            except Exception as exc:
+                logger.warning("LocalRiskAdapter unavailable for Gmail message (%s).", type(exc).__name__)
 
         # 3. Honest fallback: NEVER mark Safe when AI engine failed/unavailable
         reasons = []
