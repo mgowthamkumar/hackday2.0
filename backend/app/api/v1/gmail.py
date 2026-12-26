@@ -19,6 +19,7 @@ from backend.app.dependencies import (
     get_ai_service,
     get_current_user,
     get_data_adapter,
+    get_job_queue_service,
     get_redis_manager,
     get_settings,
     get_supabase_settings,
@@ -39,12 +40,16 @@ from backend.app.schemas.gmail import (
     GmailOAuthStartResponse,
     GmailReclassifyRequest,
     GmailReclassifyResponse,
+    GmailRetryFailedRequest,
+    GmailRetryFailedResponse,
     GmailSecurityFilter,
     GmailStatusResponse,
+    GmailSyncProgressResponse,
     GmailSyncRequest,
     GmailSyncResponse,
 )
 from backend.app.services.gmail_service import GmailService
+from backend.app.workers.queue import JobQueueService
 from backend.supabase_core import AuthenticatedUser, SupabaseSettings
 
 router = APIRouter(prefix="/gmail", tags=["Gmail Inbox Sync"])
@@ -156,14 +161,54 @@ async def sync_gmail_inbox(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     adapter: Annotated[SupabaseDataAdapter, Depends(get_data_adapter)],
     service: Annotated[GmailService, Depends(get_gmail_service)],
+    job_queue: Annotated[JobQueueService, Depends(get_job_queue_service)],
     _rl: Annotated[None, Depends(enforce_sms_sync_rate_limit)],
 ) -> GmailSyncResponse:
-    """Fetch new Gmail inbox messages, skip duplicates, and run LoanShield AI analysis."""
+    """Sync Gmail messages (supports full nextPageToken pagination & automatic background analysis)."""
+    if payload.background or payload.sync_all:
+        return await service.start_background_sync(
+            user_id=user.id,
+            adapter=adapter,
+            sync_all=payload.sync_all,
+            max_results=payload.max_results,
+            scope=payload.scope,
+            job_queue=job_queue,
+        )
     return await service.sync_inbox(
         user_id=user.id,
         adapter=adapter,
         max_results=payload.max_results,
         load_more=payload.load_more,
+        sync_all=payload.sync_all,
+        scope=payload.scope,
+        job_queue=job_queue,
+    )
+
+
+@router.get("/sync/progress", response_model=GmailSyncProgressResponse)
+async def get_gmail_sync_progress(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    adapter: Annotated[SupabaseDataAdapter, Depends(get_data_adapter)],
+    service: Annotated[GmailService, Depends(get_gmail_service)],
+    _rl: Annotated[None, Depends(enforce_history_rate_limit)],
+) -> GmailSyncProgressResponse:
+    """Return live Gmail synchronization & auto-analysis progress backed by real DB counts."""
+    return await service.get_sync_progress(user_id=user.id, adapter=adapter)
+
+
+@router.post("/retry-failed", response_model=GmailRetryFailedResponse)
+async def retry_failed_gmail_analysis(
+    payload: GmailRetryFailedRequest,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    adapter: Annotated[SupabaseDataAdapter, Depends(get_data_adapter)],
+    service: Annotated[GmailService, Depends(get_gmail_service)],
+    _rl: Annotated[None, Depends(enforce_sms_sync_rate_limit)],
+) -> GmailRetryFailedResponse:
+    """Reset retry counters and re-run analysis on failed/pending Gmail messages."""
+    return await service.retry_failed_messages(
+        user_id=user.id,
+        adapter=adapter,
+        batch_size=payload.batch_size,
     )
 
 

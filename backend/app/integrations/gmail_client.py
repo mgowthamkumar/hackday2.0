@@ -453,13 +453,18 @@ class GmailApiClient:
         self,
         access_token: str,
         *,
-        max_results: int = 15,
+        max_results: int = 500,
         page_token: Optional[str] = None,
-        label_ids: tuple[str, ...] = ("INBOX",),
+        label_ids: Optional[tuple[str, ...]] = ("INBOX",),
+        q: Optional[str] = None,
     ) -> tuple[list[str], Optional[str]]:
-        params: list[tuple[str, str]] = [("maxResults", str(max(1, min(50, max_results))))]
-        for lbl in label_ids:
-            params.append(("labelIds", lbl))
+        """List one page of Gmail message IDs (supports Gmail API max page size 500)."""
+        params: list[tuple[str, str]] = [("maxResults", str(max(1, min(500, max_results))))]
+        if label_ids:
+            for lbl in label_ids:
+                params.append(("labelIds", lbl))
+        if q:
+            params.append(("q", q))
         if page_token:
             params.append(("pageToken", page_token))
 
@@ -496,6 +501,51 @@ class GmailApiClient:
         ids = [str(m["id"]).strip() for m in raw_msgs if isinstance(m, dict) and m.get("id")]
         next_tok = str(data["nextPageToken"]).strip() if data.get("nextPageToken") else None
         return ids, next_tok
+
+    async def list_all_message_ids(
+        self,
+        access_token: str,
+        *,
+        page_size: int = 500,
+        max_pages: int = 50,
+        label_ids: Optional[tuple[str, ...]] = None,
+        q: Optional[str] = None,
+    ) -> tuple[list[str], int, bool]:
+        """Paginate through ALL available Gmail message IDs until nextPageToken is exhausted.
+
+        When ``label_ids`` is ``None`` (default), Gmail returns Inbox, Sent, Archived, and other
+        authorized folders/labels (excluding Spam/Trash unless ``includeSpamTrash=true``).
+        Returns ``(deduped_ids, pages_fetched, truncated)``.
+        """
+        collected: list[str] = []
+        seen: set[str] = set()
+        page_token: Optional[str] = None
+        pages_fetched = 0
+        truncated = False
+        safe_page_size = max(1, min(500, page_size))
+
+        while pages_fetched < max(1, max_pages):
+            batch, next_tok = await self.list_message_ids(
+                access_token,
+                max_results=safe_page_size,
+                page_token=page_token,
+                label_ids=label_ids,
+                q=q,
+            )
+            pages_fetched += 1
+            for gm_id in batch:
+                if gm_id not in seen:
+                    seen.add(gm_id)
+                    collected.append(gm_id)
+            if not next_tok or not batch:
+                page_token = None
+                break
+            page_token = next_tok
+        else:
+            if page_token:
+                truncated = True
+
+        return collected, pages_fetched, truncated
 
     async def get_message_full(self, access_token: str, message_id: str) -> ParsedGmailMessage:
         try:

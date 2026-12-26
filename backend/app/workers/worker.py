@@ -20,6 +20,7 @@ from backend.app.workers.tasks import (
     cleanup_expired_cache_job,
     prepare_notification_job,
     process_detection_result_job,
+    process_gmail_analysis_job,
     process_sms_sync_job,
     run_scheduled_maintenance_job,
 )
@@ -63,6 +64,7 @@ class WorkerSettings:
     functions = [
         process_sms_sync_job,
         process_detection_result_job,
+        process_gmail_analysis_job,
         aggregate_user_analytics_job,
         cleanup_expired_cache_job,
         prepare_notification_job,

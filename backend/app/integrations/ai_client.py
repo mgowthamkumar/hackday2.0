@@ -18,6 +18,7 @@ NEVER add hardcoded predictions, fake confidence scores, or MiniLM here.
 
 from __future__ import annotations
 
+import time
 from typing import Any, Literal, Optional, Protocol
 
 import httpx
@@ -38,6 +39,15 @@ _MEMBER2_ANALYZE_PATH = "/api/v1/ai-risk/analyze"
 _MEMBER2_HEALTH_PATH = "/api/v1/ai-risk/health"
 _LEGACY_ANALYZE_PATH = "/analyze"
 _LEGACY_HEALTH_PATH = "/health"
+
+# Short negative cache so misconfigured URLs returning 404 do not spam self-calls per email.
+_MISSING_ENDPOINT_TTL_SECONDS = 60.0
+_missing_endpoint_until: dict[str, float] = {}
+
+
+def reset_ai_endpoint_cache() -> None:
+    """Clear negative endpoint cache (useful for tests or after config changes)."""
+    _missing_endpoint_until.clear()
 
 
 class AnalysisResult(BaseModel):
@@ -284,6 +294,13 @@ class HttpAIServiceClient:
         }
         legacy_payload = {"message": message, "metadata": metadata}
 
+        blocked_until = _missing_endpoint_until.get(self._base_url, 0.0)
+        if blocked_until > time.monotonic():
+            raise AIServiceUnavailableError(
+                "Configured AI_SERVICE_URL does not expose /api/v1/ai-risk/analyze or /analyze (HTTP 404).",
+                code="ai_service_endpoint_missing",
+            )
+
         try:
             async with self._client() as client:
                 if explicit_legacy:
@@ -314,10 +331,19 @@ class HttpAIServiceClient:
                         json=legacy_payload,
                         headers=self._headers,
                     )
+                    if legacy_res.status_code == 404:
+                        _missing_endpoint_until[self._base_url] = (
+                            time.monotonic() + _MISSING_ENDPOINT_TTL_SECONDS
+                        )
+                        raise AIServiceUnavailableError(
+                            "Configured AI_SERVICE_URL does not expose /api/v1/ai-risk/analyze or /analyze (HTTP 404).",
+                            code="ai_service_endpoint_missing",
+                        )
                     self._raise_for_status(legacy_res)
                     return AnalysisResult.model_validate(self._parse_json(legacy_res))
 
                 self._raise_for_status(response)
+                _missing_endpoint_until.pop(self._base_url, None)
                 return map_ai_risk_response_to_analysis_result(self._parse_json(response))
         except httpx.TimeoutException as exc:
             logger.warning("AI service request timed out.")
@@ -364,6 +390,21 @@ class HttpAIServiceClient:
                         f"{root_base}{_LEGACY_HEALTH_PATH}",
                         headers=self._headers,
                     )
+                    if legacy_res.status_code == 200:
+                        leg_data = legacy_res.json() if legacy_res.content else {}
+                        svc_name = str(leg_data.get("service", "")).strip()
+                        # Prevent false-positive "healthy" when AI_SERVICE_URL points to the Core FastAPI server itself.
+                        if svc_name == "LoanShield AI API" and "onnx_artifact_present" not in leg_data:
+                            _missing_endpoint_until[self._base_url] = (
+                                time.monotonic() + _MISSING_ENDPOINT_TTL_SECONDS
+                            )
+                            return {
+                                "status": "misconfigured",
+                                "configured": True,
+                                "contract": "core_api_self_url",
+                                "http_status": 404,
+                                "detail": "AI_SERVICE_URL points to Core API; /api/v1/ai-risk/health returned 404.",
+                            }
                     return {
                         "status": "healthy" if legacy_res.status_code == 200 else "degraded",
                         "configured": True,

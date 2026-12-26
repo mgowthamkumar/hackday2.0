@@ -60,3 +60,14 @@ class MaintenanceJobPayload(BaseModel):
     idempotency_key: str = Field(min_length=4, max_length=128)
     task_scope: Literal["health_snapshot", "stale_marker_check"] = "health_snapshot"
     notes: Optional[str] = Field(default=None, max_length=120)
+
+
+class GmailAnalysisJobPayload(BaseModel):
+    """ID-only Gmail analysis job payload (zero email content or OAuth tokens)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    idempotency_key: str = Field(min_length=4, max_length=128)
+    user_id: UUID
+    message_ids: list[UUID] = Field(min_length=1, max_length=200)
+    force: bool = False

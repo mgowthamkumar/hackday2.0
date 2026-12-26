@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Cpu,
+  DownloadCloud,
   Eye,
   HelpCircle,
   Link2,
@@ -10,6 +12,7 @@ import {
   Mail,
   Paperclip,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -26,6 +29,7 @@ import { ScoreGauge } from '../ui/ScoreGauge';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { SkeletonCard } from '../ui/SkeletonCard';
 import { ApiClientError } from '../../integrations/apiClient';
+import { onnxWorkerClient, type OnnxPredictionResult } from '../../services/onnxWorkerClient';
 import {
   deleteGmailMessage,
   disconnectGmail,
@@ -33,11 +37,14 @@ import {
   getGmailCategories,
   getGmailMessageDetail,
   getGmailStatus,
+  getGmailSyncProgress,
   listGmailMessages,
   reanalyzeGmailMessage,
   reclassifyGmailMessages,
+  retryFailedGmailAnalysis,
   startGmailOAuth,
   syncGmailInbox,
+  type GmailAnalysisStatus,
   type GmailAnalyticsResponse,
   type GmailCategoryInfo,
   type GmailClassification,
@@ -46,6 +53,7 @@ import {
   type GmailSecurityClassification,
   type GmailSecurityFilter,
   type GmailStatusResponse,
+  type GmailSyncProgressResponse,
 } from '../../integrations/gmailIntegration';
 import type { RiskLevel } from '../../types/analysis';
 
@@ -69,14 +77,15 @@ function effectiveSecurityLabel(
 }
 
 function mapRiskLevel(securityCls: GmailSecurityClassification): RiskLevel {
-  if (
-    securityCls === 'CRITICAL_RISK' ||
-    securityCls === 'HIGH_RISK' ||
-    securityCls === 'MODERATE_RISK'
-  ) {
-    return securityCls === 'MODERATE_RISK' ? 'medium' : 'high';
+  if (securityCls === 'CRITICAL_RISK' || securityCls === 'HIGH_RISK') {
+    return 'high';
   }
-  if (securityCls === 'SUSPICIOUS' || securityCls === 'NEEDS_REVIEW' || securityCls === 'PENDING_ANALYSIS') {
+  if (
+    securityCls === 'MODERATE_RISK' ||
+    securityCls === 'SUSPICIOUS' ||
+    securityCls === 'NEEDS_REVIEW' ||
+    securityCls === 'PENDING_ANALYSIS'
+  ) {
     return 'medium';
   }
   return 'low';
@@ -87,6 +96,36 @@ function formatSubcategory(sub: string | null | undefined): string {
   return sub
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function formatAnalysisStatusLabel(status: GmailAnalysisStatus): { label: string; tone: string } {
+  switch (status) {
+    case 'complete':
+      return {
+        label: 'Analyzed',
+        tone: 'text-[#384C28] dark:text-[#A8C48E]',
+      };
+    case 'partial':
+      return {
+        label: 'Analyzed (Local AI)',
+        tone: 'text-[#384C28] dark:text-[#BBD3A4]',
+      };
+    case 'analyzing':
+      return {
+        label: 'Analyzing...',
+        tone: 'text-[#5A3E2B] dark:text-[#E2D4C0]',
+      };
+    case 'failed':
+      return {
+        label: 'Analysis Failed',
+        tone: 'text-[#B5372C] dark:text-[#F28D83]',
+      };
+    default:
+      return {
+        label: 'Pending Analysis',
+        tone: 'text-[#8F5309] dark:text-[#F1AC4D]',
+      };
+  }
 }
 
 const SecurityBadge: React.FC<{ security: GmailSecurityClassification }> = ({ security }) => {
@@ -144,9 +183,13 @@ const AuthVerdictChip: React.FC<{ mechanism: string; verdict: string }> = ({
         ? 'border-[#C7473B]/40 bg-[#C7473B]/14 text-[#B5372C] dark:text-[#F28D83]'
         : 'border-[#D5851F]/40 bg-[#D5851F]/14 text-[#8F5309] dark:text-[#F1AC4D]';
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-technical text-[11px] font-semibold ${tone}`}>
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-technical text-[11px] font-semibold ${tone}`}
+    >
       <ShieldCheck className="h-3 w-3" />
-      <span>{mechanism.toUpperCase()}: {verdict.toUpperCase()}</span>
+      <span>
+        {mechanism.toUpperCase()}: {verdict.toUpperCase()}
+      </span>
     </span>
   );
 };
@@ -161,6 +204,7 @@ export const GmailInboxPanel: React.FC<{
   const { pushToast } = useAppStore();
 
   const [status, setStatus] = useState<GmailStatusResponse | null>(null);
+  const [progress, setProgress] = useState<GmailSyncProgressResponse | null>(null);
   const [categories, setCategories] = useState<GmailCategoryInfo[]>([]);
   const [datasetVersion, setDatasetVersion] = useState<string>('gmail-v1.0');
   const [listData, setListData] = useState<GmailMessageListResponse | null>(null);
@@ -175,20 +219,26 @@ export const GmailInboxPanel: React.FC<{
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [fetchingAll, setFetchingAll] = useState(false);
   const [reclassifying, setReclassifying] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [retryingFailed, setRetryingFailed] = useState(false);
   const [error, setError] = useState<string | null>(oauthReturnError ?? null);
   const [syncSummary, setSyncSummary] = useState<string | null>(null);
 
   const [selectedDetail, setSelectedDetail] = useState<GmailMessageDetailResponse | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [onnxPreview, setOnnxPreview] = useState<OnnxPredictionResult | null>(null);
+  const [onnxRunning, setOnnxRunning] = useState(false);
+  const [onnxError, setOnnxError] = useState<string | null>(null);
   const [reanalyzing, setReanalyzing] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [disconnectConfirm, setDisconnectConfirm] = useState(false);
 
   const autoSyncedRef = useRef(false);
-
+  const autoAnalyzedPendingRef = useRef(false);
+  const prevSyncStatusRef = useRef<string>('idle');
   const categoryLabelByKey = useRef<Record<string, string>>({});
+
   useEffect(() => {
     const map: Record<string, string> = {};
     for (const c of categories) {
@@ -218,7 +268,7 @@ export const GmailInboxPanel: React.FC<{
           onAuthExpired();
         }
         if (err.code === 'network_error' || err.code === 'timeout') {
-          return 'Gmail sync timed out or the server restarted mid-request. Please click Retry or Sync Gmail again.';
+          return 'Gmail sync is taking longer than expected or the server restarted. Check progress or retry.';
         }
         return err.message;
       }
@@ -231,7 +281,7 @@ export const GmailInboxPanel: React.FC<{
     async (opts?: { silent?: boolean }) => {
       if (!opts?.silent) setLoading(true);
       try {
-        const [st, cats, list, ana] = await Promise.all([
+        const [st, cats, list, ana, prog] = await Promise.all([
           getGmailStatus(),
           getGmailCategories().catch(() => null),
           listGmailMessages({
@@ -243,6 +293,7 @@ export const GmailInboxPanel: React.FC<{
             offset,
           }),
           getGmailAnalytics(),
+          getGmailSyncProgress().catch(() => null),
         ]);
         setStatus(st);
         if (cats) {
@@ -251,6 +302,7 @@ export const GmailInboxPanel: React.FC<{
         }
         setListData(list);
         setAnalytics(ana);
+        if (prog) setProgress(prog);
         if (!oauthReturnError) setError(null);
       } catch (err) {
         setError(handleErr(err));
@@ -265,64 +317,193 @@ export const GmailInboxPanel: React.FC<{
     void refreshData();
   }, [refreshData]);
 
+  // Poll progress automatically while background sync or analysis is actively running
+  useEffect(() => {
+    const isActive =
+      progress?.sync_status === 'running' || (progress?.analyzing ?? 0) > 0 || fetchingAll;
+    if (!isActive) return;
+
+    const interval = window.setInterval(async () => {
+      try {
+        const prog = await getGmailSyncProgress();
+        setProgress(prog);
+        const wasRunning = prevSyncStatusRef.current === 'running';
+        prevSyncStatusRef.current = prog.sync_status;
+        if (wasRunning && prog.sync_status !== 'running') {
+          setFetchingAll(false);
+          if (prog.sync_status === 'completed') {
+            setSyncSummary(
+              `Complete Gmail sync finished: discovered ${prog.total_discovered}, saved ${prog.saved}, analyzed ${prog.analyzed}, pending ${prog.pending}${
+                prog.failed > 0 ? `, failed ${prog.failed}` : ''
+              }.`
+            );
+          } else if (prog.last_error) {
+            setError(prog.last_error);
+          }
+          await refreshData({ silent: true });
+        } else if (prog.sync_status === 'running') {
+          await refreshData({ silent: true });
+        }
+      } catch {
+        // Silent retry on next tick while polling
+      }
+    }, 2500);
+    return () => window.clearInterval(interval);
+  }, [fetchingAll, progress?.analyzing, progress?.sync_status, refreshData]);
+
   const runSync = useCallback(
-    async (loadMore = false) => {
-      if (loadMore) setLoadingMore(true);
+    async (opts: { syncAll?: boolean; background?: boolean } = {}) => {
+      const syncAll = Boolean(opts.syncAll);
+      if (syncAll) setFetchingAll(true);
       else setSyncing(true);
       setError(null);
       setSyncSummary(null);
       try {
-        const res = await syncGmailInbox({ maxResults: 10, loadMore });
-        const summary = `Synced ${res.synced_count} new email(s)${
-          res.skipped_count > 0 ? `, skipped ${res.skipped_count} duplicate(s)` : ''
-        }${res.failed_count > 0 ? `, ${res.failed_count} failed` : ''}.`;
-        setSyncSummary(summary);
-        pushToast(summary, res.failed_count > 0 ? 'info' : 'success');
-        setOffset(0);
-        await refreshData({ silent: true });
+        const res = await syncGmailInbox({
+          maxResults: 500,
+          loadMore: false,
+          syncAll,
+          background: Boolean(opts.background || syncAll),
+          scope: 'all',
+        });
+        if (res.status === 'running' || res.status === 'already_running') {
+          prevSyncStatusRef.current = 'running';
+          setSyncSummary(
+            res.status === 'already_running'
+              ? 'Full Gmail historical sync is already running in the background.'
+              : 'Started full Gmail historical sync across all pages and labels with automatic analysis.'
+          );
+          const prog = await getGmailSyncProgress().catch(() => null);
+          if (prog) setProgress(prog);
+        } else {
+          const summary = `Discovered ${res.total_discovered ?? res.synced_count + res.skipped_count} message(s): saved ${
+            res.saved_count ?? res.synced_count
+          } new, skipped ${res.skipped_count} duplicate(s), analyzed ${
+            res.analyzed_count ?? 0
+          }${res.pending_count ? `, pending ${res.pending_count}` : ''}.`;
+          setSyncSummary(summary);
+          pushToast(summary, res.failed_count > 0 ? 'info' : 'success');
+          setOffset(0);
+          await refreshData({ silent: true });
+        }
       } catch (err) {
         const msg = handleErr(err);
         setError(msg);
+        setFetchingAll(false);
         if (err instanceof ApiClientError && err.serverErrorCode === 'gmail_auth_expired') {
           await refreshData({ silent: true });
         }
       } finally {
         setSyncing(false);
-        setLoadingMore(false);
       }
     },
     [handleErr, pushToast, refreshData]
   );
 
-  const handleReclassifyPending = async () => {
-    setReclassifying(true);
+  const handleAnalyzePending = useCallback(
+    async (silent = false) => {
+      setReclassifying(true);
+      if (!silent) {
+        setError(null);
+        setSyncSummary(null);
+      }
+      try {
+        const res = await reclassifyGmailMessages({ force: false, batchSize: 50 });
+        if (!silent || res.updated_count > 0) {
+          const summary =
+            res.processed_count === 0
+              ? 'All synced emails already have categories and security ratings.'
+              : `Analyzed ${res.updated_count} of ${res.processed_count} pending email(s)${
+                  res.failed_count > 0 ? `, ${res.failed_count} failed` : ''
+                }${res.pending_remaining > 0 ? `, ${res.pending_remaining} remaining` : ''}.`;
+          setSyncSummary(summary);
+          if (!silent) pushToast(summary, res.failed_count > 0 ? 'info' : 'success');
+        }
+        await refreshData({ silent: true });
+      } catch (err) {
+        if (!silent) setError(handleErr(err));
+      } finally {
+        setReclassifying(false);
+      }
+    },
+    [handleErr, pushToast, refreshData]
+  );
+
+  const handleRetryFailed = async () => {
+    setRetryingFailed(true);
     setError(null);
     setSyncSummary(null);
     try {
-      const res = await reclassifyGmailMessages({ force: false, batchSize: 20 });
-      const summary =
-        res.processed_count === 0
-          ? 'All synced emails already have categories and security ratings.'
-          : `Reclassified ${res.updated_count} of ${res.processed_count} email(s)${
-              res.failed_count > 0 ? `, ${res.failed_count} failed` : ''
-            }${res.pending_remaining > 0 ? `, ${res.pending_remaining} remaining` : ''}.`;
+      const res = await retryFailedGmailAnalysis({ batchSize: 50 });
+      const summary = `Retried ${res.retried_count} email(s): ${res.analyzed_count} analyzed, ${res.still_pending_count} still pending, ${res.failed_count} failed.`;
       setSyncSummary(summary);
       pushToast(summary, res.failed_count > 0 ? 'info' : 'success');
       await refreshData({ silent: true });
     } catch (err) {
       setError(handleErr(err));
     } finally {
-      setReclassifying(false);
+      setRetryingFailed(false);
     }
   };
 
+  // Auto-sync once immediately after Gmail OAuth callback connects
   useEffect(() => {
     if (!autoSyncOnMount || autoSyncedRef.current) return;
     if (!status || status.status !== 'connected') return;
     autoSyncedRef.current = true;
     onAutoSyncConsumed?.();
-    void runSync(false);
+    void runSync({ syncAll: true, background: true });
   }, [autoSyncOnMount, onAutoSyncConsumed, runSync, status]);
+
+  // Automatically trigger background analysis once on mount if previously pending emails exist
+  useEffect(() => {
+    if (autoAnalyzedPendingRef.current || loading || !status || status.status !== 'connected') return;
+    if (progress?.sync_status === 'running') return;
+    const pendingTotal = progress?.pending ?? analytics?.pending_count ?? 0;
+    if (pendingTotal > 0) {
+      autoAnalyzedPendingRef.current = true;
+      void handleAnalyzePending(true);
+    }
+  }, [analytics?.pending_count, handleAnalyzePending, loading, progress?.pending, progress?.sync_status, status]);
+
+  // Non-persistent browser ONNX fallback preview when opening an email still marked PENDING_ANALYSIS
+  useEffect(() => {
+    if (!selectedDetail) {
+      setOnnxPreview(null);
+      setOnnxError(null);
+      setOnnxRunning(false);
+      return;
+    }
+    if (
+      selectedDetail.classification !== 'PENDING_ANALYSIS' &&
+      selectedDetail.analysis_status !== 'unavailable' &&
+      selectedDetail.analysis_status !== 'failed'
+    ) {
+      setOnnxPreview(null);
+      setOnnxError(null);
+      return;
+    }
+    const text = `${selectedDetail.subject || ''}\n${selectedDetail.body_text || selectedDetail.snippet || ''}`.trim();
+    if (!text) return;
+
+    const controller = new AbortController();
+    setOnnxRunning(true);
+    setOnnxError(null);
+    onnxWorkerClient
+      .analyze(text, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) setOnnxPreview(res);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setOnnxError(err instanceof Error ? err.message : 'Local ONNX fallback unavailable.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOnnxRunning(false);
+      });
+    return () => controller.abort();
+  }, [selectedDetail]);
 
   const handleConnect = async () => {
     setConnecting(true);
@@ -427,6 +608,8 @@ export const GmailInboxPanel: React.FC<{
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
   const isConnected = status?.status === 'connected';
   const needsReconnect = status?.status === 'auth_expired' || status?.status === 'error';
+  const isSyncRunning = progress?.sync_status === 'running' || fetchingAll;
+  const pendingOrFailedCount = (progress?.pending ?? analytics?.pending_count ?? 0) + (progress?.failed ?? analytics?.failed_count ?? 0);
 
   return (
     <div className="space-y-4">
@@ -462,7 +645,7 @@ export const GmailInboxPanel: React.FC<{
                       ? ` · Last synced ${formatDateTime(status.last_synced_at, uiLang)}`
                       : ' · Not synced yet'
                   }`
-                : 'Connect your Google account with read-only Gmail access to classify and analyze real inbox emails across 16 categories.'}
+                : 'Connect your Google account with read-only Gmail access to synchronize all emails and automatically classify them across 16 categories.'}
             </p>
             {status?.last_sync_error && (
               <p className="text-xs text-[#B5372C] dark:text-[#F28D83]">{status.last_sync_error}</p>
@@ -474,17 +657,30 @@ export const GmailInboxPanel: React.FC<{
               <>
                 <button
                   type="button"
-                  disabled={syncing || loadingMore || reclassifying}
-                  onClick={() => runSync(false)}
+                  disabled={syncing || isSyncRunning || reclassifying || retryingFailed}
+                  onClick={() => void runSync({ syncAll: false, background: false })}
                   className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#87A96B] px-4 py-2 text-xs font-bold text-[#252A22] transition hover:bg-[#77995b] disabled:opacity-60"
                 >
                   <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-                  <span>{syncing ? 'Syncing...' : 'Sync Gmail'}</span>
+                  <span>{syncing ? 'Syncing...' : 'Sync New Messages'}</span>
                 </button>
                 <button
                   type="button"
-                  disabled={syncing || loadingMore || reclassifying}
-                  onClick={() => void handleReclassifyPending()}
+                  disabled={syncing || isSyncRunning || reclassifying || retryingFailed}
+                  onClick={() => void runSync({ syncAll: true, background: true })}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#87A96B]/50 bg-[#DCE5D2]/60 px-3.5 py-2 text-xs font-semibold text-[#304024] transition hover:bg-[#DCE5D2] disabled:opacity-60 dark:bg-[#87A96B]/18 dark:text-[#C5D5B4]"
+                >
+                  {isSyncRunning ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <DownloadCloud className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isSyncRunning ? 'Syncing All...' : 'Fetch All Historical'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={syncing || isSyncRunning || reclassifying || retryingFailed}
+                  onClick={() => void handleAnalyzePending(false)}
                   className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#5A3E2B]/30 bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold text-[#5A3E2B] transition hover:bg-[var(--bg-cream)] disabled:opacity-60 dark:text-[#E2D4C0]"
                 >
                   {reclassifying ? (
@@ -492,11 +688,26 @@ export const GmailInboxPanel: React.FC<{
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  <span>{reclassifying ? 'Classifying...' : 'Reclassify Pending'}</span>
+                  <span>{reclassifying ? 'Analyzing...' : 'Analyze Pending'}</span>
                 </button>
+                {pendingOrFailedCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={syncing || isSyncRunning || reclassifying || retryingFailed}
+                    onClick={() => void handleRetryFailed()}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#D5851F]/40 bg-[#D5851F]/12 px-3.5 py-2 text-xs font-semibold text-[#8F5309] transition hover:bg-[#D5851F]/22 disabled:opacity-60 dark:text-[#F1AC4D]"
+                  >
+                    {retryingFailed ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    <span>Retry Failed ({pendingOrFailedCount})</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  disabled={syncing || loadingMore || reclassifying}
+                  disabled={syncing || isSyncRunning}
                   onClick={() => setDisconnectConfirm(true)}
                   className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#C7473B]/35 bg-[#C7473B]/10 px-3.5 py-2 text-xs font-semibold text-[#B5372C] transition hover:bg-[#C7473B]/20 disabled:opacity-60 dark:text-[#F28D83]"
                 >
@@ -521,6 +732,53 @@ export const GmailInboxPanel: React.FC<{
             )}
           </div>
         </div>
+
+        {/* Live Gmail Sync & Auto-Analysis Progress (Real Gmail API + DB Counts) */}
+        {isConnected && progress && (progress.total_discovered > 0 || progress.total_in_db > 0 || progress.sync_status === 'running') && (
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                {progress.sync_status === 'running' || progress.analyzing > 0 ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#87A96B]" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#87A96B]" />
+                )}
+                <span>
+                  Gmail Synchronization Progress
+                  {progress.sync_status === 'running' ? ' (Running in background...)' : ''}
+                </span>
+              </span>
+              {progress.ai_service_status && (
+                <span className="font-technical text-[10px]">
+                  Cloud AI: {progress.ai_service_status === 'healthy' ? 'online' : progress.ai_service_status === 'misconfigured' ? 'local engine active (cloud endpoint 404)' : `${progress.ai_service_status} (local engine active)`}
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+              {[
+                { label: 'Discovered', value: progress.total_discovered },
+                { label: 'Fetched', value: progress.fetched },
+                { label: 'Saved in DB', value: progress.total_in_db },
+                { label: 'Analyzed', value: progress.analyzed },
+                { label: 'Analyzing', value: progress.analyzing },
+                { label: 'Pending', value: progress.pending },
+                { label: 'Failed', value: progress.failed },
+              ].map((m) => (
+                <div key={m.label} className="rounded-lg bg-[var(--bg-surface)] px-2.5 py-1.5">
+                  <div className="text-[10px] text-[var(--text-muted)]">{m.label}</div>
+                  <div className="font-technical text-sm font-bold text-[var(--text-ink)]">
+                    {m.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {progress.retry_scheduled > 0 && (
+              <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+                {progress.retry_scheduled} pending message(s) scheduled for automatic exponential retry (30s → 2m → 5m).
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Real DB-Computed Analytics Summary & Risk Distribution */}
         {analytics && analytics.total_messages > 0 && (
@@ -595,7 +853,9 @@ export const GmailInboxPanel: React.FC<{
                     return (
                       <span key={band.key} className="inline-flex items-center gap-1.5 font-technical">
                         <span className={`inline-block h-2 w-2 rounded-full ${band.barClass}`} />
-                        <span>{band.label}: {count}</span>
+                        <span>
+                          {band.label}: {count}
+                        </span>
                       </span>
                     );
                   })}
@@ -759,8 +1019,8 @@ export const GmailInboxPanel: React.FC<{
             {primaryCategory !== 'ALL' || securityFilter !== 'ALL' || searchQuery
               ? 'No synced emails match the current category, security filter, or search query.'
               : isConnected
-                ? 'Click Sync Gmail above to fetch and analyze your recent inbox messages.'
-                : 'Connect your Gmail account above to retrieve and analyze your real inbox messages.'}
+                ? 'Click Fetch All Historical above to synchronize every email from your authorized Gmail account.'
+                : 'Connect your Gmail account above to retrieve and automatically analyze your real emails.'}
           </p>
         </section>
       ) : (
@@ -774,6 +1034,7 @@ export const GmailInboxPanel: React.FC<{
               ? categoryLabelByKey.current[item.primary_category] ||
                 formatSubcategory(item.primary_category)
               : null;
+            const stMeta = formatAnalysisStatusLabel(item.analysis_status);
             return (
               <article
                 key={item.id}
@@ -801,6 +1062,9 @@ export const GmailInboxPanel: React.FC<{
                         Attachment
                       </span>
                     )}
+                    <span className={`font-technical text-[10px] font-semibold ${stMeta.tone}`}>
+                      · {stMeta.label}
+                    </span>
                   </div>
                   <div className="truncate text-sm font-bold text-[#5A3E2B] dark:text-[#F8F6EF]">
                     {item.subject || '(No subject)'}
@@ -889,18 +1153,6 @@ export const GmailInboxPanel: React.FC<{
                 </>
               )}
             </div>
-
-            {isConnected && status?.has_more && (
-              <button
-                type="button"
-                disabled={loadingMore || syncing}
-                onClick={() => runSync(true)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[#5A3E2B] hover:bg-[var(--bg-cream)] disabled:opacity-60 dark:text-[#E2D4C0]"
-              >
-                {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>Load Older Emails from Gmail</span>
-              </button>
-            )}
           </div>
         </section>
       )}
@@ -939,6 +1191,7 @@ export const GmailInboxPanel: React.FC<{
                 const authEntries = Object.entries(selectedDetail.auth_results ?? {});
                 const match = selectedDetail.dataset_match_info;
                 const extractedUrls = selectedDetail.extracted_urls ?? [];
+                const stMeta = formatAnalysisStatusLabel(selectedDetail.analysis_status);
                 return (
                   <div className="space-y-4 pr-2">
                     <div>
@@ -993,7 +1246,9 @@ export const GmailInboxPanel: React.FC<{
                         )}
                         <div>
                           <span className="font-semibold text-[var(--text-muted)]">Status:</span>{' '}
-                          <span className="font-technical">{selectedDetail.analysis_status}</span>
+                          <span className={`font-technical font-semibold ${stMeta.tone}`}>
+                            {stMeta.label}
+                          </span>
                           {typeof selectedDetail.ai_confidence === 'number' && (
                             <span className="ml-2 font-technical text-[var(--text-muted)]">
                               · Confidence: {Math.round(selectedDetail.ai_confidence * 100)}%
@@ -1017,8 +1272,38 @@ export const GmailInboxPanel: React.FC<{
                             </span>
                           </div>
                         )}
+                        {selectedDetail.next_retry_at && (
+                          <div>
+                            <span className="font-semibold text-[var(--text-muted)]">
+                              Next Auto Retry:
+                            </span>{' '}
+                            <span className="font-technical text-[var(--text-ink)]">
+                              {formatDateTime(selectedDetail.next_retry_at, uiLang)}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
+
+                    {/* Non-persistent browser ONNX fallback preview for pending/unavailable emails */}
+                    {(onnxRunning || onnxPreview || onnxError) && (
+                      <div className="rounded-xl border border-[#87A96B]/40 bg-[#DCE5D2]/40 p-3 text-xs dark:bg-[#87A96B]/14">
+                        <div className="flex items-center gap-1.5 font-semibold text-[#304024] dark:text-[#C5D5B4]">
+                          <Cpu className="h-3.5 w-3.5" />
+                          <span>On-Device ONNX Fallback Check (Browser Only)</span>
+                        </div>
+                        {onnxRunning && (
+                          <p className="mt-1 text-[var(--text-muted)]">Running local ONNX classifier...</p>
+                        )}
+                        {onnxPreview && (
+                          <p className="mt-1 font-technical text-[var(--text-ink)]">
+                            Category: {formatSubcategory(onnxPreview.categoryKey)} · Confidence:{' '}
+                            {Math.round(onnxPreview.confidence * 100)}% · {onnxPreview.modelVersion} ({Math.round(onnxPreview.inferenceMs)} ms)
+                          </p>
+                        )}
+                        {onnxError && <p className="mt-1 text-[#B5372C] dark:text-[#F28D83]">{onnxError}</p>}
+                      </div>
+                    )}
 
                     {authEntries.length > 0 && (
                       <div className="space-y-1">

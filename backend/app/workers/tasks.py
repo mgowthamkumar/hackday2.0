@@ -21,6 +21,7 @@ from backend.app.workers.schemas import (
     AnalyticsAggregationJobPayload,
     CacheCleanupJobPayload,
     DetectionResultJobPayload,
+    GmailAnalysisJobPayload,
     MaintenanceJobPayload,
     NotificationJobPayload,
     SmsSyncJobPayload,
@@ -216,3 +217,57 @@ async def run_scheduled_maintenance_job(
         await redis.set("loanshield:worker:last_maintenance", now_iso, ex=86_400)
     logger.info("task=run_scheduled_maintenance_job status=completed scope=%s", payload.task_scope)
     return {"status": "completed", "scope": payload.task_scope, "ran_at": now_iso}
+
+
+async def process_gmail_analysis_job(
+    ctx: dict[str, Any],
+    raw_payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Analyze queued Gmail message IDs using dual-axis engine + configured cloud AI."""
+    payload = GmailAnalysisJobPayload.model_validate(raw_payload)
+    if await _is_already_processed(ctx, payload.idempotency_key):
+        return {"status": "duplicate_skipped", "count": len(payload.message_ids)}
+
+    try:
+        from backend.app.config import get_app_settings
+        from backend.app.integrations.ai_client import HttpAIServiceClient, UnavailableAIServiceClient
+        from backend.app.integrations.gmail_client import GmailApiClient
+        from backend.app.integrations.supabase import SupabaseDataAdapter, get_admin_client_if_configured
+        from backend.app.services.gmail_service import GmailService
+
+        settings = ctx.get("settings") or get_app_settings()
+        supa_settings = settings.build_supabase_settings()
+        admin_client = get_admin_client_if_configured(supa_settings)
+        if admin_client is None:
+            raise RuntimeError("Supabase service-role client is not configured for background worker.")
+
+        ai_client = (
+            HttpAIServiceClient(
+                settings.ai_service_url,
+                timeout_seconds=settings.ai_service_timeout_seconds,
+                api_key=settings.ai_service_api_key,
+            )
+            if settings.ai_service_url
+            else UnavailableAIServiceClient()
+        )
+        svc = GmailService(
+            settings=settings,
+            gmail_client=GmailApiClient(
+                client_id=settings.google_client_id,
+                client_secret=settings.google_client_secret,
+            ),
+            ai_client=ai_client,
+        )
+        adapter = SupabaseDataAdapter(admin_client)
+        updated = 0
+        for mid in payload.message_ids:
+            try:
+                await svc.reanalyze_message(user_id=payload.user_id, message_id=mid, adapter=adapter)
+                updated += 1
+            except Exception as exc:
+                logger.warning("Gmail ARQ item failed (%s).", type(exc).__name__)
+        await _mark_processed(ctx, payload.idempotency_key)
+        return {"status": "completed", "count": len(payload.message_ids), "updated": updated}
+    except Exception as exc:
+        _handle_failure(ctx, "process_gmail_analysis_job", exc)
+        raise

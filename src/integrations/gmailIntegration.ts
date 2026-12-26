@@ -27,7 +27,14 @@ export type GmailSecurityClassification =
   | 'NEEDS_REVIEW'
   | 'PENDING_ANALYSIS';
 export type GmailSecurityFilter = 'ALL' | GmailSecurityClassification;
-export type GmailAnalysisStatus = 'complete' | 'partial' | 'pending' | 'unavailable' | 'failed';
+export type GmailAnalysisStatus =
+  | 'complete'
+  | 'partial'
+  | 'analyzing'
+  | 'pending'
+  | 'unavailable'
+  | 'failed';
+export type GmailSyncScope = 'all' | 'inbox';
 
 export interface GmailStatusResponse {
   configured: boolean;
@@ -36,6 +43,8 @@ export interface GmailStatusResponse {
   last_synced_at: string | null;
   last_sync_error: string | null;
   has_more: boolean;
+  last_discovered_count?: number;
+  last_sync_mode?: string | null;
 }
 
 export interface GmailSyncResponse {
@@ -44,6 +53,40 @@ export interface GmailSyncResponse {
   failed_count: number;
   has_more: boolean;
   last_synced_at: string | null;
+  total_discovered?: number;
+  fetched_count?: number;
+  saved_count?: number;
+  analyzed_count?: number;
+  pending_count?: number;
+  pages_fetched?: number;
+  truncated?: boolean;
+  status?: 'completed' | 'running' | 'already_running' | 'failed';
+  job_id?: string | null;
+}
+
+export interface GmailSyncProgressResponse {
+  job_id: string | null;
+  sync_status: 'idle' | 'running' | 'completed' | 'failed';
+  sync_mode: string | null;
+  total_discovered: number;
+  fetched: number;
+  saved: number;
+  skipped_duplicates: number;
+  failed_fetch: number;
+  analyzed: number;
+  analyzing: number;
+  pending: number;
+  failed: number;
+  needs_review: number;
+  retry_scheduled: number;
+  total_in_db: number;
+  pages_fetched: number;
+  truncated: boolean;
+  started_at: string | null;
+  updated_at: string | null;
+  completed_at: string | null;
+  last_error: string | null;
+  ai_service_status: string | null;
 }
 
 export interface GmailReclassifyResponse {
@@ -51,6 +94,13 @@ export interface GmailReclassifyResponse {
   updated_count: number;
   failed_count: number;
   pending_remaining: number;
+}
+
+export interface GmailRetryFailedResponse {
+  retried_count: number;
+  analyzed_count: number;
+  still_pending_count: number;
+  failed_count: number;
 }
 
 export interface GmailCategoryInfo {
@@ -107,6 +157,9 @@ export interface GmailMessageListItem {
   is_unread?: boolean;
   needs_review?: boolean;
   dataset_version?: string | null;
+  analysis_attempts?: number;
+  next_retry_at?: string | null;
+  last_error_code?: string | null;
 }
 
 export interface GmailMessageDetailResponse extends GmailMessageListItem {
@@ -154,6 +207,9 @@ export interface GmailAnalyticsResponse {
   critical_risk_count?: number;
   needs_review_count?: number;
   unread_count?: number;
+  analyzed_count?: number;
+  analyzing_count?: number;
+  failed_count?: number;
   primary_category_counts?: Record<string, number>;
   risk_distribution?: Record<string, number>;
 }
@@ -165,7 +221,7 @@ export interface GmailRequestOptions {
   signal?: AbortSignal;
 }
 
-const GMAIL_SYNC_TIMEOUT_MS = 60000;
+const GMAIL_SYNC_TIMEOUT_MS = 90000;
 
 export async function getGmailStatus(
   options: GmailRequestOptions = {}
@@ -189,6 +245,19 @@ export async function getGmailCategories(
     method: 'GET',
     requireAuth: true,
     timeoutMs: options.timeoutMs ?? 25000,
+    ...options,
+  });
+}
+
+export async function getGmailSyncProgress(
+  options: GmailRequestOptions = {}
+): Promise<GmailSyncProgressResponse> {
+  return apiRequest<GmailSyncProgressResponse>({
+    target: 'core',
+    path: '/api/v1/gmail/sync/progress',
+    method: 'GET',
+    requireAuth: true,
+    timeoutMs: options.timeoutMs ?? 20000,
     ...options,
   });
 }
@@ -233,7 +302,13 @@ export async function disconnectGmail(
 }
 
 export async function syncGmailInbox(
-  params: { maxResults?: number; loadMore?: boolean } = {},
+  params: {
+    maxResults?: number;
+    loadMore?: boolean;
+    syncAll?: boolean;
+    background?: boolean;
+    scope?: GmailSyncScope;
+  } = {},
   options: GmailRequestOptions = {}
 ): Promise<GmailSyncResponse> {
   return apiRequest<GmailSyncResponse>({
@@ -241,8 +316,11 @@ export async function syncGmailInbox(
     path: '/api/v1/gmail/sync',
     method: 'POST',
     body: {
-      max_results: params.maxResults ?? 10,
+      max_results: params.maxResults ?? 500,
       load_more: Boolean(params.loadMore),
+      sync_all: Boolean(params.syncAll),
+      background: Boolean(params.background),
+      scope: params.scope ?? 'all',
     },
     requireAuth: true,
     timeoutMs: options.timeoutMs ?? GMAIL_SYNC_TIMEOUT_MS,
@@ -260,7 +338,24 @@ export async function reclassifyGmailMessages(
     method: 'POST',
     body: {
       force: Boolean(params.force),
-      batch_size: params.batchSize ?? 20,
+      batch_size: params.batchSize ?? 50,
+    },
+    requireAuth: true,
+    timeoutMs: options.timeoutMs ?? GMAIL_SYNC_TIMEOUT_MS,
+    ...options,
+  });
+}
+
+export async function retryFailedGmailAnalysis(
+  params: { batchSize?: number } = {},
+  options: GmailRequestOptions = {}
+): Promise<GmailRetryFailedResponse> {
+  return apiRequest<GmailRetryFailedResponse>({
+    target: 'core',
+    path: '/api/v1/gmail/retry-failed',
+    method: 'POST',
+    body: {
+      batch_size: params.batchSize ?? 50,
     },
     requireAuth: true,
     timeoutMs: options.timeoutMs ?? GMAIL_SYNC_TIMEOUT_MS,
