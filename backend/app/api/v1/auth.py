@@ -238,14 +238,15 @@ async def start_google_oauth_backend(
         code_challenge=challenge,
     )
 
+    is_secure = settings.is_production or request.url.scheme == "https"
     response = RedirectResponse(url=authorize_url, status_code=302)
     response.set_cookie(
         key=PKCE_COOKIE_NAME,
         value=state_cookie,
         max_age=PKCE_TTL_SECONDS,
         httponly=True,
-        samesite="lax",
-        secure=settings.is_production or request.url.scheme == "https",
+        samesite="none" if is_secure else "lax",
+        secure=is_secure,
         path="/",
     )
     return response
@@ -271,8 +272,14 @@ async def handle_oauth_callback_backend(
     return_route = sanitize_return_route(str(state.get("r")) if state else "/")
 
     def _clear_and_redirect(url: str) -> RedirectResponse:
+        is_secure = settings.is_production or request.url.scheme == "https"
         resp = RedirectResponse(url=url, status_code=302)
-        resp.delete_cookie(key=PKCE_COOKIE_NAME, path="/")
+        resp.delete_cookie(
+            key=PKCE_COOKIE_NAME,
+            path="/",
+            samesite="none" if is_secure else "lax",
+            secure=is_secure,
+        )
         return resp
 
     if error or error_description:

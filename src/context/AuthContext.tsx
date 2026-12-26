@@ -68,6 +68,7 @@ export interface AuthContextValue {
   accessToken: string | null;
   isAuthenticated: boolean;
   isRestoring: boolean;
+  isOAuthCallbackPending: boolean;
   supabaseConfigured: boolean;
   backendConfigured: boolean;
   configError: string | null;
@@ -93,6 +94,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     () => readAuthSessionMeta()?.user ?? null
   );
   const [oauthError, setOAuthError] = useState<string | null>(null);
+  // Capture incoming Google OAuth hash/query parameters synchronously BEFORE child <HashRouter> mounts.
+  const [isOAuthCallbackPending, setIsOAuthCallbackPending] = useState<boolean>(() =>
+    hasGoogleOAuthCallback()
+  );
   const [isRestoring, setIsRestoring] = useState<boolean>(() => {
     const tok = getActiveAccessToken();
     const meta = readAuthSessionMeta();
@@ -122,6 +127,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const session = await completeGoogleOAuthCallback();
           if (!cancelled) {
+            const returnRoute = consumeOAuthReturnRoute();
+            if (typeof window !== 'undefined') {
+              // Set destination hash BEFORE HashRouter mounts (replaceState avoids Back-button bounce).
+              window.history.replaceState(null, '', `${window.location.pathname}#${returnRoute}`);
+            }
             setOAuthError(null);
             setAccessToken(session.access_token);
             setUser({
@@ -129,28 +139,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               email: typeof session.user.email === 'string' ? session.user.email : null,
               phone: typeof session.user.phone === 'string' ? session.user.phone : null,
             });
-            const returnRoute = consumeOAuthReturnRoute();
-            if (typeof window !== 'undefined') {
-              const currentHashRoute = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
-              if (currentHashRoute !== returnRoute) {
-                window.location.hash = `#${returnRoute}`;
-              }
-            }
           }
           return;
         } catch (err) {
           if (!cancelled) {
             setOAuthError(err instanceof Error ? err.message : 'Google sign-in could not be completed.');
             if (typeof window !== 'undefined') {
-              const currentHashRoute = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
-              if (currentHashRoute !== '/login') {
-                window.location.hash = '#/login';
-              }
+              window.history.replaceState(null, '', `${window.location.pathname}#/login`);
             }
           }
           return;
         } finally {
-          if (!cancelled) setIsRestoring(false);
+          if (!cancelled) {
+            setIsOAuthCallbackPending(false);
+            setIsRestoring(false);
+          }
         }
       }
 
@@ -387,6 +390,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       accessToken,
       isAuthenticated: Boolean(accessToken),
       isRestoring,
+      isOAuthCallbackPending,
       supabaseConfigured: safeConfig.supabaseConfigured,
       backendConfigured: safeConfig.backendConfigured,
       configError: safeConfig.configError,
@@ -405,6 +409,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user,
       accessToken,
       isRestoring,
+      isOAuthCallbackPending,
       safeConfig.supabaseConfigured,
       safeConfig.backendConfigured,
       safeConfig.configError,

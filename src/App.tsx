@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { useAppStore } from './stores/appStore';
+import { useTranslation } from './i18n/useTranslation';
 import {
   clearShareIntentParamsFromUrl,
   extractShareIntentFromWindow,
@@ -24,8 +26,26 @@ import { SettingsPage } from './pages/SettingsPage';
 import { RealMessagesPage } from './pages/RealMessagesPage';
 import { DemoMessagesPage } from './pages/DemoMessagesPage';
 import { LoginPage } from './pages/LoginPage';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+
+const OAuthCallbackGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isOAuthCallbackPending } = useAuth();
+  const { t } = useTranslation();
+
+  // Wait for Google OAuth callback exchange BEFORE mounting HashRouter so the
+  // catch-all "*" route cannot overwrite #access_token=... before AuthContext reads it.
+  if (isOAuthCallbackPending) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg-canvas)] p-6 text-center">
+        <Loader2 className="h-7 w-7 animate-spin text-[#87A96B]" />
+        <p className="text-sm font-medium text-[var(--text-muted)]">{t.auth.restoringSession}</p>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+};
 
 export { PENDING_IMPORT_STORAGE_KEY };
 
@@ -115,55 +135,57 @@ export const App: React.FC = () => {
 
   return (
     <AuthProvider>
-      <HashRouter>
-        <ShareIntentListener />
-        <AppShell>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/index.html" element={<Navigate to="/" replace />} />
-            <Route path="/dashboard" element={<Navigate to="/" replace />} />
-            <Route path="/dashboard.html" element={<Navigate to="/" replace />} />
+      <OAuthCallbackGate>
+        <HashRouter>
+          <ShareIntentListener />
+          <AppShell>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/index.html" element={<Navigate to="/" replace />} />
+              <Route path="/dashboard" element={<Navigate to="/" replace />} />
+              <Route path="/dashboard.html" element={<Navigate to="/" replace />} />
 
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/demo-messages" element={<DemoMessagesPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/demo-messages" element={<DemoMessagesPage />} />
 
-            <Route path="/scanner" element={<ScannerPage />} />
-            <Route path="/scanner.html" element={<Navigate to="/scanner" replace />} />
+              <Route path="/scanner" element={<ScannerPage />} />
+              <Route path="/scanner.html" element={<Navigate to="/scanner" replace />} />
 
-            <Route path="/results" element={<ResultsPage />} />
-            <Route path="/results.html" element={<Navigate to="/results" replace />} />
+              <Route path="/results" element={<ResultsPage />} />
+              <Route path="/results.html" element={<Navigate to="/results" replace />} />
 
-            <Route path="/link-inspector" element={<LinkInspectorPage />} />
-            <Route path="/link-inspector.html" element={<Navigate to="/link-inspector" replace />} />
+              <Route path="/link-inspector" element={<LinkInspectorPage />} />
+              <Route path="/link-inspector.html" element={<Navigate to="/link-inspector" replace />} />
 
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/history.html" element={<Navigate to="/history" replace />} />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/history.html" element={<Navigate to="/history" replace />} />
 
-            <Route
-              path="/real-messages"
-              element={
-                <ProtectedRoute>
-                  <RealMessagesPage />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/real-messages"
+                element={
+                  <ProtectedRoute>
+                    <RealMessagesPage />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route path="/learn" element={<LearnPage />} />
-            <Route path="/awareness" element={<Navigate to="/learn" replace />} />
-            <Route path="/awareness.html" element={<Navigate to="/learn" replace />} />
+              <Route path="/learn" element={<LearnPage />} />
+              <Route path="/awareness" element={<Navigate to="/learn" replace />} />
+              <Route path="/awareness.html" element={<Navigate to="/learn" replace />} />
 
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/settings.html" element={<Navigate to="/settings" replace />} />
-            <Route path="/privacy" element={<Navigate to="/settings" replace />} />
-            <Route path="/privacy.html" element={<Navigate to="/settings" replace />} />
-            <Route path="/language-centre" element={<Navigate to="/settings" replace />} />
-            <Route path="/language-centre.html" element={<Navigate to="/settings" replace />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings.html" element={<Navigate to="/settings" replace />} />
+              <Route path="/privacy" element={<Navigate to="/settings" replace />} />
+              <Route path="/privacy.html" element={<Navigate to="/settings" replace />} />
+              <Route path="/language-centre" element={<Navigate to="/settings" replace />} />
+              <Route path="/language-centre.html" element={<Navigate to="/settings" replace />} />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </AppShell>
-        <ToastContainer />
-      </HashRouter>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AppShell>
+          <ToastContainer />
+        </HashRouter>
+      </OAuthCallbackGate>
     </AuthProvider>
   );
 };

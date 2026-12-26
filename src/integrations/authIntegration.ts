@@ -58,7 +58,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_RE = /^\d{4,10}$/;
 const GOOGLE_OAUTH_STORAGE_KEY = 'loanshield_google_oauth_session';
 const OAUTH_RETURN_ROUTE_KEY = 'loanshield_oauth_return_to';
+const OAUTH_VIA_BACKEND_KEY = 'loanshield_oauth_via_backend';
 const LOCAL_DEV_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+// Snapshot callback parameters synchronously before HashRouter's catch-all route can rewrite the hash.
+let capturedOAuthParams: URLSearchParams | null = null;
 
 /**
  * Default deployed server callback URL used when no explicit `VITE_AUTH_REDIRECT_URL`
@@ -304,7 +308,7 @@ function getGoogleOAuthClient(): ReturnType<typeof createClient> {
   return googleOAuthClient;
 }
 
-function getOAuthCallbackParams(): URLSearchParams {
+function readWindowOAuthParams(): URLSearchParams {
   const params = new URLSearchParams(window.location.search);
   const rawHash = window.location.hash || '';
   const hashQueryIndex = rawHash.indexOf('?');
@@ -313,10 +317,21 @@ function getOAuthCallbackParams(): URLSearchParams {
       if (!params.has(key)) params.set(key, value);
     });
   } else if (rawHash.startsWith('#') && !rawHash.startsWith('#/')) {
-    // Handle Supabase email confirmation / magic-link fragments like #access_token=...&type=email
+    // Handle backend OAuth PKCE & Supabase implicit fragments like #access_token=...&type=oauth
     new URLSearchParams(rawHash.slice(1)).forEach((value, key) => {
       if (!params.has(key)) params.set(key, value);
     });
+  }
+  return params;
+}
+
+function getOAuthCallbackParams(): URLSearchParams {
+  if (capturedOAuthParams) {
+    return new URLSearchParams(capturedOAuthParams);
+  }
+  const params = readWindowOAuthParams();
+  if (params.has('code') || params.has('access_token') || params.has('error')) {
+    capturedOAuthParams = new URLSearchParams(params);
   }
   return params;
 }
@@ -327,10 +342,32 @@ export function hasGoogleOAuthCallback(): boolean {
   return params.has('code') || params.has('access_token') || params.has('error');
 }
 
-function clearOAuthCallbackParams(): void {
+function wasOAuthStartedViaBackend(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(OAUTH_VIA_BACKEND_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function clearOAuthViaBackendFlag(): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(OAUTH_VIA_BACKEND_KEY);
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+function clearOAuthCallbackParams(targetRoute?: string): void {
+  capturedOAuthParams = null;
+  clearOAuthViaBackendFlag();
+  if (typeof window === 'undefined') return;
   const rawHash = window.location.hash || '';
-  const route = rawHash.startsWith('#/') ? rawHash.split('?')[0] : '#/';
-  window.history.replaceState(null, '', `${window.location.pathname}${route || '#/'}`);
+  const fallbackRoute = rawHash.startsWith('#/') ? rawHash.split('?')[0] : '#/';
+  const route = targetRoute ? `#${sanitizeInternalRoute(targetRoute)}` : (fallbackRoute || '#/');
+  window.history.replaceState(null, '', `${window.location.pathname}${route}`);
 }
 
 /**
@@ -349,6 +386,13 @@ export async function startGoogleOAuth(returnRoute: string = '/'): Promise<void>
   const cfg = getIntegrationConfig();
   if (cfg.coreApiUrl) {
     const backendUrl = validateApiBaseUrl(cfg.coreApiUrl);
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(OAUTH_VIA_BACKEND_KEY, '1');
+      }
+    } catch {
+      // ignore storage restrictions
+    }
     const params = new URLSearchParams({
       return_to: sanitizeInternalRoute(returnRoute),
       frontend_url: frontendCallbackUrl,
@@ -479,9 +523,14 @@ async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
   }
 
   // If Supabase fell back to the frontend Site URL with ?code=... (instead of Render's
-  // callback URL), forward the code to Render where the HttpOnly PKCE cookie lives.
+  // callback URL), forward the code to Render where the PKCE cookie lives — even when
+  // Supabase public env vars are also configured in the frontend (e.g. Vercel / local dev).
   const cfg = getIntegrationConfig();
-  if ((!cfg.supabaseUrl || !cfg.supabaseAnonKey) && cfg.coreApiUrl && typeof window !== 'undefined') {
+  const shouldForwardToBackend =
+    wasOAuthStartedViaBackend() || !cfg.supabaseUrl || !cfg.supabaseAnonKey;
+  if (shouldForwardToBackend && cfg.coreApiUrl && typeof window !== 'undefined') {
+    capturedOAuthParams = null;
+    clearOAuthViaBackendFlag();
     const backendUrl = validateApiBaseUrl(cfg.coreApiUrl);
     const forwardUrl = `${backendUrl}/api/v1/auth/oauth/callback?code=${encodeURIComponent(code)}`;
     window.location.replace(forwardUrl);
