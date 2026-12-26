@@ -25,6 +25,7 @@ import {
   RealMessageDetailModal,
   RealMessagesAnalyticsPanel,
 } from '../components/realMessages/RealMessagesPanels';
+import { GmailInboxPanel } from '../components/realMessages/GmailInboxPanel';
 import { ApiClientError } from '../integrations/apiClient';
 import {
   deleteRealMessage,
@@ -47,7 +48,25 @@ import {
   type SeparatedConsentUpdateRequest,
 } from '../integrations/realMessagesIntegration';
 
-type ActiveTab = 'messages' | 'analytics' | 'devices';
+type ActiveTab = 'messages' | 'gmail' | 'analytics' | 'devices';
+
+function readGmailOAuthParam(): { connected: boolean; error: string | null } {
+  try {
+    const hash = window.location.hash || '';
+    const qIdx = hash.indexOf('?');
+    if (qIdx < 0) return { connected: false, error: null };
+    const qs = new URLSearchParams(hash.slice(qIdx + 1));
+    const gmailState = qs.get('gmail');
+    if (gmailState === 'connected') return { connected: true, error: null };
+    if (gmailState === 'error') {
+      const reason = qs.get('reason') || 'oauth_failed';
+      return { connected: false, error: `Gmail connection failed (${reason.replace(/_/g, ' ')}). Please try again.` };
+    }
+  } catch {
+    // ignore URL parse error
+  }
+  return { connected: false, error: null };
+}
 const PAGE_SIZE = 20;
 
 export const RealMessagesPage: React.FC = () => {
@@ -56,7 +75,20 @@ export const RealMessagesPage: React.FC = () => {
   const { isAuthenticated: hasToken, signOut, handleAuthExpired, user } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('messages');
+  const initialGmail = useRef(readGmailOAuthParam());
+  const [activeTab, setActiveTab] = useState<ActiveTab>(
+    initialGmail.current.connected || initialGmail.current.error ? 'gmail' : 'messages'
+  );
+  const [gmailAutoSync, setGmailAutoSync] = useState(initialGmail.current.connected);
+  const [gmailOAuthError, setGmailOAuthError] = useState<string | null>(initialGmail.current.error);
+
+  useEffect(() => {
+    if (initialGmail.current.connected || initialGmail.current.error) {
+      const hash = window.location.hash || '';
+      const baseHash = hash.split('?')[0] || '#/real-messages';
+      window.history.replaceState(null, '', `${window.location.pathname}${baseHash}`);
+    }
+  }, []);
   const [category, setCategory] = useState<RealMessageCategoryFilter>('ALL');
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -386,6 +418,7 @@ export const RealMessagesPage: React.FC = () => {
             {(
               [
                 { id: 'messages', label: t.realMessages.tabMessages },
+                { id: 'gmail', label: 'Gmail Inbox' },
                 { id: 'analytics', label: t.realMessages.tabAnalytics },
                 { id: 'devices', label: t.realMessages.tabDevicesConsent },
               ] as const
@@ -406,6 +439,19 @@ export const RealMessagesPage: React.FC = () => {
               </button>
             ))}
           </div>
+
+          {activeTab === 'gmail' && (
+            <GmailInboxPanel
+              autoSyncOnMount={gmailAutoSync}
+              onAutoSyncConsumed={() => setGmailAutoSync(false)}
+              oauthReturnError={gmailOAuthError}
+              onAuthExpired={() => {
+                setGmailOAuthError(null);
+                handleAuthExpired();
+                navigate('/login', { state: { from: '/real-messages' }, replace: true });
+              }}
+            />
+          )}
 
           {activeTab === 'analytics' && (
             <RealMessagesAnalyticsPanel analytics={analytics} loading={loadingSide} />

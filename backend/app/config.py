@@ -98,6 +98,14 @@ class AppSettings(BaseSettings):
     vonage_api_secret: Optional[str] = Field(default=None, repr=False)
     vonage_brand_name: str = Field(default="LoanShield", min_length=1, max_length=18)
 
+    # Google OAuth credentials for read-only Gmail inbox sync (backend only — never expose to clients)
+    google_client_id: Optional[str] = Field(default=None)
+    google_client_secret: Optional[str] = Field(default=None, repr=False)
+    gmail_oauth_callback_url: Optional[str] = Field(
+        default=None,
+        description="Optional explicit HTTPS callback URL (e.g. https://hackday2-0.onrender.com/api/v1/gmail/oauth/callback).",
+    )
+
     # PostgreSQL / SQLAlchemy pool settings (Implementation 04)
     db_pool_size: int = Field(default=10, ge=1, le=100)
     db_max_overflow: int = Field(default=20, ge=0, le=200)
@@ -280,6 +288,7 @@ class AppSettings(BaseSettings):
             self.loanshield_message_encryption_key,
             self.vonage_api_key,
             self.vonage_api_secret,
+            self.google_client_secret,
         ):
             if candidate:
                 items.append(candidate)

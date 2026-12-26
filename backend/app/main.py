@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.app.api.v1 import analytics, auth, consent, devices, history, real_messages, reports, sms
+from backend.app.api.v1 import analytics, auth, consent, devices, gmail, history, real_messages, reports, sms
 from backend.app.config import AppSettings, get_app_settings, try_build_supabase_settings
 from backend.app.core.exceptions import register_exception_handlers
 from backend.app.core.logging import configure_logging, get_app_logger
@@ -193,6 +193,7 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
     app.include_router(analytics.router, prefix=api_prefix)
     app.include_router(reports.router, prefix=api_prefix)
     app.include_router(real_messages.router, prefix=api_prefix)
+    app.include_router(gmail.router, prefix=api_prefix)
 
     return app
 
