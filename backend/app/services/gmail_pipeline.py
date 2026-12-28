@@ -67,20 +67,31 @@ def run_url_security_fallback(text: str) -> tuple[int, list[str], list[str]]:
         logger.debug("url_security_service fallback skipped (%s).", type(exc).__name__)
         return 0, [], []
 
-    max_score = int(round(max(0.0, min(100.0, float(report.get("max_risk_score") or 0.0)))))
+    max_score = int(round(max(0.0, min(100.0, float(report.get("overall_risk_score") or 0.0)))))
     suspicious_urls: list[str] = []
     reasons: list[str] = []
-    for item in report.get("urls") or []:
+    for item in report.get("url_results") or []:
         if not isinstance(item, dict):
             continue
         score = float(item.get("risk_score") or 0.0)
-        raw_url = str(item.get("url") or "").strip()
+        raw_url = str(item.get("normalized_url") or item.get("raw_url") or "").strip()
         if score >= 30 and raw_url and raw_url not in suspicious_urls:
             suspicious_urls.append(raw_url[:300])
-        for reason in item.get("reasons") or []:
-            r_text = str(reason.get("explanation") if isinstance(reason, dict) else reason).strip()
+        for ind in item.get("indicators") or []:
+            r_text = str(
+                (ind.get("message") or ind.get("explanation")) if isinstance(ind, dict) else ind
+            ).strip()
             if score >= 30 and r_text and r_text not in reasons:
                 reasons.append(r_text)
+    if max_score >= 30:
+        msg_sigs = report.get("message_phishing_signals") or {}
+        if isinstance(msg_sigs, dict):
+            for ind in msg_sigs.get("indicators") or []:
+                r_text = str(
+                    (ind.get("message") or ind.get("explanation")) if isinstance(ind, dict) else ind
+                ).strip()
+                if r_text and r_text not in reasons:
+                    reasons.append(r_text)
     return max_score, suspicious_urls[:20], reasons[:10]
 
 

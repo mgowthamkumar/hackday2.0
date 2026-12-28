@@ -11,15 +11,20 @@ import {
   Loader2,
   Mail,
   Paperclip,
+  Pause,
+  Play,
   RefreshCw,
   RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Square,
   Tag,
   Trash2,
   Unlink,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -30,6 +35,13 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { SkeletonCard } from '../ui/SkeletonCard';
 import { ApiClientError } from '../../integrations/apiClient';
 import { onnxWorkerClient, type OnnxPredictionResult } from '../../services/onnxWorkerClient';
+import { useEmailVoicePlayer } from '../../hooks/useEmailVoicePlayer';
+import {
+  VOICE_LANG_OPTIONS,
+  buildEmailVoiceExplanation,
+  buildFullEmailReadText,
+  type VoiceLanguage,
+} from '../../services/emailVoiceExplainer';
 import {
   deleteGmailMessage,
   disconnectGmail,
@@ -202,6 +214,8 @@ export const GmailInboxPanel: React.FC<{
 }> = ({ autoSyncOnMount = false, onAutoSyncConsumed, oauthReturnError, onAuthExpired }) => {
   const { t, uiLang } = useTranslation();
   const { pushToast } = useAppStore();
+  const voice = useEmailVoicePlayer();
+  const lastVoiceModeRef = useRef<'explanation' | 'body'>('explanation');
 
   const [status, setStatus] = useState<GmailStatusResponse | null>(null);
   const [progress, setProgress] = useState<GmailSyncProgressResponse | null>(null);
@@ -533,7 +547,15 @@ export const GmailInboxPanel: React.FC<{
     }
   };
 
+  const closeDetailModal = useCallback(() => {
+    voice.stop();
+    lastVoiceModeRef.current = 'explanation';
+    setSelectedDetail(null);
+  }, [voice]);
+
   const handleOpenDetail = async (id: string) => {
+    voice.stop();
+    lastVoiceModeRef.current = 'explanation';
     setLoadingDetail(true);
     setSelectedDetail(null);
     try {
@@ -547,11 +569,26 @@ export const GmailInboxPanel: React.FC<{
   };
 
   const handleReanalyze = async (id: string) => {
+    voice.stop();
     setReanalyzing(true);
     try {
       const updated = await reanalyzeGmailMessage(id);
       setSelectedDetail(updated);
-      pushToast('Email re-analyzed with LoanShield AI.', 'success');
+      const isAnalyzed =
+        updated.classification !== 'PENDING_ANALYSIS' &&
+        updated.analysis_status !== 'unavailable' &&
+        updated.analysis_status !== 'failed';
+      if (isAnalyzed) {
+        const explanation = buildEmailVoiceExplanation(updated, voice.voiceLang);
+        lastVoiceModeRef.current = 'explanation';
+        voice.play(explanation, { lang: voice.voiceLang, mode: 'explanation' });
+        pushToast('Email re-analyzed with LoanShield AI.', 'success');
+      } else {
+        pushToast(
+          updated.ai_failure_reason || 'AI analysis is still pending. Voice summary was skipped.',
+          'info'
+        );
+      }
       await refreshData({ silent: true });
     } catch (err) {
       pushToast(handleErr(err), 'error');
@@ -566,7 +603,11 @@ export const GmailInboxPanel: React.FC<{
     setDeleteTargetId(null);
     try {
       await deleteGmailMessage(id);
-      if (selectedDetail?.id === id) setSelectedDetail(null);
+      if (selectedDetail?.id === id) {
+        voice.stop();
+        lastVoiceModeRef.current = 'explanation';
+        setSelectedDetail(null);
+      }
       pushToast('Gmail message removed.', 'info');
       await refreshData({ silent: true });
     } catch (err) {
@@ -1166,12 +1207,12 @@ export const GmailInboxPanel: React.FC<{
         >
           <div
             className="fixed inset-0 bg-[#252A22]/55 backdrop-blur-sm"
-            onClick={() => setSelectedDetail(null)}
+            onClick={closeDetailModal}
           />
           <div className="app-card relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6">
             <button
               type="button"
-              onClick={() => setSelectedDetail(null)}
+              onClick={closeDetailModal}
               aria-label="Close"
               className="absolute right-4 top-4 rounded-xl p-2 text-[var(--text-muted)] hover:bg-[var(--bg-cream)] hover:text-[var(--text-ink)]"
             >
@@ -1192,6 +1233,8 @@ export const GmailInboxPanel: React.FC<{
                 const match = selectedDetail.dataset_match_info;
                 const extractedUrls = selectedDetail.extracted_urls ?? [];
                 const stMeta = formatAnalysisStatusLabel(selectedDetail.analysis_status);
+                const voiceExplanation = buildEmailVoiceExplanation(selectedDetail, voice.voiceLang);
+                const fullEmailText = buildFullEmailReadText(selectedDetail, voice.voiceLang);
                 return (
                   <div className="space-y-4 pr-2">
                     <div>
@@ -1283,6 +1326,136 @@ export const GmailInboxPanel: React.FC<{
                           </div>
                         )}
                       </div>
+                    </div>
+
+                    {/* Multilingual Voice-Based Email Security Analysis (Browser Web Speech API — on-device) */}
+                    <div className="space-y-2.5 rounded-2xl border border-[#87A96B]/35 bg-[#DCE5D2]/35 p-3.5 dark:bg-[#87A96B]/12">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#304024] dark:text-[#C5D5B4]">
+                          {voice.canSpeak ? (
+                            <Volume2 className="h-3.5 w-3.5" />
+                          ) : (
+                            <VolumeX className="h-3.5 w-3.5" />
+                          )}
+                          <span>Voice Analysis (On-Device)</span>
+                        </div>
+                        <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          <span>Voice Language:</span>
+                          <select
+                            value={voice.voiceLang}
+                            onChange={(e) => voice.setVoiceLang(e.target.value as VoiceLanguage)}
+                            aria-label="Voice explanation language"
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-semibold text-[var(--text-ink)] focus:border-[#87A96B] focus:outline-none"
+                          >
+                            {VOICE_LANG_OPTIONS.map((opt) => (
+                              <option key={opt.code} value={opt.code}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={!voice.canSpeak}
+                          onClick={() => {
+                            lastVoiceModeRef.current = 'explanation';
+                            voice.play(voiceExplanation, { lang: voice.voiceLang, mode: 'explanation' });
+                          }}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#87A96B] px-3 py-1.5 text-xs font-bold text-[#252A22] transition hover:bg-[#77995b] disabled:opacity-50"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                          <span>Play Voice</span>
+                        </button>
+
+                        {voice.playbackState === 'speaking' && (
+                          <button
+                            type="button"
+                            onClick={voice.pause}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#5A3E2B]/30 bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[#5A3E2B] hover:bg-[var(--bg-cream)] dark:text-[#E2D4C0]"
+                          >
+                            <Pause className="h-3.5 w-3.5" />
+                            <span>Pause</span>
+                          </button>
+                        )}
+
+                        {voice.playbackState === 'paused' && (
+                          <button
+                            type="button"
+                            onClick={voice.resume}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#87A96B]/50 bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[#304024] hover:bg-[var(--bg-cream)] dark:text-[#C5D5B4]"
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            <span>Resume</span>
+                          </button>
+                        )}
+
+                        {(voice.playbackState === 'speaking' || voice.playbackState === 'paused') && (
+                          <button
+                            type="button"
+                            onClick={voice.stop}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#C7473B]/35 bg-[#C7473B]/10 px-3 py-1.5 text-xs font-semibold text-[#B5372C] hover:bg-[#C7473B]/20 dark:text-[#F28D83]"
+                          >
+                            <Square className="h-3.5 w-3.5" />
+                            <span>Stop</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={!voice.canSpeak}
+                          onClick={() => {
+                            const mode = lastVoiceModeRef.current;
+                            const text = mode === 'body' ? fullEmailText : voiceExplanation;
+                            voice.play(text, { lang: voice.voiceLang, mode });
+                          }}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-ink)] hover:bg-[var(--bg-cream)] disabled:opacity-50"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Replay</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={!voice.canSpeak}
+                          onClick={() => {
+                            lastVoiceModeRef.current = 'body';
+                            voice.play(fullEmailText, { lang: voice.voiceLang, mode: 'body' });
+                          }}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#5A3E2B]/30 bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[#5A3E2B] hover:bg-[var(--bg-cream)] disabled:opacity-50 dark:text-[#E2D4C0]"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>Read Full Email</span>
+                        </button>
+                      </div>
+
+                      {!voice.canSpeak && (
+                        <div className="rounded-lg border border-[#D5851F]/40 bg-[#D5851F]/12 p-2 text-[11px] text-[#704006] dark:text-[#F7E7CE]">
+                          Voice playback is not supported in this browser. You can still read the generated explanation below.
+                        </div>
+                      )}
+
+                      {voice.voiceNotice && (
+                        <div className="rounded-lg border border-[#D5851F]/40 bg-[#D5851F]/12 p-2 text-[11px] text-[#704006] dark:text-[#F7E7CE]">
+                          {voice.voiceNotice}
+                        </div>
+                      )}
+
+                      <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 p-2.5 text-xs leading-relaxed text-[var(--text-ink)]">
+                        {voiceExplanation}
+                      </p>
+                      <p className="text-[10px] text-[var(--text-muted)]">
+                        Generated locally using your browser&apos;s Web Speech API — email text is never sent to any external speech service.
+                        {voice.playbackState === 'speaking' && voice.activeMode === 'body'
+                          ? ' Reading full email...'
+                          : voice.playbackState === 'speaking'
+                            ? ' Speaking security explanation...'
+                            : voice.playbackState === 'paused'
+                              ? ' Playback paused.'
+                              : ''}
+                      </p>
                     </div>
 
                     {/* Non-persistent browser ONNX fallback preview for pending/unavailable emails */}

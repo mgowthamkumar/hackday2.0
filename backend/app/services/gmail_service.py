@@ -1245,8 +1245,116 @@ class GmailService:
             http_err_code = str(getattr(exc, "code", None) or http_err_name)[:80]
             logger.warning("Cloud AI analysis unavailable for Gmail message (%s).", http_err_code)
 
-        # Tier 2a: Full LocalRiskAdapter only when no external AI_SERVICE_URL is configured (dev machines with sklearn)
-        if not self._settings.ai_service_url:
+        # Tier 2a: Reuse verified on-disk Scikit-learn bundle (backend/models/sms_classifier_bundle.joblib,
+        # SHA-256 checked, CPU-only, ZERO torch/sentence_transformers) even when external AI_SERVICE_URL
+        # points to a 404/misconfigured host or is temporarily unreachable.
+        sklearn_err_code: Optional[str] = None
+        try:
+            from backend.services.classifier_service import get_classifier_service
+
+            clf_svc = get_classifier_service()
+            sk_pred = clf_svc.predict_message(text)
+            sk_cat = str(sk_pred.get("predicted_category") or "").strip().lower()
+            sk_conf = max(0.0, min(1.0, float(sk_pred.get("confidence") or 0.0)))
+            sk_ver = str(sk_pred.get("model_version") or "v1.0.0-sklearn")[:32]
+            merged_links = list(dict.fromkeys([*clf_res.suspicious_links, *url_links]))[:20]
+            merged_reasons = list(dict.fromkeys([*clf_res.detection_reasons, *url_reasons]))[:25]
+
+            sk_risk = 0
+            if sk_cat in {"phishing", "scam"}:
+                sk_risk = max(72, int(round(65 + 30 * sk_conf)))
+                if f"LoanShield classifier flagged potential {sk_cat} patterns ({int(round(sk_conf * 100))}% confidence)." not in merged_reasons:
+                    merged_reasons.insert(
+                        0,
+                        f"LoanShield classifier flagged potential {sk_cat} patterns ({int(round(sk_conf * 100))}% confidence).",
+                    )
+            elif sk_cat == "spam":
+                sk_risk = max(50, int(round(45 + 15 * sk_conf)))
+                if f"LoanShield classifier flagged spam indicators ({int(round(sk_conf * 100))}% confidence)." not in merged_reasons:
+                    merged_reasons.insert(
+                        0,
+                        f"LoanShield classifier flagged spam indicators ({int(round(sk_conf * 100))}% confidence).",
+                    )
+            else:
+                sk_risk = min(18, int(round((1.0 - sk_conf) * 20)))
+
+            # Never downgrade decisive Gmail contextual threats or risky URL scores.
+            fused_score = max(clf_res.risk_score, url_score, sk_risk)
+            primary_cat = clf_res.primary_category
+            subcat = clf_res.subcategory
+            if (sk_cat in {"phishing", "scam"} and sk_conf >= 0.60) or url_score >= 70:
+                if primary_cat != "suspicious_fraud":
+                    primary_cat = "suspicious_fraud"
+                    subcat = "phishing" if sk_cat == "phishing" or url_score >= 70 else "advance_fee"
+            elif sk_cat == "spam" and sk_conf >= 0.60 and primary_cat not in {"suspicious_fraud", "spam_unwanted"}:
+                primary_cat = "spam_unwanted"
+                subcat = "bulk_spam"
+
+            sec_cls = score_to_security_band(fused_score)
+            if primary_cat == "suspicious_fraud" or clf_res.decisive_threat or fused_score >= 61:
+                legacy_cls_sk: GmailClassification = "HIGH_RISK"
+            elif primary_cat == "spam_unwanted" or sk_cat == "spam":
+                legacy_cls_sk = "SPAM" if fused_score < 61 else "HIGH_RISK"
+            elif fused_score >= 41 or merged_links or clf_res.suspicious_sender:
+                legacy_cls_sk = "SUSPICIOUS"
+            else:
+                legacy_cls_sk = "SAFE"
+
+            fused_conf = round(max(clf_res.ai_confidence, sk_conf), 3)
+            cat_label = CATEGORY_BY_KEY.get(primary_cat).label if primary_cat in CATEGORY_BY_KEY else primary_cat
+            is_endpoint_missing = http_err_code == "ai_service_endpoint_missing"
+            return {
+                "classification": legacy_cls_sk,
+                "risk_score": fused_score,
+                "analysis_status": "partial",
+                "detection_reasons": merged_reasons[:25],
+                "suspicious_links": merged_links,
+                "suspicious_sender": clf_res.suspicious_sender,
+                "explanation_summary": (
+                    f"Classified as {cat_label} ({subcat.replace('_', ' ')}) · "
+                    f"{sec_cls.replace('_', ' ').title()} ({fused_score}/100, "
+                    f"{int(round(fused_conf * 100))}% confidence) via LoanShield ML bundle + URL engine."
+                ),
+                "recommended_actions": (
+                    _default_actions(legacy_cls_sk)
+                    if legacy_cls_sk != clf_res.legacy_classification
+                    else clf_res.recommended_actions
+                ),
+                "model_version": f"{sk_ver}+{clf_res.model_version}"[:64],
+                "ai_failure_reason": (
+                    "External cloud AI endpoint unavailable (HTTP 404); analyzed using verified local ML model (v1.0.0-sklearn) & URL engine."
+                    if is_endpoint_missing
+                    else f"External cloud AI temporarily unavailable ({http_err_name}); analyzed using verified local ML model (v1.0.0-sklearn) & URL engine."
+                ),
+                "primary_category": primary_cat,
+                "subcategory": subcat,
+                "security_classification": sec_cls,
+                "ai_confidence": fused_conf,
+                "dataset_match_info": clf_res.dataset_match_info,
+                "extracted_urls": clf_res.extracted_urls,
+                "auth_results": clf_res.auth_results,
+                "needs_review": False if (clf_res.decisive_threat or sk_conf >= 0.65) else clf_res.needs_review,
+                "dataset_version": clf_res.dataset_version,
+                "analysis_attempts": 0 if is_endpoint_missing else previous_attempts,
+                "next_retry_at": None,
+                "last_error_code": http_err_code,
+            }
+        except ImportError:
+            sklearn_err_code = "missing_sklearn_dependency"
+        except Exception as exc:
+            err_cls = type(exc).__name__
+            if err_cls == "ClassifierArtifactIntegrityError":
+                sklearn_err_code = "sms_bundle_checksum_mismatch"
+                logger.error("Local SMS classifier bundle failed SHA-256 verification.")
+            elif err_cls == "ClassifierModelUnavailableError":
+                sklearn_err_code = "sms_bundle_missing"
+                logger.warning("Local SMS classifier bundle unavailable or unreadable.")
+            else:
+                sklearn_err_code = err_cls[:80]
+                logger.warning("Local SMS classifier fallback failed (%s).", sklearn_err_code)
+
+        # Tier 2b: Full LocalRiskAdapter only when no external AI_SERVICE_URL is configured
+        if not self._settings.ai_service_url and sklearn_err_code is None:
             try:
                 from backend.app.integrations.local_risk_adapter import LocalRiskAdapter
 
@@ -1296,7 +1404,7 @@ class GmailService:
             except Exception as exc:
                 logger.warning("LocalRiskAdapter unavailable for Gmail message (%s).", type(exc).__name__)
 
-        # Tier 2b: Lightweight pure-Python dual-axis fallback (GmailClassifier + url_security_service).
+        # Tier 2c: Lightweight pure-Python dual-axis fallback (GmailClassifier + url_security_service).
         # Gives immediate real risk scores & 16-category classification for clear emails even when
         # the external cloud AI server is 404/misconfigured or temporarily unreachable — while NEVER
         # guessing Safe on vague low-confidence emails!
