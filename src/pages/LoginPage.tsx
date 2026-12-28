@@ -20,7 +20,6 @@ import {
   getEmailOtpSendQuota,
   recordEmailOtpSend,
   syncEmailOtpLimitReached,
-  warmUpAuthBackend,
 } from '../integrations/authIntegration';
 
 const OTP_MIN_LENGTH = 6;
@@ -90,11 +89,7 @@ export const LoginPage: React.FC = () => {
     }
   }, [authUnavailable, configError]);
 
-  useEffect(() => {
-    if (backendConfigured) {
-      warmUpAuthBackend();
-    }
-  }, [backendConfigured]);
+  // Do not wake Render on login page mount; keep Google Sign-In independent of backend cold starts.
 
   useEffect(() => {
     if (resendTimer <= 0) return;

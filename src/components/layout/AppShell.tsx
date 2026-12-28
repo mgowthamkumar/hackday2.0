@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   History,
   Home,
   Link2,
+  Loader2,
   Lock,
   MessageSquare,
   Moon,
@@ -20,6 +21,12 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useOnnxStatus } from '../../hooks/useOnnxStatus';
 import { useAppStore } from '../../stores/appStore';
 import { UILanguage } from '../../types/analysis';
+import { getIntegrationConfig } from '../../integrations/apiClient';
+import {
+  probeBackendHealthOnce,
+  subscribeBackendStatus,
+  type BackendStatusSnapshot,
+} from '../../integrations/backendStatus';
 
 const LANG_OPTIONS: { code: UILanguage; label: string }[] = [
   { code: 'en', label: 'English' },
@@ -34,6 +41,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { theme, setTheme } = useAppStore();
   const location = useLocation();
   const navigate = useNavigate();
+  const [backendStatus, setBackendStatus] = useState<BackendStatusSnapshot>({
+    status: 'unknown',
+    attempt: 0,
+    lastUpdatedAt: 0,
+    lastError: null,
+  });
+
+  useEffect(() => subscribeBackendStatus(setBackendStatus), []);
+
+  const handleRetryBackend = () => {
+    try {
+      const cfg = getIntegrationConfig();
+      if (cfg.coreApiUrl) {
+        void probeBackendHealthOnce(cfg.coreApiUrl);
+      }
+    } catch {
+      // ignore invalid config
+    }
+  };
 
   const isHome = location.pathname === '/' || location.pathname === '/index.html';
 
@@ -254,6 +280,38 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     className="shrink-0 rounded-lg bg-[#5A3E2B] px-2.5 py-1 font-semibold text-[#F8F6EF]"
                   >
                     {t.app.retryModel}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Subtle Reactive Backend Cold-Start Banner (shown only when a backend call is waking/down) */}
+          {isOnline && (backendStatus.status === 'waking' || backendStatus.status === 'unavailable') && (
+            <div
+              role="status"
+              className="border-b border-[#D5851F]/35 bg-[#D5851F]/12 px-4 py-2.5 text-xs text-[#704006] dark:bg-[#D5851F]/20 dark:text-[#F7E7CE] md:px-8"
+            >
+              <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  {backendStatus.status === 'waking' ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#D5851F]" />
+                  ) : (
+                    <WifiOff className="h-4 w-4 shrink-0 text-[#D5851F]" />
+                  )}
+                  <span>
+                    {backendStatus.status === 'waking'
+                      ? 'Backend service is waking up (Render cold start). Your session is safe — data will load automatically.'
+                      : backendStatus.lastError || 'Backend service is temporarily unavailable. Your session stays active.'}
+                  </span>
+                </div>
+                {backendStatus.status === 'unavailable' && (
+                  <button
+                    type="button"
+                    onClick={handleRetryBackend}
+                    className="shrink-0 rounded-lg bg-[#5A3E2B] px-2.5 py-1 font-semibold text-[#F8F6EF]"
+                  >
+                    Retry
                   </button>
                 )}
               </div>

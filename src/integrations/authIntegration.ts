@@ -384,6 +384,36 @@ export async function startGoogleOAuth(returnRoute: string = '/'): Promise<void>
   // Prefer the backend-driven server-side OAuth PKCE process when VITE_API_BASE_URL is configured
   // (keeps PKCE verifier in a signed HttpOnly server cookie and never redirects back to localhost).
   const cfg = getIntegrationConfig();
+  const callbackOrigin = new URL(frontendCallbackUrl).origin;
+  const directSupabaseReady =
+    Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey) &&
+    typeof window !== 'undefined' &&
+    window.location.origin === callbackOrigin;
+
+  // Prefer direct Supabase Auth PKCE when public client keys are available on the matching
+  // HTTPS origin so Google Sign-In never waits on a sleeping Render backend.
+  if (directSupabaseReady) {
+    clearOAuthViaBackendFlag();
+    const client = getGoogleOAuthClient();
+    const loginHint = import.meta.env.VITE_GOOGLE_LOGIN_HINT?.trim();
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: frontendCallbackUrl,
+        queryParams: {
+          prompt: 'select_account',
+          ...(loginHint ? { login_hint: loginHint } : {}),
+        },
+      },
+    });
+    if (error) {
+      throw new ApiClientError({ code: 'network_error', message: error.message });
+    }
+    return;
+  }
+
+  // Fallback to backend-driven server-side OAuth PKCE when frontend Supabase public keys
+  // are not bundled into the static build (keeps verifier in a signed HttpOnly cookie).
   if (cfg.coreApiUrl) {
     const backendUrl = validateApiBaseUrl(cfg.coreApiUrl);
     try {
@@ -403,8 +433,6 @@ export async function startGoogleOAuth(returnRoute: string = '/'): Promise<void>
     }
   }
 
-  // Fallback direct Supabase PKCE flow if no Core backend URL is configured.
-  const callbackOrigin = new URL(frontendCallbackUrl).origin;
   if (typeof window !== 'undefined' && window.location.origin !== callbackOrigin) {
     window.location.assign(`${frontendCallbackUrl}#/login`);
     return;
@@ -444,55 +472,80 @@ async function exchangeGoogleOAuthCallback(): Promise<SupabaseAuthSession> {
   if (implicitAccessToken) {
     try {
       const cfg = getIntegrationConfig();
+      const expiresInRaw = Number(params.get('expires_in') || '3600');
+      const expiresIn = Number.isFinite(expiresInRaw) && expiresInRaw > 0 ? expiresInRaw : 3600;
       let supaUser: SupabaseAuthUser;
+      let expiresAt = Math.floor(Date.now() / 1000) + expiresIn;
+
       if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+        // Validate directly against Supabase Auth (independent of Render cold starts).
         supaUser = await getSupabaseUser({ accessToken: implicitAccessToken });
-      } else if (cfg.coreApiUrl) {
-        const verified = await verifyCoreSession({
-          authToken: implicitAccessToken,
-          timeoutMs: AUTH_BACKEND_TIMEOUT_MS,
-        });
-        if (!verified.authenticated) {
-          throw new ApiClientError({
-            code: 'auth_expired',
-            status: 401,
-            message: 'Session token could not be verified by the backend.',
-          });
-        }
-        // Display-only claim lookup strictly AFTER backend JWKS verification succeeded.
-        let verifiedEmail: string | null = null;
+      } else {
+        // Do NOT block OAuth navigation waiting on a cold-starting Render backend.
+        // Decode display claims strictly to populate UI metadata & verify non-expired shape;
+        // AuthContext verifies asynchronously via /api/v1/auth/verify, and every protected
+        // backend endpoint strictly enforces full JWKS verification server-side.
+        let jwtSub = '';
+        let jwtEmail: string | null = null;
+        let jwtPhone: string | null = null;
+        let jwtExp: number | null = null;
         try {
           const payloadB64 = implicitAccessToken.split('.')[1];
           if (payloadB64) {
             const norm = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
             const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
-            const parsed = JSON.parse(atob(padded)) as { email?: unknown };
+            const parsed = JSON.parse(atob(padded)) as {
+              sub?: unknown;
+              email?: unknown;
+              phone?: unknown;
+              exp?: unknown;
+            };
+            if (typeof parsed.sub === 'string' && parsed.sub.trim()) {
+              jwtSub = parsed.sub.trim();
+            }
             if (typeof parsed.email === 'string' && parsed.email.includes('@')) {
-              verifiedEmail = parsed.email;
+              jwtEmail = parsed.email;
+            }
+            if (typeof parsed.phone === 'string' && parsed.phone.trim()) {
+              jwtPhone = parsed.phone.trim();
+            }
+            if (typeof parsed.exp === 'number' && Number.isFinite(parsed.exp)) {
+              jwtExp = parsed.exp;
             }
           }
         } catch {
-          verifiedEmail = null;
+          jwtSub = '';
+        }
+        if (!jwtSub) {
+          throw new ApiClientError({
+            code: 'auth_expired',
+            status: 401,
+            message: 'Sign-in returned a malformed session token. Please try again.',
+          });
+        }
+        if (jwtExp && Math.floor(Date.now() / 1000) >= jwtExp) {
+          throw new ApiClientError({
+            code: 'auth_expired',
+            status: 401,
+            message: 'Sign-in session token has already expired. Please try again.',
+          });
+        }
+        if (jwtExp) {
+          expiresAt = jwtExp;
         }
         supaUser = {
-          id: verified.user_id,
-          email: verifiedEmail,
-          phone: verified.phone_number ?? null,
+          id: jwtSub,
+          email: jwtEmail,
+          phone: jwtPhone,
         };
-      } else {
-        throw new ApiClientError({
-          code: 'not_configured',
-          message: 'No authentication backend is configured.',
-        });
       }
-      const expiresInRaw = Number(params.get('expires_in') || '3600');
-      const expiresIn = Number.isFinite(expiresInRaw) && expiresInRaw > 0 ? expiresInRaw : 3600;
+
       const session: SupabaseAuthSession = {
         access_token: implicitAccessToken,
         refresh_token: params.get('refresh_token') || undefined,
         token_type: params.get('token_type') || 'bearer',
         expires_in: expiresIn,
-        expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+        expires_at: expiresAt,
         user: supaUser,
       };
       const callbackReturnTo = params.get('return_to');

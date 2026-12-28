@@ -24,6 +24,11 @@ import {
   getSessionAuthToken,
   validateBackendApiUrl,
 } from '../services/backendRiskClient';
+import {
+  reportBackendOnline,
+  reportBackendUnavailable,
+  reportBackendWaking,
+} from './backendStatus';
 import type {
   ApiErrorEnvelope,
   BackendTarget,
@@ -44,6 +49,29 @@ export const INTEGRATION_STORAGE_KEYS = {
 } as const;
 
 const DEFAULT_TIMEOUT_MS = 20000;
+const COLD_START_RETRY_DELAYS_MS = [2000, 5000] as const;
+
+function isTransientColdStartStatus(status: number): boolean {
+  return status === 502 || status === 503 || status === 504;
+}
+
+function waitWithAbort(ms: number, signal?: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve(true);
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 export class ApiClientError extends Error {
   readonly code: IntegrationErrorCode;
@@ -345,15 +373,8 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
   const requestId = generateRequestId();
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const fetcher = options.fetchImpl ?? fetch;
-
-  const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, timeoutMs);
-  const onExternalAbort = () => controller.abort();
-  options.signal?.addEventListener('abort', onExternalAbort, { once: true });
+  // Retry idempotent GETs automatically during Render cold starts (never mutating POST/DELETE).
+  const maxRetries = method === 'GET' ? COLD_START_RETRY_DELAYS_MS.length : 0;
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -368,49 +389,103 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  try {
-    const res = await fetcher(url, {
-      method,
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      signal: controller.signal,
-    });
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    const onExternalAbort = () => controller.abort();
+    options.signal?.addEventListener('abort', onExternalAbort, { once: true });
 
-    const respRequestId = res.headers.get('X-Request-ID') || requestId;
-
-    if (!res.ok) {
-      const envelope = await safeParseErrorBody(res);
-      const retryAfter = parseRetryAfter(res.headers.get('Retry-After'));
-      throw mapStatusToError(res.status, envelope, respRequestId, retryAfter);
-    }
-
-    if (res.status === 204) {
-      return undefined as T;
-    }
-
-    return (await res.json()) as T;
-  } catch (err) {
-    if (err instanceof ApiClientError) throw err;
-    if (timedOut) {
-      throw new ApiClientError({
-        code: 'timeout',
-        requestId,
-        message: `Backend request timed out after ${timeoutMs}ms.`,
+    try {
+      const res = await fetcher(url, {
+        method,
+        headers,
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        signal: controller.signal,
       });
+
+      const respRequestId = res.headers.get('X-Request-ID') || requestId;
+
+      if (!res.ok) {
+        if (options.target === 'core' && isTransientColdStartStatus(res.status)) {
+          if (attempt < maxRetries) {
+            reportBackendWaking(attempt + 1, `HTTP ${res.status}`);
+            const keepGoing = await waitWithAbort(COLD_START_RETRY_DELAYS_MS[attempt], options.signal);
+            if (!keepGoing) {
+              throw new ApiClientError({
+                code: 'network_error',
+                requestId: respRequestId,
+                message: 'Request cancelled.',
+              });
+            }
+            continue;
+          }
+          reportBackendUnavailable(`Backend returned HTTP ${res.status}.`);
+        }
+        const envelope = await safeParseErrorBody(res);
+        const retryAfter = parseRetryAfter(res.headers.get('Retry-After'));
+        throw mapStatusToError(res.status, envelope, respRequestId, retryAfter);
+      }
+
+      if (options.target === 'core') {
+        reportBackendOnline();
+      }
+
+      if (res.status === 204) {
+        return undefined as T;
+      }
+
+      return (await res.json()) as T;
+    } catch (err) {
+      if (err instanceof ApiClientError) throw err;
+      if (options.signal?.aborted) {
+        const abortErr = new Error('Request cancelled.');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      if (options.target === 'core' && attempt < maxRetries) {
+        reportBackendWaking(attempt + 1, timedOut ? 'timeout' : 'network_error');
+        const keepGoing = await waitWithAbort(COLD_START_RETRY_DELAYS_MS[attempt], options.signal);
+        if (!keepGoing) {
+          const abortErr = new Error('Request cancelled.');
+          abortErr.name = 'AbortError';
+          throw abortErr;
+        }
+        continue;
+      }
+      if (options.target === 'core') {
+        reportBackendUnavailable(timedOut ? 'Backend startup timed out.' : 'Unable to reach backend.');
+      }
+      if (timedOut) {
+        throw new ApiClientError({
+          code: 'timeout',
+          requestId,
+          message: `Backend request timed out after ${timeoutMs}ms.`,
+        });
+      }
+      const configurationHint =
+        options.target === 'core'
+          ? 'Set the Core FastAPI URL to your Render backend, not the Vercel frontend, in Settings → Advanced.'
+          : 'Check the optional Risk Engine URL in Settings → Advanced.';
+      throw new ApiClientError({
+        code: 'network_error',
+        requestId,
+        message: `Unable to reach the LoanShield AI backend service (${baseUrl}). ${configurationHint} Also verify Render CORS_ORIGINS and network connectivity.`,
+      });
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onExternalAbort);
     }
-    const configurationHint =
-      options.target === 'core'
-        ? 'Set the Core FastAPI URL to your Render backend, not the Vercel frontend, in Settings → Advanced.'
-        : 'Check the optional Risk Engine URL in Settings → Advanced.';
-    throw new ApiClientError({
-      code: 'network_error',
-      requestId,
-      message: `Unable to reach the LoanShield AI backend service (${baseUrl}). ${configurationHint} Also verify Render CORS_ORIGINS and network connectivity.`,
-    });
-  } finally {
-    clearTimeout(timer);
-    options.signal?.removeEventListener('abort', onExternalAbort);
   }
+
+  throw new ApiClientError({
+    code: 'network_error',
+    requestId,
+    message: `Unable to reach the LoanShield AI backend service (${baseUrl}).`,
+  });
 }
 
 export interface ApiProbeOptions {

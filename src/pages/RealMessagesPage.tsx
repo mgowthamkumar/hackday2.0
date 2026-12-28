@@ -27,6 +27,7 @@ import {
 } from '../components/realMessages/RealMessagesPanels';
 import { GmailInboxPanel } from '../components/realMessages/GmailInboxPanel';
 import { ApiClientError } from '../integrations/apiClient';
+import { subscribeBackendStatus, type BackendAvailability } from '../integrations/backendStatus';
 import {
   deleteRealMessage,
   getRealMessageDetail,
@@ -115,6 +116,7 @@ export const RealMessagesPage: React.FC = () => {
   const listAbortRef = useRef<AbortController | null>(null);
   const sideAbortRef = useRef<AbortController | null>(null);
   const detailAbortRef = useRef<AbortController | null>(null);
+  const prevBackendStateRef = useRef<BackendAvailability>('unknown');
 
   // Debounce search input to prevent duplicate requests on rapid typing
   useEffect(() => {
@@ -219,6 +221,18 @@ export const RealMessagesPage: React.FC = () => {
     if (!hasToken) return;
     fetchSidePanels();
   }, [hasToken, fetchSidePanels]);
+
+  // Automatically resume pending Real Messages loads once a waking Render backend comes online.
+  useEffect(() => {
+    return subscribeBackendStatus((snap) => {
+      const prev = prevBackendStateRef.current;
+      prevBackendStateRef.current = snap.status;
+      if (hasToken && snap.status === 'online' && (prev === 'waking' || prev === 'unavailable')) {
+        fetchMessages();
+        fetchSidePanels();
+      }
+    });
+  }, [fetchMessages, fetchSidePanels, hasToken]);
 
   const handleRefreshAll = () => {
     fetchMessages();

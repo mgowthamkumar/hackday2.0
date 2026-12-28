@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Optional
 from urllib.parse import urlparse
 
@@ -103,9 +104,12 @@ class RedisConnectionManager:
         if self._client is None:
             return False
         try:
-            pong = await self._client.ping()
+            pong = await asyncio.wait_for(
+                self._client.ping(),
+                timeout=max(1.0, float(self._settings.redis_socket_timeout)),
+            )
             return bool(pong)
-        except (RedisError, OSError, TimeoutError) as exc:
+        except (RedisError, OSError, TimeoutError, asyncio.TimeoutError) as exc:
             logger.warning("Redis PING failed: %s", type(exc).__name__)
             return False
 

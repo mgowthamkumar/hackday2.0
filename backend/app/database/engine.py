@@ -11,6 +11,7 @@ Supabase PostgreSQL remains the sole primary database. This manager:
 
 from __future__ import annotations
 
+import asyncio
 import ssl
 from typing import Any, Optional
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
@@ -197,9 +198,10 @@ class DatabaseManager:
         if self._engine is None:
             return False
         try:
-            async with self._engine.connect() as conn:
-                result = await conn.execute(text("SELECT 1"))
-                return result.scalar() == 1
+            async with asyncio.timeout(max(1.0, float(self._settings.db_connect_timeout))):
+                async with self._engine.connect() as conn:
+                    result = await conn.execute(text("SELECT 1"))
+                    return result.scalar() == 1
         except Exception as exc:
             logger.warning("PostgreSQL health probe failed: %s", type(exc).__name__)
             return False

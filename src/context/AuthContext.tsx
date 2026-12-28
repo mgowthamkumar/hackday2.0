@@ -139,6 +139,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               email: typeof session.user.email === 'string' ? session.user.email : null,
               phone: typeof session.user.phone === 'string' ? session.user.phone : null,
             });
+            // If Supabase public keys aren't bundled, verify asynchronously in the background
+            // WITHOUT blocking dashboard navigation. Only genuine 401 clears the session.
+            if (!safeConfig.supabaseConfigured && safeConfig.backendConfigured) {
+              void verifyCoreSession({ authToken: session.access_token })
+                .then((verified) => {
+                  if (cancelled) return;
+                  if (!verified.authenticated) {
+                    clearLocalAuthSession();
+                    setAccessToken(null);
+                    setUser(null);
+                    return;
+                  }
+                  setUser((prev) => ({
+                    id: verified.user_id,
+                    email: prev?.email ?? null,
+                    phone: verified.phone_number ?? prev?.phone ?? null,
+                  }));
+                })
+                .catch((err) => {
+                  if (cancelled) return;
+                  if (err instanceof ApiClientError && err.code === 'auth_expired') {
+                    clearLocalAuthSession();
+                    setAccessToken(null);
+                    setUser(null);
+                  }
+                  // Keep session intact on temporary cold-start timeouts / 502 / 503 / network errors.
+                });
+            }
           }
           return;
         } catch (err) {
@@ -230,31 +258,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             return;
           }
-          try {
-            const verified = await verifyCoreSession({ authToken: activeToken });
-            if (!verified.authenticated) {
-              throw new ApiClientError({
-                code: 'auth_expired',
-                status: 401,
-                message: 'Session expired.',
-              });
-            }
-            resolvedUser = {
-              id: verified.user_id,
-              email: resolvedUser?.email ?? null,
-              phone: verified.phone_number ?? resolvedUser?.phone ?? null,
-            };
-          } catch (err) {
-            if (err instanceof ApiClientError && err.code === 'auth_expired') {
-              clearLocalAuthSession();
-              if (!cancelled) {
+          // Do NOT block dashboard/page navigation waiting for a cold-starting Render backend.
+          // Preserve the unexpired session immediately and verify asynchronously in the background.
+          if (!cancelled) {
+            setAccessToken(activeToken);
+            setUser(resolvedUser);
+            setIsRestoring(false);
+          }
+          void verifyCoreSession({ authToken: activeToken })
+            .then((verified) => {
+              if (cancelled) return;
+              if (!verified.authenticated) {
+                clearLocalAuthSession();
                 setAccessToken(null);
                 setUser(null);
-                setIsRestoring(false);
+                return;
               }
-              return;
-            }
-          }
+              setUser((prev) => ({
+                id: verified.user_id,
+                email: prev?.email ?? null,
+                phone: verified.phone_number ?? prev?.phone ?? null,
+              }));
+            })
+            .catch((err) => {
+              if (cancelled) return;
+              if (err instanceof ApiClientError && err.code === 'auth_expired') {
+                clearLocalAuthSession();
+                setAccessToken(null);
+                setUser(null);
+              }
+              // Temporary backend unavailability/timeout MUST NOT log the user out.
+            });
+          return;
         } else if (meta?.expires_at && isSessionExpired(meta.expires_at, 0)) {
           clearLocalAuthSession();
           if (!cancelled) {

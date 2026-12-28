@@ -9,6 +9,7 @@ Production (Render):
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Optional
 
@@ -60,15 +61,51 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
         app_instance.state.db_manager = db_manager
         app_instance.state.redis_manager = redis_manager
         app_instance.state.job_queue = job_queue
-        await db_manager.initialize()
-        await redis_manager.initialize()
-        await job_queue.initialize()
+
+        async def _init_with_timeout(name: str, coro, timeout_s: float) -> bool:
+            try:
+                return bool(await asyncio.wait_for(coro, timeout=timeout_s))
+            except asyncio.TimeoutError:
+                logger.warning("Startup initialization for %s timed out after %.1fs (continuing degraded).", name, timeout_s)
+                return False
+            except Exception as exc:
+                logger.warning("Startup initialization for %s failed (%s); continuing degraded.", name, type(exc).__name__)
+                return False
+
+        # Initialize pool, Redis, and ARQ concurrently with bounded timeouts so Render
+        # cold starts do not stack sequential connection delays before serving requests.
+        db_ok, redis_ok, queue_ok = await asyncio.gather(
+            _init_with_timeout(
+                "postgresql",
+                db_manager.initialize(),
+                min(max(float(active_settings.db_connect_timeout), 3.0), 10.0),
+            ),
+            _init_with_timeout(
+                "redis",
+                redis_manager.initialize(),
+                min(max(float(active_settings.redis_connect_timeout), 2.0), 6.0),
+            ),
+            _init_with_timeout(
+                "job_queue",
+                job_queue.initialize(),
+                min(max(float(active_settings.redis_connect_timeout), 2.0), 6.0),
+            ),
+        )
+        logger.info(
+            "Startup checks complete (postgresql=%s, redis=%s, job_queue=%s).",
+            "ok" if db_ok else "degraded_or_unconfigured",
+            "ok" if redis_ok else "degraded_or_disabled",
+            "ok" if queue_ok else "degraded_or_disabled",
+        )
         try:
             yield
         finally:
-            await job_queue.close()
-            await redis_manager.close()
-            await db_manager.close()
+            await asyncio.gather(
+                job_queue.close(),
+                redis_manager.close(),
+                db_manager.close(),
+                return_exceptions=True,
+            )
             logger.info("Shutting down %s cleanly.", active_settings.app_name)
 
     show_docs = (not active_settings.is_production) or active_settings.enable_api_docs
@@ -144,19 +181,31 @@ def create_app(settings: Optional[AppSettings] = None) -> FastAPI:
         job_queue: JobQueueService = Depends(get_job_queue_service),
     ) -> JSONResponse:
         """Actual dependency readiness probe for Supabase, PostgreSQL, Redis, Queue & AI."""
+        async def _probe(name: str, coro, timeout_s: float = 5.0) -> dict:
+            try:
+                return await asyncio.wait_for(coro, timeout=timeout_s)
+            except asyncio.TimeoutError:
+                logger.warning("Readiness probe for %s timed out after %.1fs.", name, timeout_s)
+                return {"status": "unavailable"}
+            except Exception as exc:
+                logger.warning("Readiness probe for %s failed (%s).", name, type(exc).__name__)
+                return {"status": "unavailable"}
+
         supa_cfg = try_build_supabase_settings(cfg)
         if supa_cfg is None:
-            supa_status = {
-                "status": "unconfigured",
-                "detail": "SUPABASE_URL or SUPABASE_ANON_KEY is missing.",
-            }
+            supa_coro = asyncio.sleep(0, result={"status": "unconfigured"})
         else:
-            supa_status = await probe_supabase_health(supa_cfg)
+            supa_coro = probe_supabase_health(supa_cfg)
 
-        pg_status = await db_manager.health_check()
-        redis_status = await redis_manager.health_check()
-        queue_status = await job_queue.health_check()
-        ai_status = await ai_client.health_check()
+        # Probe all dependencies concurrently with strict timeouts so /health/ready
+        # responds promptly and never initializes heavy AI models in-process.
+        supa_status, pg_status, redis_status, queue_status, ai_status = await asyncio.gather(
+            _probe("supabase_auth", supa_coro, 5.0),
+            _probe("postgresql", db_manager.health_check(), 5.0),
+            _probe("redis", redis_manager.health_check(), 4.0),
+            _probe("job_queue", job_queue.health_check(), 4.0),
+            _probe("ai_service", ai_client.health_check(), 5.0),
+        )
 
         supa_ok = supa_status.get("status") == "healthy"
         pg_ok = pg_status.get("status") in {"healthy", "unconfigured"}

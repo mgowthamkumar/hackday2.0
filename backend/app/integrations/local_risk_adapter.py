@@ -15,18 +15,14 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from backend.app.core.exceptions import AIServiceUnavailableError
 from backend.app.integrations.ai_client import AnalysisResult
-from backend.services.ai_explainability_service import (
-    AiExplainabilityService,
-    get_ai_explainability_service,
-)
-from backend.services.ai_risk_engine import (
-    AiRiskEngine,
-    get_ai_risk_engine,
-)
+
+if TYPE_CHECKING:
+    from backend.services.ai_explainability_service import AiExplainabilityService
+    from backend.services.ai_risk_engine import AiRiskEngine
 
 logger = logging.getLogger("loanshield.api.local_risk_adapter")
 
@@ -66,8 +62,8 @@ class LocalRiskAdapter:
     def __init__(
         self,
         *,
-        risk_engine: Optional[AiRiskEngine] = None,
-        explainability_service: Optional[AiExplainabilityService] = None,
+        risk_engine: Optional["AiRiskEngine"] = None,
+        explainability_service: Optional["AiExplainabilityService"] = None,
         include_semantic_search: bool = False,
     ) -> None:
         self._risk_engine = risk_engine
@@ -75,14 +71,18 @@ class LocalRiskAdapter:
         self._include_semantic_search = include_semantic_search
 
     def _get_engine(self) -> AiRiskEngine:
-        return self._risk_engine if self._risk_engine is not None else get_ai_risk_engine()
+        if self._risk_engine is not None:
+            return self._risk_engine
+        from backend.services.ai_risk_engine import get_ai_risk_engine
+
+        return get_ai_risk_engine()
 
     def _get_explainer(self) -> AiExplainabilityService:
-        return (
-            self._explainability_service
-            if self._explainability_service is not None
-            else get_ai_explainability_service()
-        )
+        if self._explainability_service is not None:
+            return self._explainability_service
+        from backend.services.ai_explainability_service import get_ai_explainability_service
+
+        return get_ai_explainability_service()
 
     def assess_real_message(
         self,

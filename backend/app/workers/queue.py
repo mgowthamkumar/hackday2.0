@@ -8,6 +8,7 @@ Strict honesty guarantee:
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Optional
 from urllib.parse import urlparse
 
@@ -69,7 +70,10 @@ class JobQueueService:
             return False
         safe_url = sanitize_redis_url_for_log(self._settings.redis_url)
         try:
-            self._pool = await create_pool(build_arq_redis_settings(self._settings))
+            self._pool = await asyncio.wait_for(
+                create_pool(build_arq_redis_settings(self._settings)),
+                timeout=max(2.0, float(self._settings.redis_connect_timeout)),
+            )
             logger.info("ARQ job queue connected (%s).", safe_url)
             return True
         except Exception as exc:
@@ -126,7 +130,10 @@ class JobQueueService:
         if self._pool is None:
             return {"status": "unavailable", "enabled": True, "detail": "ARQ pool not connected."}
         try:
-            pong = await self._pool.ping()
+            pong = await asyncio.wait_for(
+                self._pool.ping(),
+                timeout=max(1.0, float(self._settings.redis_socket_timeout)),
+            )
             return {"status": "healthy" if pong else "unavailable", "enabled": True}
         except Exception as exc:
             return {"status": "unavailable", "enabled": True, "detail": type(exc).__name__}
