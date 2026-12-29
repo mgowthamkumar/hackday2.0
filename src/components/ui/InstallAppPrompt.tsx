@@ -62,7 +62,7 @@ const InstallInstructionsModal: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-labelledby="loanshield-install-steps-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
     >
       <div
         className="fixed inset-0 bg-[#252A22]/55 backdrop-blur-sm"
@@ -225,7 +225,7 @@ export const InstallAppPrompt: React.FC = () => {
       {visible && supportedAndroid && (
         <aside
           aria-label="Install LoanShield AI Android app"
-          className="fixed bottom-20 left-3 right-3 z-40 mx-auto max-w-md md:bottom-5 md:left-auto md:right-5 md:mx-0 md:w-96"
+          className="fixed bottom-24 left-3 right-3 z-50 mx-auto max-w-md md:bottom-5 md:left-auto md:right-5 md:mx-0 md:w-96"
         >
           <div className="app-card flex flex-col gap-3 border border-[#87A96B]/45 bg-[var(--bg-surface)] p-4 shadow-xl">
             <div className="flex items-start gap-3">

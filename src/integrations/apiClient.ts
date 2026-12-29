@@ -25,6 +25,7 @@ import {
   validateBackendApiUrl,
 } from '../services/backendRiskClient';
 import {
+  probeBackendHealthOnce,
   reportBackendOnline,
   reportBackendUnavailable,
   reportBackendWaking,
@@ -48,8 +49,8 @@ export const INTEGRATION_STORAGE_KEYS = {
   DEVICE_INSTALL_ID: 'loanshield_device_install_id',
 } as const;
 
-const DEFAULT_TIMEOUT_MS = 20000;
-const COLD_START_RETRY_DELAYS_MS = [2000, 5000] as const;
+const DEFAULT_TIMEOUT_MS = 30000;
+const COLD_START_RETRY_DELAYS_MS = [2000, 5000, 8000] as const;
 
 function isTransientColdStartStatus(status: number): boolean {
   return status === 502 || status === 503 || status === 504;
@@ -150,8 +151,23 @@ export function assertNotPrivilegedSupabaseKey(key: string): void {
 }
 
 export function getIntegrationConfig(): IntegrationConfig {
-  const coreFromStorage = safeReadLocalStorage(INTEGRATION_STORAGE_KEYS.CORE_API_URL);
-  const coreApiUrl = coreFromStorage || readEnvString('VITE_API_BASE_URL');
+  const envCoreUrl = readEnvString('VITE_API_BASE_URL').replace(/\/+$/, '');
+  let coreFromStorage = safeReadLocalStorage(INTEGRATION_STORAGE_KEYS.CORE_API_URL).replace(/\/+$/, '');
+  // Guard against accidentally persisting the frontend website origin (e.g. Vercel / GitHub Pages)
+  // as the Core FastAPI URL, which overrides VITE_API_BASE_URL and breaks Real Messages.
+  if (coreFromStorage && typeof window !== 'undefined' && window.location?.origin) {
+    try {
+      const storedOrigin = new URL(coreFromStorage).origin;
+      const envOrigin = envCoreUrl ? new URL(envCoreUrl).origin : '';
+      if (storedOrigin === window.location.origin && envOrigin && envOrigin !== window.location.origin) {
+        safeWriteLocalStorage(INTEGRATION_STORAGE_KEYS.CORE_API_URL, '');
+        coreFromStorage = '';
+      }
+    } catch {
+      // ignore malformed override URL so validation handles it explicitly
+    }
+  }
+  const coreApiUrl = coreFromStorage || envCoreUrl;
   const aiApiUrl = getConfiguredBackendUrl() || coreApiUrl;
   const supabaseUrl = readEnvString('VITE_SUPABASE_URL');
   const supabaseAnonKey =
@@ -458,6 +474,11 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
       }
       if (options.target === 'core') {
         reportBackendUnavailable(timedOut ? 'Backend startup timed out.' : 'Unable to reach backend.');
+        // Trigger a single-flight GET /health probe so transient blips or cold starts
+        // recover automatically and clear the banner once the backend is confirmed reachable.
+        if (options.path !== '/health' && options.path !== '/health/ready') {
+          void probeBackendHealthOnce(baseUrl, fetcher);
+        }
       }
       if (timedOut) {
         throw new ApiClientError({

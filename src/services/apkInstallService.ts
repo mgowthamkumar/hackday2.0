@@ -49,7 +49,8 @@ export function isRunningInsideNativeApp(): boolean {
 export function detectDevicePlatform(
   userAgent?: string,
   maxTouchPoints?: number,
-  uaDataPlatform?: string
+  uaDataPlatform?: string,
+  uaDataMobile?: boolean
 ): DevicePlatform {
   if (userAgent === undefined && isRunningInsideNativeApp()) {
     return 'native-app';
@@ -60,15 +61,20 @@ export function detectDevicePlatform(
   const ua = userAgent ?? navigator.userAgent ?? '';
   const touch = maxTouchPoints ?? navigator.maxTouchPoints ?? 0;
   const navWithUaData = (typeof navigator !== 'undefined'
-    ? (navigator as Navigator & { userAgentData?: { platform?: string } })
+    ? (navigator as Navigator & { userAgentData?: { platform?: string; mobile?: boolean } })
     : undefined);
   const platformHint = uaDataPlatform ?? navWithUaData?.userAgentData?.platform ?? '';
+  const mobileHint = uaDataMobile ?? navWithUaData?.userAgentData?.mobile ?? false;
 
   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
   // iPadOS 13+ desktop mode reports Macintosh with multi-touch points
   if (/macintosh/i.test(ua) && touch > 1) return 'ios';
 
-  if (platformHint.toLowerCase() === 'android' || /android/i.test(ua)) {
+  if (
+    platformHint.toLowerCase() === 'android' ||
+    /android/i.test(ua) ||
+    (mobileHint && /linux/i.test(ua))
+  ) {
     return 'android';
   }
   return 'desktop';
