@@ -16,6 +16,7 @@ import {
 } from './services/androidShareBridge';
 import { AppShell } from './components/layout/AppShell';
 import { ToastContainer } from './components/ui/ToastContainer';
+import { InstallAppPrompt } from './components/ui/InstallAppPrompt';
 import { HomePage } from './pages/HomePage';
 import { ScannerPage } from './pages/ScannerPage';
 import { ResultsPage } from './pages/ResultsPage';
@@ -183,6 +184,7 @@ export const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </AppShell>
+          <InstallAppPrompt />
           <ToastContainer />
         </HashRouter>
       </OAuthCallbackGate>

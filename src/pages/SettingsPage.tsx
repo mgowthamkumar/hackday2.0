@@ -19,6 +19,7 @@ import { getIntegrationConfig, setCoreApiUrl } from '../integrations/apiClient';
 import { clearAllLocalPreferences } from '../services/storageService';
 import { TextSizeMode, ThemeMode, UILanguage } from '../types/analysis';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { InstallAppSection } from '../components/ui/InstallAppPrompt';
 
 interface BackendEvalStatus {
   kind: 'supporting' | 'core';
@@ -467,6 +468,9 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* ANDROID APP INSTALL (Install later / iOS & Desktop guidance) */}
+      <InstallAppSection />
 
       {/* ADVANCED INFORMATION */}
       <details className="app-card p-5">
