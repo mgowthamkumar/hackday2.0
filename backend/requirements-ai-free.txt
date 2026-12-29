@@ -1,0 +1,17 @@
+# Lightweight requirements for deploying Member 2's AI service (backend.main:app)
+# on Render's FREE 512 MB RAM tier ($0/month).
+#
+# Intentionally omits torch & sentence-transformers (~900 MB+ RAM).
+# Runs: Scikit-learn classifier (sms_classifier_bundle.joblib), URL/phishing security
+# engine, bilingual rule engine, and AI explainability cleanly within 512 MB RAM.
+# BGE embeddings and pgvector semantic search degrade gracefully when absent.
+
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.8.0
+httpx>=0.27.0
+python-dotenv>=1.0.0,<2.0.0
+numpy>=1.26.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
