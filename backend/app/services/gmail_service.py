@@ -261,6 +261,29 @@ def _risk_band_key(score: int) -> str:
     return "81-100"
 
 
+def _format_cloud_ai_failure_note(
+    error_code: str,
+    error_name: str,
+    fallback_label: str,
+    *,
+    sklearn_err_code: Optional[str] = None,
+) -> str:
+    if error_code == "ai_service_endpoint_missing":
+        prefix = "External cloud AI endpoint unavailable (HTTP 404 — /api/v1/ai-risk/analyze not mounted on AI_SERVICE_URL)"
+    elif error_code == "ai_service_auth_failed":
+        prefix = "External cloud AI rejected authentication (HTTP 401/403 — check AI_SERVICE_API_KEY vs AI service JWT secret)"
+    elif error_code == "ai_service_rate_limited":
+        prefix = "External cloud AI rate limit exceeded (HTTP 429)"
+    elif error_code == "ai_service_error":
+        prefix = "External cloud AI returned a server error (HTTP 5xx)"
+    elif error_code in {"AIServiceTimeoutError", "TimeoutError"} or error_name in {"AIServiceTimeoutError", "TimeoutError"}:
+        prefix = "External cloud AI request timed out"
+    else:
+        prefix = f"External cloud AI temporarily unavailable ({error_name})"
+    suffix = f" [local ML bundle skipped: {sklearn_err_code}]" if sklearn_err_code else ""
+    return f"{prefix}; analyzed using {fallback_label}.{suffix}"
+
+
 def _legacy_security_fallback(row: dict[str, Any]) -> str:
     sec = row.get("security_classification")
     if sec:
@@ -1321,10 +1344,10 @@ class GmailService:
                     else clf_res.recommended_actions
                 ),
                 "model_version": f"{sk_ver}+{clf_res.model_version}"[:64],
-                "ai_failure_reason": (
-                    "External cloud AI endpoint unavailable (HTTP 404); analyzed using verified local ML model (v1.0.0-sklearn) & URL engine."
-                    if is_endpoint_missing
-                    else f"External cloud AI temporarily unavailable ({http_err_name}); analyzed using verified local ML model (v1.0.0-sklearn) & URL engine."
+                "ai_failure_reason": _format_cloud_ai_failure_note(
+                    http_err_code,
+                    http_err_name,
+                    f"verified local ML model ({sk_ver}) & URL engine",
                 ),
                 "primary_category": primary_cat,
                 "subcategory": subcat,
@@ -1436,10 +1459,11 @@ class GmailService:
                 f"{sec_cls.replace('_', ' ').title()} ({effective_score}/100, "
                 f"{int(round(clf_res.ai_confidence * 100))}% confidence) via LoanShield local classifier + URL engine."
             )
-            failure_note = (
-                "External cloud AI endpoint unavailable (HTTP 404); analyzed using local 16-category classifier & URL security engine."
-                if is_endpoint_missing
-                else f"External cloud AI temporarily unavailable ({http_err_name}); analyzed using local 16-category classifier & URL security engine."
+            failure_note = _format_cloud_ai_failure_note(
+                http_err_code,
+                http_err_name,
+                "local 16-category classifier & URL security engine",
+                sklearn_err_code=sklearn_err_code,
             )
             return {
                 "classification": legacy_cls,

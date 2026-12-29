@@ -114,13 +114,13 @@ function formatAnalysisStatusLabel(status: GmailAnalysisStatus): { label: string
   switch (status) {
     case 'complete':
       return {
-        label: 'Analyzed',
+        label: 'Analyzed (Cloud AI)',
         tone: 'text-[#384C28] dark:text-[#A8C48E]',
       };
     case 'partial':
       return {
-        label: 'Analyzed (Local AI)',
-        tone: 'text-[#384C28] dark:text-[#BBD3A4]',
+        label: 'Analyzed (Local Fallback)',
+        tone: 'text-[#8F5309] dark:text-[#F1AC4D]',
       };
     case 'analyzing':
       return {
@@ -398,12 +398,12 @@ export const GmailInboxPanel: React.FC<{
           );
           const prog = await getGmailSyncProgress().catch(() => null);
           if (prog) {
-          setProgress(prog);
-          prevSyncStatusRef.current = prog.sync_status;
-          if (prog.sync_status === 'running') {
-            setFetchingAll(true);
+            setProgress(prog);
+            prevSyncStatusRef.current = prog.sync_status;
+            if (prog.sync_status === 'running') {
+              setFetchingAll(true);
+            }
           }
-        }
         } else {
           const summary = `Discovered ${res.total_discovered ?? res.synced_count + res.skipped_count} message(s): saved ${
             res.saved_count ?? res.synced_count
@@ -611,7 +611,14 @@ export const GmailInboxPanel: React.FC<{
         const explanation = buildEmailVoiceExplanation(updated, voice.voiceLang);
         lastVoiceModeRef.current = 'explanation';
         voice.play(explanation, { lang: voice.voiceLang, mode: 'explanation' });
-        pushToast('Email re-analyzed with LoanShield AI.', 'success');
+        if (updated.analysis_status === 'complete') {
+          pushToast('Email re-analyzed using Cloud AI.', 'success');
+        } else {
+          pushToast(
+            updated.ai_failure_reason || 'Email re-analyzed using local fallback engine.',
+            'info'
+          );
+        }
       } else {
         pushToast(
           updated.ai_failure_reason || 'AI analysis is still pending. Voice summary was skipped.',

@@ -18,6 +18,7 @@ NEVER add hardcoded predictions, fake confidence scores, or MiniLM here.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any, Literal, Optional, Protocol
 
@@ -253,17 +254,24 @@ class HttpAIServiceClient:
     def _raise_for_status(self, response: httpx.Response) -> None:
         if response.status_code in {401, 403}:
             raise AIServiceUnavailableError(
-                "AI analysis service rejected authentication credentials.",
+                f"AI analysis service rejected authentication credentials (HTTP {response.status_code}).",
                 code="ai_service_auth_failed",
+            )
+        if response.status_code == 429:
+            retry_after = (response.headers.get("Retry-After") or "").strip()
+            detail = f" (Retry-After: {retry_after}s)" if retry_after.isdigit() else ""
+            raise AIServiceUnavailableError(
+                f"AI analysis service rate limit exceeded (HTTP 429){detail}.",
+                code="ai_service_rate_limited",
             )
         if response.status_code >= 500:
             raise AIServiceUnavailableError(
-                "AI analysis service returned a server error.",
+                f"AI analysis service returned a server error (HTTP {response.status_code}).",
                 code="ai_service_error",
             )
         if response.status_code >= 400:
             raise AIServiceUnavailableError(
-                "AI analysis service rejected the request.",
+                f"AI analysis service rejected the request (HTTP {response.status_code}).",
                 code="ai_service_rejected",
             )
 
@@ -301,62 +309,77 @@ class HttpAIServiceClient:
                 code="ai_service_endpoint_missing",
             )
 
-        try:
-            async with self._client() as client:
-                if explicit_legacy:
+        max_attempts = 2
+        for attempt in range(max_attempts):
+            try:
+                async with self._client() as client:
+                    if explicit_legacy:
+                        response = await client.post(
+                            self._base_url,
+                            json=legacy_payload,
+                            headers=self._headers,
+                        )
+                        if response.status_code >= 500 and attempt + 1 < max_attempts:
+                            await asyncio.sleep(1.0)
+                            continue
+                        self._raise_for_status(response)
+                        return AnalysisResult.model_validate(self._parse_json(response))
+
+                    member2_url = (
+                        self._base_url
+                        if explicit_member2
+                        else f"{self._base_url}{_MEMBER2_ANALYZE_PATH}"
+                    )
                     response = await client.post(
-                        self._base_url,
-                        json=legacy_payload,
+                        member2_url,
+                        json=member2_payload,
                         headers=self._headers,
                     )
+
+                    # Fall back to legacy /analyze contract only when /api/v1/ai-risk/analyze is absent.
+                    if response.status_code == 404 and not explicit_member2:
+                        legacy_url = f"{self._base_url}{_LEGACY_ANALYZE_PATH}"
+                        legacy_res = await client.post(
+                            legacy_url,
+                            json=legacy_payload,
+                            headers=self._headers,
+                        )
+                        if legacy_res.status_code == 404:
+                            _missing_endpoint_until[self._base_url] = (
+                                time.monotonic() + _MISSING_ENDPOINT_TTL_SECONDS
+                            )
+                            raise AIServiceUnavailableError(
+                                "Configured AI_SERVICE_URL does not expose /api/v1/ai-risk/analyze or /analyze (HTTP 404).",
+                                code="ai_service_endpoint_missing",
+                            )
+                        if legacy_res.status_code >= 500 and attempt + 1 < max_attempts:
+                            await asyncio.sleep(1.0)
+                            continue
+                        self._raise_for_status(legacy_res)
+                        return AnalysisResult.model_validate(self._parse_json(legacy_res))
+
+                    if response.status_code >= 500 and attempt + 1 < max_attempts:
+                        await asyncio.sleep(1.0)
+                        continue
                     self._raise_for_status(response)
-                    return AnalysisResult.model_validate(self._parse_json(response))
-
-                member2_url = (
-                    self._base_url
-                    if explicit_member2
-                    else f"{self._base_url}{_MEMBER2_ANALYZE_PATH}"
-                )
-                response = await client.post(
-                    member2_url,
-                    json=member2_payload,
-                    headers=self._headers,
-                )
-
-                # Fall back to legacy /analyze contract only when /api/v1/ai-risk/analyze is absent.
-                if response.status_code == 404 and not explicit_member2:
-                    legacy_url = f"{self._base_url}{_LEGACY_ANALYZE_PATH}"
-                    legacy_res = await client.post(
-                        legacy_url,
-                        json=legacy_payload,
-                        headers=self._headers,
-                    )
-                    if legacy_res.status_code == 404:
-                        _missing_endpoint_until[self._base_url] = (
-                            time.monotonic() + _MISSING_ENDPOINT_TTL_SECONDS
-                        )
-                        raise AIServiceUnavailableError(
-                            "Configured AI_SERVICE_URL does not expose /api/v1/ai-risk/analyze or /analyze (HTTP 404).",
-                            code="ai_service_endpoint_missing",
-                        )
-                    self._raise_for_status(legacy_res)
-                    return AnalysisResult.model_validate(self._parse_json(legacy_res))
-
-                self._raise_for_status(response)
-                _missing_endpoint_until.pop(self._base_url, None)
-                return map_ai_risk_response_to_analysis_result(self._parse_json(response))
-        except httpx.TimeoutException as exc:
-            logger.warning("AI service request timed out.")
-            raise AIServiceTimeoutError("AI analysis request timed out.") from exc
-        except httpx.RequestError as exc:
-            logger.warning("AI service request failed: %s", type(exc).__name__)
-            raise AIServiceUnavailableError("AI analysis service could not be reached.") from exc
-        except PydanticValidationError as exc:
-            logger.warning("AI service returned invalid response schema.")
-            raise AIServiceUnavailableError(
-                "AI analysis service returned an invalid response payload.",
-                code="ai_service_invalid_response",
-            ) from exc
+                    _missing_endpoint_until.pop(self._base_url, None)
+                    return map_ai_risk_response_to_analysis_result(self._parse_json(response))
+            except httpx.TimeoutException as exc:
+                if attempt + 1 < max_attempts:
+                    await asyncio.sleep(1.0)
+                    continue
+                logger.warning("AI service request timed out after retry.")
+                raise AIServiceTimeoutError("AI analysis request timed out.") from exc
+            except httpx.RequestError as exc:
+                logger.warning("AI service request failed: %s", type(exc).__name__)
+                raise AIServiceUnavailableError("AI analysis service could not be reached.") from exc
+            except PydanticValidationError as exc:
+                logger.warning("AI service returned invalid response schema.")
+                raise AIServiceUnavailableError(
+                    "AI analysis service returned an invalid response payload.",
+                    code="ai_service_invalid_response",
+                ) from exc
+        raise AIServiceUnavailableError("AI analysis service could not be reached.")
 
     async def health_check(self) -> dict[str, Any]:
         lower_base = self._base_url.lower()
