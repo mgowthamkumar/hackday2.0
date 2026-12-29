@@ -27,6 +27,7 @@ import {
   subscribeBackendStatus,
   type BackendStatusSnapshot,
 } from '../../integrations/backendStatus';
+import { InstallAppNavButton } from '../ui/InstallAppPrompt';
 
 const LANG_OPTIONS: { code: UILanguage; label: string }[] = [
   { code: 'en', label: 'English' },
@@ -142,6 +143,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </nav>
 
           <div className="border-t border-[var(--border-subtle)] p-4">
+            <InstallAppNavButton variant="sidebar" />
             <div className="rounded-xl bg-[var(--bg-cream)]/75 p-3.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#425831] dark:text-[#A8C48E]">
                 <Lock className="h-4 w-4 shrink-0" />
@@ -221,6 +223,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {!isOnline && <WifiOff className="h-3.5 w-3.5" />}
                   <span>{isOnline ? t.app.onlineBadge : t.app.offlineBadge}</span>
                 </div>
+
+                <InstallAppNavButton variant="header" />
 
                 <button
                   type="button"

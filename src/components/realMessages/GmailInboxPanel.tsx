@@ -281,8 +281,11 @@ export const GmailInboxPanel: React.FC<{
         if (err.code === 'auth_expired' && err.serverErrorCode !== 'gmail_auth_expired') {
           onAuthExpired();
         }
-        if (err.code === 'network_error' || err.code === 'timeout') {
-          return 'Gmail sync is taking longer than expected or the server restarted. Check progress or retry.';
+        if (err.code === 'timeout') {
+          return 'Gmail sync is taking longer than expected. Checking saved progress — or click Retry.';
+        }
+        if (err.code === 'network_error') {
+          return err.message;
         }
         return err.message;
       }
@@ -316,7 +319,13 @@ export const GmailInboxPanel: React.FC<{
         }
         setListData(list);
         setAnalytics(ana);
-        if (prog) setProgress(prog);
+        if (prog) {
+          setProgress(prog);
+          prevSyncStatusRef.current = prog.sync_status;
+          if (prog.sync_status === 'running') {
+            setFetchingAll(true);
+          }
+        }
         if (!oauthReturnError) setError(null);
       } catch (err) {
         setError(handleErr(err));
@@ -388,7 +397,13 @@ export const GmailInboxPanel: React.FC<{
               : 'Started full Gmail historical sync across all pages and labels with automatic analysis.'
           );
           const prog = await getGmailSyncProgress().catch(() => null);
-          if (prog) setProgress(prog);
+          if (prog) {
+          setProgress(prog);
+          prevSyncStatusRef.current = prog.sync_status;
+          if (prog.sync_status === 'running') {
+            setFetchingAll(true);
+          }
+        }
         } else {
           const summary = `Discovered ${res.total_discovered ?? res.synced_count + res.skipped_count} message(s): saved ${
             res.saved_count ?? res.synced_count
@@ -401,6 +416,20 @@ export const GmailInboxPanel: React.FC<{
           await refreshData({ silent: true });
         }
       } catch (err) {
+        // Recover real persisted progress after a timeout or Render restart instead of masking it.
+        if (err instanceof ApiClientError && (err.code === 'timeout' || err.code === 'network_error')) {
+          const recovered = await getGmailSyncProgress().catch(() => null);
+          if (recovered) {
+            setProgress(recovered);
+            prevSyncStatusRef.current = recovered.sync_status;
+            if (recovered.sync_status === 'running') {
+              setSyncSummary(
+                `Background Gmail sync is still running (${recovered.total_in_db} saved in DB, ${recovered.analyzed} analyzed, ${recovered.pending} pending).`
+              );
+              return;
+            }
+          }
+        }
         const msg = handleErr(err);
         setError(msg);
         setFetchingAll(false);

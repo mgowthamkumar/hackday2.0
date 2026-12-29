@@ -408,6 +408,7 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     const controller = new AbortController();
     let timedOut = false;
+    const attemptStartedAt = Date.now();
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
@@ -462,7 +463,16 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
         abortErr.name = 'AbortError';
         throw abortErr;
       }
-      if (options.target === 'core' && attempt < maxRetries) {
+      const elapsedMs = Date.now() - attemptStartedAt;
+      // Fast network rejection (< 5s, not a timeout) is typically a CORS origin block or DNS/TLS
+      // error rather than a Render cold start; avoid showing a misleading "waking up" message.
+      const likelyCorsOrOriginBlock =
+        !timedOut &&
+        elapsedMs < 5000 &&
+        typeof window !== 'undefined' &&
+        Boolean(window.location?.origin);
+
+      if (options.target === 'core' && attempt < maxRetries && !likelyCorsOrOriginBlock) {
         reportBackendWaking(attempt + 1, timedOut ? 'timeout' : 'network_error');
         const keepGoing = await waitWithAbort(COLD_START_RETRY_DELAYS_MS[attempt], options.signal);
         if (!keepGoing) {
@@ -473,10 +483,17 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
         continue;
       }
       if (options.target === 'core') {
-        reportBackendUnavailable(timedOut ? 'Backend startup timed out.' : 'Unable to reach backend.');
-        // Trigger a single-flight GET /health probe so transient blips or cold starts
-        // recover automatically and clear the banner once the backend is confirmed reachable.
-        if (options.path !== '/health' && options.path !== '/health/ready') {
+        const originLabel =
+          typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+        const diagMsg = timedOut
+          ? 'Backend startup timed out.'
+          : likelyCorsOrOriginBlock
+            ? `Unable to reach backend (${baseUrl}) from ${originLabel}. Verify this exact origin is allowed in Render CORS_ORIGINS.`
+            : 'Unable to reach backend.';
+        reportBackendUnavailable(diagMsg);
+        // Only run the single-flight /health wake-up probe for timeouts/slow failures — never
+        // mask a fast CORS rejection with "Backend service is waking up".
+        if (!likelyCorsOrOriginBlock && options.path !== '/health' && options.path !== '/health/ready') {
           void probeBackendHealthOnce(baseUrl, fetcher);
         }
       }
@@ -487,14 +504,18 @@ export async function apiRequest<T>(options: RequestOptions): Promise<T> {
           message: `Backend request timed out after ${timeoutMs}ms.`,
         });
       }
+      const originNote =
+        options.target === 'core' && typeof window !== 'undefined' && window.location?.origin
+          ? `Current origin: ${window.location.origin}. `
+          : '';
       const configurationHint =
         options.target === 'core'
-          ? 'Set the Core FastAPI URL to your Render backend, not the Vercel frontend, in Settings → Advanced.'
+          ? 'Set the Core FastAPI URL to your Render backend, not the frontend, in Settings → Advanced.'
           : 'Check the optional Risk Engine URL in Settings → Advanced.';
       throw new ApiClientError({
         code: 'network_error',
         requestId,
-        message: `Unable to reach the LoanShield AI backend service (${baseUrl}). ${configurationHint} Also verify Render CORS_ORIGINS and network connectivity.`,
+        message: `Unable to reach the LoanShield AI backend service (${baseUrl}). ${originNote}${configurationHint} Also verify Render CORS_ORIGINS includes this exact origin.`,
       });
     } finally {
       clearTimeout(timer);
